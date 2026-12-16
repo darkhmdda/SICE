@@ -20,3 +20,8 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Documentación en Word (empaquetado/documentacion.py)
+empaquetado/node_modules/
+empaquetado/package-lock.json
+empaquetado/package.json

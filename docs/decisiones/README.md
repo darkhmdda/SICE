@@ -22,3 +22,4 @@ Formato de cada archivo: **Contexto → Decisión → Consecuencias**, con fecha
 | [0014](0014-extras-de-la-fase-6.md) | Reservaciones sin choques, bitácora ligada a las fallas, existencias por movimientos y nube por carpeta sincronizada | Aceptada |
 | [0015](0015-cortes-de-luz.md) | Cortes de luz: guardado en disco al instante, archivos sin medias tintas, revisión al arrancar, modo de recuperación y borradores | Aceptada |
 | [0016](0016-firma-autofirmada.md) | Firma del programa con un certificado propio y gratuito; las PCs del plantel confían en él una vez | Aceptada |
+| [0017](0017-manual-y-documentacion-word.md) | Manual de usuario en Markdown, dentro del programa y en Word, con un lector propio | Aceptada |

@@ -67,6 +67,12 @@ jobs:
         if: env.TIENE_CERTIFICADO == 'true'
         shell: powershell
         run: .\empaquetado\comprobar_firma.ps1 -Pfx $env:SICE_CERT_PFX -Clave $env:SICE_CERT_CLAVE
+      - name: Documentación en Word
+        shell: pwsh
+        run: |
+          npm install --prefix empaquetado --no-save --no-audit --no-fund docx@9.7.1
+          python empaquetado/documentacion.py
+          if ($LASTEXITCODE -ne 0) { throw "No se generó la documentación en Word" }
       - name: Comprimir la versión portátil
         shell: pwsh
         run: |
@@ -117,6 +123,7 @@ jobs:
           path: |
             dist/SICE-instalador-*.exe
             dist/SICE-portable-*.zip
+            dist/SICE-documentacion-*.docx
             dist/SICE-certificado.cer
             dist/confiar-en-sice.bat
           retention-days: 30

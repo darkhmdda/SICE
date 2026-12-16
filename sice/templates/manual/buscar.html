@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Buscar en el manual{% endblock %}
+{% block contenido %}
+{% set actual = none %}
+<div class="row g-4">
+  <aside class="col-lg-3">
+    <div class="manual-lateral">{% include "manual/_lateral.html" %}</div>
+  </aside>
+  <div class="col-lg-9">
+    <div class="text-muted small"><i class="bi bi-question-circle"></i> Manual de usuario</div>
+    <h1 class="h2">Buscar en el manual</h1>
+    {% if not consulta %}
+      <p class="text-muted">Escribe una o varias palabras, por ejemplo «préstamo vencido» o «contraseña».</p>
+    {% elif not resultados %}
+      <p>No se encontró «{{ consulta }}». Prueba con otra palabra o revisa los <a href="{{ url_for('manual.indice') }}">capítulos</a>.</p>
+    {% else %}
+      <p class="text-muted">{{ total }} resultado{{ 's' if total != 1 }} para «{{ consulta }}»{% if total > resultados | length %} (se muestran {{ resultados | length }}){% endif %}.</p>
+      <div class="list-group">
+        {% for r in resultados %}
+        <a class="list-group-item list-group-item-action" href="{{ url_for('manual.capitulo', nombre=r.capitulo.nombre) }}{% if r.id %}#{{ r.id }}{% endif %}">
+          <div class="fw-semibold">{{ r.titulo }}</div>
+          <div class="small text-muted mb-1">{{ r.capitulo.numero }}. {{ r.capitulo.titulo }}</div>
+          <div class="small">{{ r.extracto }}</div>
+        </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

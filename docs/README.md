@@ -2,6 +2,10 @@
 
 Índice de toda la documentación del proyecto. Se mantiene al día con el código: un cambio no está terminado hasta que su documentación también lo está (ver [Guía de desarrollo § Documentación](guia-desarrollo.md#documentación)).
 
+## Manual de usuario
+- [Manual de usuario](manual/README.md): cómo usar el SICE, paso a paso. Es el mismo que se abre en el programa con el botón «Ayuda».
+- Toda esta documentación también se publica en **Word** en cada versión, en Releases (`SICE-documentacion-X.Y.Z.docx`). Ver [empaquetado](empaquetado.md#documentación-en-word).
+
 ## Visión general
 - [Plan de fases](plan-de-fases.md): las 7 fases, qué incluye cada una y su estado.
 - [Requerimientos](requerimientos.md): contexto del plantel, los 21 problemas, los módulos, los requisitos no funcionales y la trazabilidad problema → módulo → fase.
@@ -26,6 +30,7 @@
 - [Respaldos, red local y programa de Windows](modulos/respaldos-y-red.md)
 - [Usuarios y roles](modulos/usuarios-y-roles.md)
 - [Registro de cambios (auditoría)](modulos/auditoria.md)
+- [Manual de usuario dentro del programa](modulos/manual.md)
 
 ## Bitácora por fase
 - [Fase 0: cimientos](fases/fase-0.md)

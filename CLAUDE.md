@@ -15,7 +15,7 @@ Sistema de inventario del CECyTEM Senguio. Flask + SQLite, funciona sin internet
 - Nada de CDN: las librerías de interfaz van en `sice/static/vendor/`.
 
 ## Documentación obligatoria
-Un cambio no está terminado sin su documentación. Seguir la tabla de «Documentación» en `docs/guia-desarrollo.md`: CHANGELOG, base-de-datos, modulos/, decisiones/, plan-de-fases, fases/fase-N, requerimientos y pendientes-validacion, según aplique.
+Un cambio no está terminado sin su documentación. Seguir la tabla de «Documentación» en `docs/guia-desarrollo.md`: CHANGELOG, manual de usuario (`docs/manual/`), base-de-datos, modulos/, decisiones/, plan-de-fases, fases/fase-N, requerimientos y pendientes-validacion, según aplique.
 
 ## Comandos
 - Pruebas: `pytest` (deben pasar todas antes de hacer commit).

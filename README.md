@@ -166,6 +166,10 @@ Cada docente reserva su hora y el sistema no deja que dos grupos se encimen. Las
 - Ícono junto al reloj para abrir o cerrar el sistema.
 - Opción para iniciar junto con Windows y para permitir el acceso desde la red local.
 
+**Ayuda**
+- Manual de usuario dentro del programa: botón «Ayuda» en cada pantalla, búsqueda y capítulos para imprimir.
+- El mismo manual en el repositorio y, junto con toda la documentación técnica, en un Word con cada versión.
+
 </details>
 
 <img src="docs/readme/separador.svg" alt="" width="100%">
@@ -258,10 +262,11 @@ Antes de cambiar algo, lee la [guía de desarrollo](docs/guia-desarrollo.md) y e
 
 ## 📚 Documentación
 
-Toda la documentación está en [`docs/`](docs/README.md) y se actualiza con cada cambio.
+Toda la documentación está en [`docs/`](docs/README.md) y se actualiza con cada cambio. Cada versión en **Releases** la trae también en un solo **Word** (`SICE-documentacion-X.Y.Z.docx`), lista para imprimir o entregar.
 
 | Documento | Para qué sirve |
 |---|---|
+| [Manual de usuario](docs/manual/README.md) | Cómo usar el SICE, paso a paso. También dentro del programa (botón «Ayuda») |
 | [Plan de fases](docs/plan-de-fases.md) | Qué se construye en cada fase y en qué estado va |
 | [Requerimientos](docs/requerimientos.md) | Los 21 problemas, los módulos y su trazabilidad |
 | [Arquitectura](docs/arquitectura.md) | Cómo está hecho el sistema por dentro |

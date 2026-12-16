@@ -4,7 +4,7 @@ Uso:  python empaquetado/probar_exe.py http://127.0.0.1:5066
 
 Crea el administrador (la base debe estar vacía), una ubicación y un bien, y
 descarga los reportes en PDF y Excel y las etiquetas con QR. Sirve para saber
-que el .exe trae todo lo necesario (fpdf2, qrcode, plantillas). Solo usa la
+que el .exe trae todo lo necesario (fpdf2, qrcode, plantillas y el manual). Solo usa la
 biblioteca estándar de Python.
 """
 
@@ -41,11 +41,15 @@ def main(base: str) -> None:
         "/reportes/etiquetas?ubicacion=1&direccion=": b"<!doctype",
         "/reportes/": b"<!doctype",
         "/mantenimiento/preventivo/": b"<!doctype",
+        "/manual/inventario": b"<!doctype",          # el manual viaja dentro del .exe (docs/manual)
+        "/manual/img/ficha.png": b"\x89PNG",
     }
     for ruta, inicio in esperado.items():
         contenido = navegador.open(base + ruta).read()
         if not contenido.startswith(inicio):
             raise SystemExit(f"{ruta}: respuesta inesperada {contenido[:60]!r}")
+        if ruta == "/manual/inventario" and b"Importar desde Excel" not in contenido:
+            raise SystemExit("El manual dentro del .exe está vacío")
         print(f"OK {ruta} ({len(contenido)} bytes)")
 
 

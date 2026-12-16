@@ -38,6 +38,7 @@ def main() -> None:
 
 - **`SICE-instalador-{version}.exe`**: instalador para Windows 8.1, 10 u 11 (64 bits). Recomendado.
 - **`SICE-portable-{version}.zip`**: el programa sin instalar. Se descomprime y se ejecuta `SICE.exe`; los datos van a `C:\\ProgramData\\SICE`, o a una carpeta `datos` junto al `.exe` si se crea.
+- **`SICE-documentacion-{version}.docx`**: toda la documentación en Word: manual de usuario, documentación técnica, historial de versiones y licencia. Al abrirlo, acepta actualizar los campos para que se llene el índice.
 {firma}
 Instrucciones completas: [docs/empaquetado.md]({base}/docs/empaquetado.md).
 

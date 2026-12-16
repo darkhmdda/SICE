@@ -111,9 +111,9 @@ La documentación es parte del trabajo, no un extra. **Un cambio no está termin
 
 | Si el cambio… | Actualiza |
 |---|---|
-| Agrega o cambia algo visible para el usuario | `CHANGELOG.md` (sección «Sin publicar») |
+| Agrega o cambia algo visible para el usuario | `CHANGELOG.md` (sección «Sin publicar») y su capítulo del [manual de usuario](manual/README.md) (`docs/manual/`; la captura, si la pantalla cambió mucho) |
 | Agrega una migración | `docs/base-de-datos.md` (tabla de migraciones y descripción de las tablas) |
-| Agrega un módulo | `docs/modulos/<modulo>.md` y `docs/README.md` |
+| Agrega un módulo | `docs/modulos/<modulo>.md`, `docs/README.md`, un capítulo del manual y su entrada en `AYUDA_POR_SECCION` (`sice/manual.py`) |
 | Agrega o cambia permisos o roles | `docs/modulos/usuarios-y-roles.md` |
 | Toma una decisión técnica importante | Nuevo `docs/decisiones/NNNN-….md` |
 | Avanza una fase | `docs/plan-de-fases.md` y `docs/fases/fase-N.md` |

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} · Manual{% endblock %}
+{% block contenido %}
+<div class="row g-4">
+  <aside class="col-lg-3 no-imprimir">
+    <div class="manual-lateral">{% include "manual/_lateral.html" %}</div>
+  </aside>
+  <div class="col-lg-9">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+      <div>
+        <div class="text-muted small"><i class="bi bi-question-circle"></i> Manual de usuario{% if actual %} · Capítulo {{ actual.numero }}{% endif %}</div>
+        <h1 class="h2 mb-0">{{ titulo }}</h1>
+      </div>
+      <button type="button" class="btn btn-outline-secondary btn-sm no-imprimir" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+    </div>
+    <article class="manual">
+      {{ contenido | safe }}
+    </article>
+    {% if actual %}
+    <nav class="d-flex justify-content-between gap-2 border-top pt-3 mt-4 no-imprimir" aria-label="Capítulo anterior y siguiente">
+      {% if anterior %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('manual.capitulo', nombre=anterior.nombre) }}"><i class="bi bi-arrow-left"></i> {{ anterior.titulo }}</a>{% else %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('manual.indice') }}"><i class="bi bi-arrow-left"></i> Portada</a>{% endif %}
+      {% if siguiente %}<a class="btn btn-outline-primary btn-sm" href="{{ url_for('manual.capitulo', nombre=siguiente.nombre) }}">{{ siguiente.titulo }} <i class="bi bi-arrow-right"></i></a>{% endif %}
+    </nav>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -7,6 +7,7 @@ Estado: **instalador completo (fase 4, v0.5.0)**. Detalles del programa: [respal
 **Versiones publicadas:** en GitHub, sección **Releases** del repositorio (<https://github.com/darkhmdda/SICE/releases>). Cada versión trae:
 - `SICE-instalador-X.Y.Z.exe`: el instalador (recomendado).
 - `SICE-portable-X.Y.Z.zip`: el programa sin instalar. Se descomprime y se ejecuta `SICE.exe`. Los datos van a `C:\ProgramData\SICE`, o a una carpeta `datos\` junto al `.exe` si se crea.
+- `SICE-documentacion-X.Y.Z.docx`: toda la documentación en Word: manual de usuario, documentación técnica, decisiones, historial y licencia ([Documentación en Word](#documentación-en-word)).
 - `SICE-certificado.cer` y `confiar-en-sice.bat`: solo cuando el programa está firmado ([Firma](#firma-del-programa-gratuita)).
 
 **Versiones en desarrollo:** cada push construye y prueba el instalador en GitHub Actions. Está en la pestaña **Actions**, en la ejecución más reciente en verde, como artefacto **SICE-instalador**. Se conserva 30 días y hay que iniciar sesión en GitHub para bajarlo.
@@ -67,7 +68,7 @@ Sin `--instalador`, solo se genera `dist\SICE\`.
    6. Comprueba que un segundo `SICE.exe` detecte el primero.
    7. Desinstala y verifica que los datos sigan ahí.
    8. **Firma:** con los secretos del certificado, firma y comprueba la firma, el sello de tiempo y `confiar-en-sice.bat`. Sin ellos, hace la misma prueba con un certificado temporal que no se publica.
-3. Publica el instalador y el zip portátil como artefacto **SICE-instalador**.
+3. Genera la documentación en Word y publica el instalador, el zip portátil y el Word como artefacto **SICE-instalador**.
 4. **Publicar:** si la versión de `__version__` todavía no existe en **Releases**, la crea con su etiqueta `vX.Y.Z`. Sube los dos archivos y usa como notas la sección de esa versión del CHANGELOG (`empaquetado/notas_version.py`). Si ya existe, no hace nada; al ejecutarlo a mano (**Run workflow**), reemplaza sus archivos.
 
 ## Publicar una versión
@@ -77,6 +78,19 @@ Sin `--instalador`, solo se genera `dist\SICE\`.
 3. GitHub Actions corre las pruebas, construye y prueba el instalador y, como la versión es nueva, la publica en Releases (unos 10 minutos). Si algo falla, no se publica nada.
 
 Para corregir una versión ya publicada se sube una versión nueva (por ejemplo `0.5.1`): una publicación existente no se reemplaza sola. También se puede publicar subiendo a mano una etiqueta `vX.Y.Z` que coincida con `__version__`.
+
+## Documentación en Word
+
+Decisión [0017](decisiones/0017-manual-y-documentacion-word.md). `empaquetado/documentacion.py` junta el manual de usuario y toda la documentación de `docs/` (más el CHANGELOG y la licencia) en un solo `.docx` con portada, contenido, partes, encabezado, número de página, tablas, capturas y enlaces entre documentos. La revisión automática lo genera en cada push y lo publica con cada versión.
+
+Para generarlo en una PC (necesita [Node.js](https://nodejs.org/)):
+
+```bash
+npm install --prefix empaquetado --no-save docx@9.7.1
+python empaquetado/documentacion.py
+```
+
+Resultado: `dist\SICE-documentacion-X.Y.Z.docx`. Al abrirlo, Word pregunta si actualizar los campos: hay que aceptar para que se llene el contenido (índice) con sus números de página.
 
 ## Firma del programa (gratuita)
 

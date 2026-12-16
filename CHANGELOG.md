@@ -10,6 +10,17 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 _Nada todavía._
 
+## [0.10.0] – 2026-12-16 · Manual de usuario y documentación en Word
+
+### Agregado
+- **Manual de usuario** ([decisión 0017](docs/decisiones/0017-manual-y-documentacion-word.md)): 10 capítulos paso a paso, con capturas de pantalla y preguntas frecuentes. Está en el repositorio ([`docs/manual/`](docs/manual/README.md)) y **dentro del programa**:
+  - Botón **Ayuda** en el menú: abre el capítulo de la pantalla en la que estás. También en el menú de tu nombre → **Manual de usuario**.
+  - Índice de capítulos y de secciones, capítulo anterior y siguiente, y **búsqueda** que no distingue acentos.
+  - Cada capítulo se puede **imprimir** o guardar como PDF.
+- **Toda la documentación en Word:** cada versión publicada trae `SICE-documentacion-X.Y.Z.docx`, con portada, contenido, el manual de usuario, la visión general, la documentación técnica, los módulos, las decisiones, la bitácora de cada fase, el historial de versiones y la licencia.
+- Al imprimir cualquier página del SICE ya no salen el menú ni el pie.
+- 13 pruebas automáticas nuevas (202 en total).
+
 ## [0.9.0] – 2026-12-16 · Periféricos al importar, hojas impresas y firma
 
 ### Agregado

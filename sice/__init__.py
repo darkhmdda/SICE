@@ -16,7 +16,7 @@ from pathlib import Path
 from flask import Flask, g, render_template, request
 from werkzeug.routing import IntegerConverter
 
-from . import (auditoria, auth, consumibles, csrf, db, fallas, importacion, inicio, inventario, laboratorio,
+from . import (auditoria, auth, consumibles, csrf, db, fallas, importacion, inicio, inventario, laboratorio, manual,
                mantenimiento, preventivo, prestamos, recuperacion, reportes, respaldos, software, ubicaciones,
                usuarios)
 from . import catalogos
@@ -24,7 +24,7 @@ from .catalogos import folio
 from .permisos import NOMBRES_ROLES, tiene_permiso
 from .utiles import ENTERO_MAXIMO, escribir_seguro, formato_fecha, formato_numero
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 
 class _EnteroDeLaBase(IntegerConverter):
@@ -133,6 +133,7 @@ def create_app(config_prueba: dict | None = None) -> Flask:
     app.register_blueprint(laboratorio.bp)
     app.register_blueprint(consumibles.bp)
     app.register_blueprint(respaldos.bp)
+    app.register_blueprint(manual.bp)
 
     # Utilidades disponibles en todas las plantillas.
     app.jinja_env.filters["fecha"] = formato_fecha
@@ -161,7 +162,9 @@ def create_app(config_prueba: dict | None = None) -> Flask:
     @app.context_processor
     def _seccion_actual():
         # Sección del menú que se resalta. La importación es parte del inventario.
-        return {"seccion_actual": SECCION_DE_MODULO.get(request.blueprint, request.blueprint)}
+        seccion = SECCION_DE_MODULO.get(request.blueprint, request.blueprint)
+        # El botón «Ayuda» abre el capítulo del manual de esa sección.
+        return {"seccion_actual": seccion, "capitulo_de_ayuda": manual.AYUDA_POR_SECCION.get(seccion)}
 
     @app.after_request
     def _cabeceras_de_seguridad(respuesta):

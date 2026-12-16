@@ -75,6 +75,8 @@ def construir_exe() -> Path:
         (RAIZ / "sice" / "templates", "sice/templates"),
         (RAIZ / "sice" / "static", "sice/static"),
         (RAIZ / "sice" / "migraciones", "sice/migraciones"),
+        # Manual de usuario (botón «Ayuda»): sice/manual.py lo busca en docs/manual, junto a sice/.
+        (RAIZ / "docs" / "manual", "docs/manual"),
     ]
     argumentos = [
         str(RAIZ / "empaquetado" / "sice_escritorio.py"),

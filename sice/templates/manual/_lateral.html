@@ -1,0 +1,21 @@
+{# Barra lateral del manual: búsqueda, capítulos y las secciones del capítulo abierto. #}
+<form class="mb-3" method="get" action="{{ url_for('manual.buscar') }}" role="search" data-sin-borrador>
+  <div class="input-group input-group-sm">
+    <input class="form-control" type="search" name="q" value="{{ consulta or '' }}" placeholder="Buscar en el manual" aria-label="Buscar en el manual" maxlength="100">
+    <button class="btn btn-outline-secondary" type="submit" title="Buscar"><i class="bi bi-search"></i></button>
+  </div>
+</form>
+<nav class="list-group list-group-flush manual-capitulos small" aria-label="Capítulos del manual">
+  <a class="list-group-item list-group-item-action{{ ' active' if actual is none and not consulta }}" href="{{ url_for('manual.indice') }}"><i class="bi bi-book"></i> Portada</a>
+  {% for c in capitulos %}
+  <a class="list-group-item list-group-item-action{{ ' active' if actual and actual.nombre == c.nombre }}"{% if actual and actual.nombre == c.nombre %} aria-current="page"{% endif %} href="{{ url_for('manual.capitulo', nombre=c.nombre) }}"><span class="text-muted me-1">{{ c.numero }}.</span> {{ c.titulo }}</a>
+  {% endfor %}
+</nav>
+{% if secciones %}
+<div class="mt-3 small d-none d-lg-block">
+  <div class="text-muted text-uppercase fw-semibold mb-1 manual-en-este">En este capítulo</div>
+  <ul class="list-unstyled mb-0">
+    {% for s in secciones %}<li><a class="link-secondary text-decoration-none" href="#{{ s.id }}">{{ s.titulo }}</a></li>{% endfor %}
+  </ul>
+</div>
+{% endif %}

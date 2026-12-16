@@ -76,6 +76,8 @@ SICE/
 │   ├── red.py              # Direcciones de la PC, ¿ya corre el SICE?
 │   ├── escritorio.py       # SICE.exe: servidor en segundo plano + ícono junto al reloj
 │   ├── utiles.py           # Fechas, escritura a prueba de cortes de luz y otras utilidades
+│   ├── manual.py           # Manual de usuario dentro del programa (lee docs/manual/)
+│   ├── marcado.py          # Lector de Markdown propio (manual y documentación en Word)
 │   ├── templates/          # Plantillas Jinja2, una carpeta por módulo; _macros.html con piezas comunes
 │   └── static/
 │       ├── css/sice.css
@@ -84,9 +86,9 @@ SICE/
 │       └── vendor/         # Bootstrap e íconos descargados (sin CDN)
 ├── tests/                  # Pruebas automáticas (pytest)
 ├── iniciar.bat             # Menú para probar el proyecto en Windows (crea el entorno solo)
-├── empaquetado/            # construir.py (PyInstaller), sice.iss (Inno Setup), sice_escritorio.py
+├── empaquetado/            # construir.py (PyInstaller), sice.iss (Inno Setup), sice_escritorio.py; documentacion.py (Word)
 ├── .github/workflows/      # Revisión automática: pruebas en Windows y Linux; construye y prueba el instalador
-├── docs/                   # Esta documentación
+├── docs/                   # Esta documentación; docs/manual/ es el manual de usuario (también dentro del .exe)
 └── instance/               # Datos locales (no se sube a git): sice.db, secret_key
 ```
 

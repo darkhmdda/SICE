@@ -81,6 +81,7 @@
           </li>
           {% endif %}
         </ul>
+        <a class="btn btn-outline-light btn-sm me-2 boton-ayuda{{ ' active' if seccion_actual == 'manual' }}" href="{{ url_for('manual.capitulo', nombre=capitulo_de_ayuda) if capitulo_de_ayuda else url_for('manual.indice') }}" title="Manual de usuario: ayuda de esta pantalla"><i class="bi bi-question-circle"></i> <span class="d-xl-none d-xxl-inline">Ayuda</span></a>
         <div class="dropdown">
           <button class="btn btn-outline-light btn-sm dropdown-toggle boton-usuario" data-bs-toggle="dropdown" title="{{ g.usuario.nombre }}">
             <i class="bi bi-person-circle"></i> <span class="nombre-usuario">{{ g.usuario.nombre }}</span>
@@ -88,6 +89,7 @@
           <ul class="dropdown-menu dropdown-menu-end">
             <li><span class="dropdown-item-text small text-muted">{{ NOMBRES_ROLES[g.usuario.rol] }}</span></li>
             <li><a class="dropdown-item" href="{{ url_for('auth.cambiar_password') }}"><i class="bi bi-key"></i> Cambiar contraseña</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('manual.indice') }}"><i class="bi bi-book"></i> Manual de usuario</a></li>
             <li><hr class="dropdown-divider"></li>
             <li>
               <form method="post" action="{{ url_for('auth.logout') }}">
