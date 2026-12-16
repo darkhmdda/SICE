@@ -98,13 +98,13 @@ En la PC del servidor, el SICE tiene un ícono junto al reloj de Windows. Con **
 
 - **Abrir SICE.**
 - **Copiar dirección para otras PCs.**
-- **Permitir acceso desde otras PCs.**
+- **Configuración:** las mismas opciones que se eligen al instalar. Haz clic en una para marcarla o desmarcarla:
+  - **Iniciar el SICE junto con Windows:** arranca solo al encender la PC. Windows pide permiso de administrador para cambiarla.
+  - **Permitir el acceso desde otras PCs de la red local:** se aplica al momento.
 - **Hacer respaldo ahora.**
 - **Abrir carpeta de datos y respaldos.**
 - **Reiniciar servidor.**
-- **Salir:** apaga el SICE (pide confirmación). Mientras está apagado, nadie puede usarlo.
-
-Si se instaló con la opción **Iniciar el SICE junto con Windows**, arranca solo al encender la PC.
+- **Salir (detener el SICE):** apaga el SICE (pide confirmación) y el ícono desaparece. Mientras está apagado, nadie puede usarlo. Para volver a encenderlo, abre el SICE desde el menú Inicio o el escritorio.
 
 ## Si se va la luz
 

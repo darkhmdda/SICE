@@ -111,11 +111,21 @@ jobs:
           $segundo = Start-Process -FilePath $exe -ArgumentList '--segundo-plano','--puerto','5066' -Wait -PassThru
           if ($segundo.ExitCode -ne 0) { throw "El segundo SICE.exe no terminó bien ($($segundo.ExitCode))" }
           Stop-Process -Id $servidor.Id
+          # Configuración → «Iniciar junto con Windows»: quita y vuelve a crear el acceso directo.
+          $acceso = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp\SICE (segundo plano).lnk"
+          if (-not (Test-Path $acceso)) { throw "El instalador no creó el inicio junto con Windows" }
+          $p = Start-Process -FilePath $exe -ArgumentList '--inicio-windows','no' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Test-Path $acceso)) { throw "No se quitó el inicio junto con Windows" }
+          $p = Start-Process -FilePath $exe -ArgumentList '--inicio-windows','si' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or -not (Test-Path $acceso)) { Get-Content "$env:ProgramData\SICE\sice.log" -Tail 20; throw "No se creó el inicio junto con Windows" }
+          $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($acceso)
+          if ($lnk.TargetPath -ne $exe -or $lnk.Arguments -ne '--segundo-plano') { throw "Acceso directo incorrecto: $($lnk.TargetPath) $($lnk.Arguments)" }
           Start-Sleep -Seconds 2
           $d = Start-Process -FilePath "$env:ProgramFiles\SICE\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait -PassThru
           Start-Sleep -Seconds 3
           if (Test-Path $exe) { throw "La desinstalación dejó SICE.exe" }
           if (-not (Test-Path "$env:ProgramData\SICE\sice.db")) { throw "La desinstalación borró los datos" }
+          if (Test-Path $acceso) { throw "La desinstalación dejó el inicio junto con Windows" }
           Write-Host "Instalador, SICE.exe y desinstalador funcionan en Windows."
       - uses: actions/upload-artifact@v4
         with:

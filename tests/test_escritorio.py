@@ -66,3 +66,38 @@ def test_puerto_ocupado_por_otro_programa(tmp_path, monkeypatch, sin_ventana):
 def test_respaldo_desde_el_icono(admin, app):
     texto = escritorio.hacer_respaldo(app)
     assert texto.startswith("Respaldo creado: sice-")
+
+
+def test_detener_aunque_la_ventana_tenga_conexiones_abiertas(app):
+    """La ventana del SICE deja conexiones abiertas (keep-alive); «Salir» debe detener todo igual."""
+    import http.client
+    import threading
+    puerto = puerto_libre()
+    servidor = escritorio.Servidor(app, puerto)
+    servidor.iniciar(red=False)
+    assert any(sice_corriendo(puerto) or time.sleep(0.2) for _ in range(25))
+    conexion = http.client.HTTPConnection("127.0.0.1", puerto)
+    conexion.request("GET", "/login")
+    conexion.getresponse().read()  # la conexión queda abierta
+    try:
+        inicio = time.monotonic()
+        servidor.detener()
+        assert time.monotonic() - inicio < 3
+        assert not [h for h in threading.enumerate() if h.name == "servidor-sice" or h.name.startswith("waitress")]
+        assert not sice_corriendo(puerto)
+    finally:
+        conexion.close()
+        servidor.detener()
+
+
+def test_inicio_con_windows_crea_y_quita_el_acceso(tmp_path, monkeypatch):
+    monkeypatch.setenv("PROGRAMDATA", str(tmp_path))
+    monkeypatch.setenv("SICE_DATA_DIR", str(tmp_path / "datos"))
+    acceso = escritorio.acceso_inicio()
+    assert acceso.name == "SICE (segundo plano).lnk" and acceso.parent.name == "StartUp"
+    acceso.parent.mkdir(parents=True)
+    acceso.write_bytes(b"lnk")
+    assert escritorio.inicio_con_windows()
+    assert escritorio.main(["--inicio-windows", "no"]) == 0
+    assert not escritorio.inicio_con_windows()
+    assert escritorio.main(["--inicio-windows", "no"]) == 0  # quitarlo dos veces no es error

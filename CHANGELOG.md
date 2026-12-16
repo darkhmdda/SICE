@@ -10,6 +10,17 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 _Nada todavía._
 
+## [0.10.1] – 2026-12-16 · «Salir» apaga el SICE y configuración desde el ícono
+
+### Corregido
+- **«Salir (detener el SICE)» no apagaba el programa** cuando la ventana del SICE había estado abierta: había que cerrarlo con el Administrador de tareas. Ahora se detiene el servidor, se cierran las conexiones y el programa termina ([decisión 0018](docs/decisiones/0018-configuracion-desde-el-icono.md)). «Reiniciar servidor» también reinicia de verdad.
+
+### Agregado
+- **Configuración** en el menú del ícono junto al reloj, con las mismas opciones del instalador:
+  - **Iniciar el SICE junto con Windows** (Windows pide permiso de administrador).
+  - **Permitir el acceso desde otras PCs de la red local** (antes estaba suelta en el menú).
+- 2 pruebas automáticas nuevas (204 en total) y comprobación en Windows del inicio junto con Windows.
+
 ## [0.10.0] – 2026-12-16 · Manual de usuario y documentación en Word
 
 ### Agregado

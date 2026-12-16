@@ -5,6 +5,7 @@ Es lo que ejecuta SICE.exe (decisiones 0007 y 0011):
 * Si el SICE ya está corriendo en esta PC, solo abre la ventana y termina.
 * Si no, arranca el servidor (waitress) y pone el ícono junto al reloj con:
   Abrir SICE · Dirección para otras PCs · Permitir acceso desde otras PCs ·
+  Configuración (iniciar junto con Windows, acceso desde otras PCs) ·
   Hacer respaldo ahora · Abrir carpeta de datos · Reiniciar servidor · Salir.
 * La «ventana» es Microsoft Edge (o Chrome) en modo aplicación: sin pestañas ni
   barra de direcciones. Cerrarla NO detiene el servidor; si no hay Edge ni
@@ -15,6 +16,8 @@ Opciones:
     SICE.exe --segundo-plano    solo arranca el servidor y el ícono (lo usa el inicio de Windows)
     SICE.exe --sin-bandeja      sin ícono (pruebas automáticas)
     SICE.exe --puerto 8095      otro puerto (por omisión, el de sice.ini: 8090)
+    SICE.exe --inicio-windows si|no   crea o quita el inicio junto con Windows (pide administrador;
+                                      lo usa la opción del ícono)
 
 Los errores se guardan en «sice.log», en la carpeta de datos.
 """
@@ -112,33 +115,116 @@ def copiar_al_portapapeles(texto: str) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Iniciar junto con Windows (el mismo acceso directo que crea el instalador)
+# ---------------------------------------------------------------------------
+
+ACCESO_INICIO = "SICE (segundo plano).lnk"
+
+
+def acceso_inicio() -> Path:
+    """Acceso directo en la carpeta Inicio de todos los usuarios (decisión 0018)."""
+    base = Path(os.environ.get("PROGRAMDATA") or r"C:\ProgramData")
+    return base / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "StartUp" / ACCESO_INICIO
+
+
+def inicio_con_windows() -> bool:
+    return acceso_inicio().is_file()
+
+
+def puede_cambiar_inicio() -> bool:
+    """Solo desde SICE.exe en Windows: el acceso directo apunta al ejecutable instalado."""
+    return sys.platform == "win32" and getattr(sys, "frozen", False)
+
+
+def cambiar_inicio_con_windows(activar: bool) -> None:
+    """Crea o quita el acceso directo. Necesita permisos de administrador (lanza OSError si no los hay)."""
+    ruta = acceso_inicio()
+    if not activar:
+        ruta.unlink(missing_ok=True)
+        return
+    ejecutable = Path(sys.executable)
+    # Las rutas van en variables de entorno para no tener que escaparlas dentro del comando.
+    entorno = dict(os.environ, SICE_ACCESO=str(ruta), SICE_EXE=str(ejecutable), SICE_DIR=str(ejecutable.parent))
+    comando = ("$a = (New-Object -ComObject WScript.Shell).CreateShortcut($env:SICE_ACCESO); "
+               "$a.TargetPath = $env:SICE_EXE; $a.Arguments = '--segundo-plano'; "
+               "$a.WorkingDirectory = $env:SICE_DIR; $a.Save()")
+    resultado = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", comando],
+                               env=entorno, capture_output=True, timeout=60, check=False,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if resultado.returncode != 0 or not ruta.is_file():
+        raise PermissionError(resultado.stderr.decode(errors="replace").strip() or "no se pudo crear el acceso directo")
+
+
+def ejecutar_como_administrador(argumentos: list[str]) -> bool:
+    """Vuelve a abrir SICE.exe con permisos de administrador (Windows pide confirmación).
+
+    Devuelve False si no se pudo o si la persona eligió «No» en el aviso de Windows.
+    """
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    parametros = subprocess.list2cmdline(argumentos)
+    return ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, parametros, None, 0) > 32
+
+
+# ---------------------------------------------------------------------------
 # Servidor en un hilo (se puede detener y volver a arrancar)
 # ---------------------------------------------------------------------------
 
 class Servidor:
+    """waitress en un hilo propio que se puede detener aunque haya ventanas con conexiones abiertas.
+
+    `server.close()` de waitress solo cierra el socket que escucha: las conexiones que la
+    ventana del SICE deja abiertas («keep-alive») seguían atendiéndose y el servidor nunca
+    se detenía. Por eso el ciclo es propio: revisa una bandera y, al detener, cierra todas las
+    conexiones y los hilos de trabajo desde el mismo hilo del servidor.
+    """
+
     def __init__(self, app, puerto: int):
         self.app = app
         self.puerto = puerto
         self._servidor = None
         self._hilo: threading.Thread | None = None
+        self._parar = threading.Event()
         self.red = False
 
     def iniciar(self, red: bool) -> None:
         from waitress import create_server
         self.red = red
         host = "0.0.0.0" if red else "127.0.0.1"
+        self._parar = threading.Event()
         self._servidor = create_server(self.app, host=host, port=self.puerto, threads=8)
-        self._hilo = threading.Thread(target=self._servidor.run, name="servidor-sice", daemon=True)
+        self._hilo = threading.Thread(target=self._ciclo, args=(self._servidor, self._parar),
+                                      name="servidor-sice", daemon=True)
         self._hilo.start()
         registro.info("Servidor en %s:%s (datos en %s)", host, self.puerto, self.app.config["DATA_DIR"])
 
+    @staticmethod
+    def _ciclo(servidor, parar: threading.Event) -> None:
+        from waitress import wasyncore
+        mapa = servidor._map
+        try:
+            while not parar.is_set() and mapa:
+                wasyncore.loop(timeout=0.5, map=mapa, count=1, use_poll=servidor.adj.asyncore_use_poll)
+        except Exception:
+            registro.exception("Error en el servidor")
+        finally:
+            wasyncore.close_all(mapa, ignore_all=True)
+            servidor.task_dispatcher.shutdown(timeout=5)
+
     def detener(self) -> None:
-        if self._servidor is not None:
-            self._servidor.close()
-            self._servidor = None
-        if self._hilo is not None:
-            self._hilo.join(timeout=5)
-            self._hilo = None
+        servidor, hilo = self._servidor, self._hilo
+        self._servidor = self._hilo = None
+        self._parar.set()
+        if servidor is not None:
+            try:
+                servidor.pull_trigger()  # despierta el ciclo para que vea la bandera al instante
+            except Exception:
+                pass
+        if hilo is not None:
+            hilo.join(timeout=10)
+            if hilo.is_alive():
+                registro.warning("El servidor no se detuvo en 10 segundos")
 
     def esperar(self) -> None:
         while self._hilo is not None and self._hilo.is_alive():
@@ -195,6 +281,29 @@ def ejecutar_bandeja(app, servidor: Servidor, directorio: Path) -> None:
         servidor.detener()
         servidor.iniciar(red)
 
+    def alternar_inicio(_icono, _item):
+        activar = not inicio_con_windows()
+        hecho = "Listo: el SICE se iniciará junto con Windows." if activar else \
+            "Listo: el SICE ya no se iniciará junto con Windows."
+        try:
+            cambiar_inicio_con_windows(activar)
+            icono.notify(hecho, "SICE")
+            return
+        except (OSError, subprocess.SubprocessError):
+            pass  # sin permisos de administrador: se pide a Windows
+        if not ejecutar_como_administrador(["--inicio-windows", "si" if activar else "no"]):
+            icono.notify("No se cambió: hace falta el permiso de administrador.", "SICE")
+            return
+
+        def confirmar():
+            for _ in range(120):
+                if inicio_con_windows() == activar:
+                    icono.notify(hecho, "SICE")
+                    return
+                threading.Event().wait(0.5)
+            icono.notify("No se pudo cambiar el inicio junto con Windows. Detalles en sice.log.", "SICE")
+        threading.Thread(target=confirmar, daemon=True).start()
+
     def alternar_red(_icono, _item):
         nueva = not servidor.red
         configuracion.guardar(directorio, red=nueva)
@@ -222,13 +331,19 @@ def ejecutar_bandeja(app, servidor: Servidor, directorio: Path) -> None:
     def salir(_icono, _item):
         if mensaje("Si sales, nadie podrá usar el SICE (tampoco desde otras PCs) hasta que lo vuelvas a abrir.\n\n"
                    "¿Detener el SICE?", pregunta=True):
-            servidor.detener()
-            icono.stop()
+            registro.info("Salir desde el ícono del reloj")
+            icono.stop()  # primero el ícono: el servidor se detiene al volver de icon.run()
 
     icono = pystray.Icon("SICE", imagen, "SICE · Inventario CECyTEM Senguio", menu=pystray.Menu(
         pystray.MenuItem("Abrir SICE", abrir, default=True),
         pystray.MenuItem(texto_direccion, copiar, enabled=lambda _item: servidor.red),
-        pystray.MenuItem("Permitir acceso desde otras PCs", alternar_red, checked=lambda _item: servidor.red),
+        pystray.MenuItem("Configuración", pystray.Menu(
+            pystray.MenuItem("Iniciar el SICE junto con Windows", alternar_inicio,
+                             checked=lambda _item: inicio_con_windows(),
+                             enabled=lambda _item: puede_cambiar_inicio()),
+            pystray.MenuItem("Permitir el acceso desde otras PCs de la red local", alternar_red,
+                             checked=lambda _item: servidor.red),
+        )),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Hacer respaldo ahora", respaldar),
         pystray.MenuItem("Abrir carpeta de datos y respaldos", abrir_carpeta),
@@ -248,12 +363,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--segundo-plano", action="store_true", help="No abrir la ventana al arrancar")
     parser.add_argument("--sin-bandeja", action="store_true", help="Sin ícono junto al reloj (pruebas)")
     parser.add_argument("--puerto", "--port", type=int, help="Puerto (por omisión, el de sice.ini)")
+    parser.add_argument("--inicio-windows", choices=["si", "no"],
+                        help="Crear o quitar el inicio junto con Windows y terminar (necesita administrador)")
     args = parser.parse_args(argv)
     global _SIN_DIALOGOS
     _SIN_DIALOGOS = args.sin_bandeja
 
     directorio = directorio_datos()
     configurar_registro(directorio)
+    if args.inicio_windows:
+        try:
+            cambiar_inicio_con_windows(args.inicio_windows == "si")
+        except (OSError, subprocess.SubprocessError):
+            registro.exception("No se pudo cambiar el inicio junto con Windows")
+            return 1
+        registro.info("Inicio junto con Windows: %s", args.inicio_windows)
+        return 0
     ajustes = configuracion.leer(directorio)
     puerto = args.puerto or ajustes["puerto"]
     url_local = f"http://127.0.0.1:{puerto}/"
@@ -291,7 +416,13 @@ def main(argv: list[str] | None = None) -> int:
         # Sin ícono (por ejemplo, si falta la librería): el servidor sigue funcionando.
         registro.exception("No se pudo mostrar el ícono junto al reloj; el servidor sigue corriendo")
         servidor.esperar()
-    return 0
+        return 0
+    # Se eligió «Salir»: se detiene el servidor (termina lo que esté guardando) y se cierra el
+    # proceso sin esperar a nada más, para que nunca quede vivo sin ícono.
+    servidor.detener()
+    registro.info("SICE detenido")
+    logging.shutdown()
+    os._exit(0)
 
 
 if __name__ == "__main__":
