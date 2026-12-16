@@ -66,23 +66,15 @@ Sin `--instalador`, solo se genera `dist\SICE\`.
    6. Comprueba que un segundo `SICE.exe` detecte el primero.
    7. Desinstala y verifica que los datos sigan ahí.
 3. Publica el instalador y el zip portátil como artefacto **SICE-instalador**.
-4. **Solo con una etiqueta `vX.Y.Z`:** comprueba que coincida con `__version__` y crea la publicación en **Releases**. Sube los dos archivos y usa como notas la sección de esa versión del CHANGELOG (`empaquetado/notas_version.py`).
+4. **Publicar:** si la versión de `__version__` todavía no existe en **Releases**, la crea con su etiqueta `vX.Y.Z`. Sube los dos archivos y usa como notas la sección de esa versión del CHANGELOG (`empaquetado/notas_version.py`). Si ya existe, no hace nada.
 
 ## Publicar una versión
 
 1. Terminar la fase: CHANGELOG con la sección `## [X.Y.Z]` y `__version__` actualizado en `sice/__init__.py`.
-2. Hacer commit y push; esperar a que la revisión automática quede en verde.
-3. Crear y subir la etiqueta:
+2. Hacer commit y push.
+3. GitHub Actions corre las pruebas, construye y prueba el instalador y, como la versión es nueva, la publica en Releases (unos 10 minutos). Si algo falla, no se publica nada.
 
-```bash
-git tag -a vX.Y.Z -m "SICE X.Y.Z"
-```
-
-```bash
-git push origin vX.Y.Z
-```
-
-4. GitHub Actions vuelve a construir y probar todo, y publica la versión en Releases (unos 10 minutos).
+Para corregir una versión ya publicada se sube una versión nueva (por ejemplo `0.5.1`): una publicación existente no se reemplaza sola. También se puede publicar subiendo a mano una etiqueta `vX.Y.Z` que coincida con `__version__`.
 
 ## Detalles técnicos
 

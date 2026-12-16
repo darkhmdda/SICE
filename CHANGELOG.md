@@ -31,7 +31,7 @@ _Nada todavía._
   - Descargar y **restaurar** (con confirmación, validación del archivo y respaldo previo).
 - `sice.ini`: configuración de cada PC (red, puerto, carpeta de copia, respaldos a conservar).
 - `/salud`: responde sin sesión, para saber si el SICE está corriendo.
-- **Publicación en GitHub Releases:** al subir una etiqueta `vX.Y.Z`, la revisión automática publica el instalador y un zip portátil, con las notas tomadas de este CHANGELOG.
+- **Publicación en GitHub Releases:** cuando se sube una versión nueva (`__version__` que aún no está publicada), la revisión automática publica el instalador y un zip portátil, con las notas tomadas de este CHANGELOG.
 - **`iniciar.bat`:** menú para probar el proyecto en Windows. La primera vez crea el entorno virtual e instala las dependencias. Arranca en local, en la red o en modo desarrollo; también corre las pruebas, construye el instalador y detiene el servidor.
 - Permiso `respaldos.gestionar` (solo el administrador).
 - La revisión automática en Windows construye el instalador, lo instala en silencio, prueba `SICE.exe` y lo desinstala.

@@ -18,7 +18,7 @@ Que el SICE se instale como cualquier programa, quede encendido en segundo plano
 | Respaldos: automáticos, manuales, antes de migrar, USB, descarga y restauración | `sice/respaldos.py`, `sice/templates/respaldos/`, `sice/db.py` |
 | Carpeta de datos `C:\ProgramData\SICE` | `sice/__init__.py` (`directorio_datos_predeterminado`) |
 | Menú de desarrollo para Windows | `iniciar.bat`, `.gitattributes` (CRLF) |
-| Revisión automática del instalador y publicación en Releases con cada etiqueta `vX.Y.Z` | `.github/workflows/windows.yml`, `empaquetado/notas_version.py` |
+| Revisión automática del instalador y publicación en Releases de cada versión nueva | `.github/workflows/windows.yml`, `empaquetado/notas_version.py` |
 | Pruebas | `tests/test_respaldos.py`, `tests/test_escritorio.py` (120 pruebas en total) |
 
 Documentación: [respaldos, red y programa de Windows](../modulos/respaldos-y-red.md), [empaquetado](../empaquetado.md) y [decisión 0011](../decisiones/0011-instalacion-windows.md).

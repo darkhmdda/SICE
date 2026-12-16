@@ -99,23 +99,36 @@ jobs:
   publicar:
     name: Publicar en Releases
     needs: ejecutable
-    # Solo al subir una etiqueta vX.Y.Z (ver docs/empaquetado.md § Publicar una versión).
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Publica la versión de __version__ si todavía no existe en Releases (o al subir una etiqueta vX.Y.Z).
+    # Así cada versión nueva se publica sola al subirla. Ver docs/empaquetado.md § Publicar una versión.
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: ¿Hay que publicar?
+        id: version
+        run: |
+          version=$(python3 -c "import re; print(re.search(r'__version__ = \"([^\"]+)\"', open('sice/__init__.py', encoding='utf-8').read()).group(1))")
+          echo "etiqueta=v$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "La versión v$version ya está publicada; no se hace nada."
+            echo "publicar=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=si" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/download-artifact@v4
+        if: steps.version.outputs.publicar == 'si'
         with:
           name: SICE-instalador
           path: publicar
-      - name: Notas de la versión (desde el CHANGELOG)
-        run: python3 empaquetado/notas_version.py "${GITHUB_REF_NAME#v}" > notas.md
       - name: Crear la publicación con el instalador
-        env:
-          GH_TOKEN: ${{ github.token }}
+        if: steps.version.outputs.publicar == 'si'
         run: |
-          gh release create "$GITHUB_REF_NAME" publicar/* --title "SICE ${GITHUB_REF_NAME}" \
-            --notes-file notas.md --verify-tag
+          etiqueta="${{ steps.version.outputs.etiqueta }}"
+          python3 empaquetado/notas_version.py "${etiqueta#v}" > notas.md
+          gh release create "$etiqueta" publicar/* --title "SICE $etiqueta" --notes-file notas.md --target "$GITHUB_SHA"
