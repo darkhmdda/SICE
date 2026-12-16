@@ -8,7 +8,7 @@ Estados: ✅ terminada · 🚧 en curso · ⏳ pendiente
 |---|---|---|---|
 | 0 | Cimientos | 9 | ✅ v0.1.0 |
 | 1 | Inventario de equipos | 4, 5, 10, 18, 19 | ✅ v0.2.0 |
-| 2 | Fallas y mantenimiento | 1, 3, 7, 13, 17 | ⏳ |
+| 2 | Fallas y mantenimiento | 1, 3, 7, 13, 17 | ✅ v0.3.0 |
 | 3 | Préstamos y tablero de pendientes | 2 | ⏳ |
 | 4 | Instalador de Windows, red local y respaldos | 12 | ⏳ |
 | 5 | Reportes, etiquetas QR y prevención | 6, 14, 15, 21 | ⏳ |
@@ -59,14 +59,19 @@ Detalle: [fases/fase-0.md](fases/fase-0.md)
 
 Detalle: [fases/fase-1.md](fases/fase-1.md)
 
-## Fase 2 · Fallas y mantenimiento ⏳
+## Fase 2 · Fallas y mantenimiento ✅
 
-- Reportes de falla con folio (`F-2027-0001`), equipo, descripción, prioridad, **causa** (hardware, software, virus, eléctrica, mal uso…) y estado (abierto → en proceso → resuelto).
-- Lista de pendientes ordenada por antigüedad y prioridad.
-- Un reporte cambia automáticamente el estado del equipo («con falla»).
-- Registro de servicios de mantenimiento (limpieza, formateo, instalación, reparación) e historial por equipo (problema 7).
-- Tipo de falla «mal uso» (problema 13) y causa «eléctrica» (problema 17).
-- Se habilita el rol **docente** (puede reportar fallas y consultar).
+- [x] Reportes de falla con folio anual (`F-2027-0001`), equipo, tipo, descripción, quién la vio, grupo, prioridad y causa probable.
+- [x] Estados abierta → en proceso → resuelta / cancelada, y reabrir; seguimiento con notas.
+- [x] Lista de pendientes por prioridad y antigüedad, con marca de **atrasadas**.
+- [x] El reporte empeora el estado del equipo; al resolver se elige cómo quedó ([decisión 0010](decisiones/0010-fallas-cambian-estado-del-equipo.md)).
+- [x] Causa obligatoria al resolver, incluidas «mal uso» (problema 13) y «eléctrica» (problema 17).
+- [x] Mantenimiento: servicios de un equipo o de **todo un laboratorio**, y registro automático al resolver una falla (problema 7).
+- [x] La baja de un equipo cancela sus fallas pendientes.
+- [x] Rol **docente** habilitado (consulta y reporta).
+- [x] Tablero con las fallas pendientes.
+
+Detalle: [fases/fase-2.md](fases/fase-2.md)
 
 ## Fase 3 · Préstamos y tablero ⏳
 

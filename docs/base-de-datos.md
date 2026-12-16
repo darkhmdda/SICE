@@ -23,6 +23,7 @@ SQLite, un solo archivo (`sice.db`) en la [carpeta de datos](arquitectura.md#car
 |---|---|---|---|
 | 0001 | `0001_usuarios_y_auditoria.sql` | 0.1.0 | Tablas `usuarios` y `auditoria`; triggers de no borrado |
 | 0002 | `0002_inventario.sql` | 0.2.0 | Tablas `ubicaciones`, `bienes` y `movimientos`; triggers de no borrado, baja definitiva e historial inmutable |
+| 0003 | `0003_fallas_y_mantenimiento.sql` | 0.3.0 | Tablas `fallas`, `fallas_seguimiento` y `mantenimientos`; triggers de no borrado e inmutabilidad |
 
 ## Tablas actuales
 
@@ -114,20 +115,62 @@ Historial de cada bien, el que se ve en su ficha.
 
 Índice `(bien_id, fecha)`. Triggers `movimientos_no_modificar` y `movimientos_no_borrar`.
 
-## Modelo planeado (fases 2 y 3)
+### `fallas` (0003)
 
-Borrador para guiar el diseño; se confirma al empezar cada fase.
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | |
+| `anio`, `numero` | INTEGER, únicos juntos | Folio `F-{anio}-{numero:04d}`; el consecutivo reinicia cada año |
+| `bien_id` | → bienes | Equipo con la falla |
+| `fecha_reporte` | TEXT | |
+| `reportado_por` | TEXT | Persona que vio la falla (docente, alumno, personal) |
+| `grupo` | TEXT | Grupo que usaba el equipo (opcional; para el problema 13) |
+| `descripcion` | TEXT | |
+| `tipo` | TEXT | Clave de `TIPOS_FALLA` (se valida en el código) |
+| `prioridad` | TEXT CHECK | `alta`, `media` o `baja` |
+| `estado` | TEXT CHECK | `abierta`, `en_proceso`, `resuelta` o `cancelada` |
+| `causa` | TEXT | Clave de `CAUSAS_FALLA`. Probable al reportar; obligatoria al resolver |
+| `atendida_por_id`, `fecha_atencion` | → usuarios, TEXT | Quién la tomó y cuándo |
+| `solucion` | TEXT | Qué se hizo |
+| `fecha_cierre`, `cerrada_por_id` | TEXT, → usuarios | Al resolver o cancelar |
+| `capturada_por_id` | → usuarios | Quién la capturó en el sistema |
+| `creado_en`, `actualizado_en` | TEXT | |
+
+CHECK: una falla `resuelta` exige `solucion`, `causa` y `fecha_cierre`; una `cancelada` exige `fecha_cierre`.
+Índices: `(estado, prioridad, fecha_reporte)` y `bien_id`. Trigger `fallas_no_borrar`.
+
+### `fallas_seguimiento` (0003)
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | Orden |
+| `falla_id` | → fallas | |
+| `fecha`, `usuario_id` | TEXT, → usuarios | Cuándo y quién |
+| `tipo` | TEXT CHECK | `reporte`, `atencion`, `nota`, `prioridad`, `resolucion`, `cancelacion` o `reapertura` |
+| `estado_anterior`, `estado_nuevo` | TEXT | En los cambios de estado |
+| `nota` | TEXT | Descripción, nota, motivo o solución |
+
+Triggers `seguimiento_no_modificar` y `seguimiento_no_borrar`.
+
+### `mantenimientos` (0003)
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | |
+| `bien_id` | → bienes | |
+| `falla_id` | → fallas | Opcional: la falla que resolvió |
+| `fecha` | TEXT | `AAAA-MM-DD`: cuándo se hizo el servicio (no puede ser futura) |
+| `tipo` | TEXT | Clave de `TIPOS_MANTENIMIENTO` (se valida en el código) |
+| `descripcion`, `realizado_por` | TEXT | |
+| `usuario_id`, `creado_en` | → usuarios, TEXT | Quién lo capturó y cuándo |
+
+Índices `(bien_id, fecha)` y `fecha`. Triggers `mantenimientos_no_modificar` y `mantenimientos_no_borrar`.
+
+## Modelo planeado (fase 3)
+
+Borrador para guiar el diseño; se confirma al empezar la fase.
 
 ```
-fallas (id, folio, bien_id, fecha_reporte, reportado_por, descripcion,
-        tipo[hardware|software|virus|red|mal_uso|otro], causa[desgaste|electrica|mal_uso|virus|desconocida|otra],
-        prioridad[baja|media|alta], estado[abierta|en_proceso|resuelta], fecha_cierre, solucion, usuario_id)
-
-mantenimientos (id, bien_id, falla_id NULL, fecha, tipo[limpieza|formateo|instalacion|reparacion|antivirus|otro],
-                descripcion, realizado_por, usuario_id)
-
 prestamos (id, bien_id, solicitante, area, fecha_salida, fecha_compromiso, fecha_devolucion,
            estado_entrega, estado_devolucion, observaciones, usuario_id)
 ```
-
-Diferencia entre `movimientos` y `auditoria`: `movimientos` es el **historial del equipo** (lo que le pasó físicamente y se muestra en su ficha); `auditoria` es el **registro técnico** de quién cambió qué dato en el sistema.

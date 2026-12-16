@@ -57,6 +57,8 @@ SICE/
 │   ├── ubicaciones.py      # Catálogo de ubicaciones
 │   ├── inventario.py       # Bienes: lista, ficha, alta, edición, traslado, estado, baja
 │   ├── importacion.py      # Importación desde Excel y plantilla
+│   ├── fallas.py           # Reportes de falla y su seguimiento
+│   ├── mantenimiento.py    # Servicios de mantenimiento
 │   ├── utiles.py           # Fechas y otras utilidades
 │   ├── templates/          # Plantillas Jinja2, una carpeta por módulo; _macros.html con piezas comunes
 │   └── static/

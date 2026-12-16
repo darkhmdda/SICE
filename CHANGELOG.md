@@ -10,6 +10,30 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 _Nada todavía._
 
+## [0.3.0] – 2026-12-16 · Fase 2: fallas y mantenimiento
+
+### Agregado
+- **Migración 0003:** tablas `fallas`, `fallas_seguimiento` y `mantenimientos`. Triggers que impiden borrar fallas y modificar o borrar el seguimiento y los mantenimientos.
+- **Reportes de falla:**
+  - Folio anual `F-2027-0001`.
+  - Datos: equipo (lista de búsqueda sin librerías externas), tipo, descripción, quién la vio, grupo, prioridad y causa probable.
+- **Seguimiento:** atender (queda a cargo de quien atiende), notas, cambio de prioridad, resolver (causa obligatoria, solución y estado final del equipo), cancelar con motivo y reabrir.
+- **Lista de pendientes** por prioridad y antigüedad, con marca de **atrasadas**; filtros por estado, prioridad, tipo y ubicación; búsqueda por folio de falla o de equipo.
+- **Estado del equipo ligado a sus fallas:** el reporte lo empeora si hace falta, nunca lo mejora; al cerrar se elige cómo quedó. La baja de un equipo cancela sus fallas pendientes.
+- **Mantenimiento:**
+  - Servicios de un equipo o de varios de una misma ubicación.
+  - Registro automático al resolver una falla.
+  - Lista con filtros por servicio, ubicación y fechas.
+- **Ficha del bien:** secciones de fallas y mantenimiento, y botones «Reportar falla» y «Mantenimiento».
+- **Tablero:** fallas pendientes por prioridad, atrasadas y las más urgentes.
+- **Rol docente habilitado** (consulta el inventario y reporta fallas); la oficina también reporta.
+- Permisos `fallas.ver`, `fallas.reportar`, `fallas.atender` y `mantenimiento.registrar`.
+- 92 pruebas automáticas.
+
+### Cambiado
+- Los catálogos (estados, prioridades, tipos) son variables globales de las plantillas, para que las macros los vean.
+- `inventario.cambiar_estado_bien()` concentra el cambio de estado de un bien (lo usan la ficha y las fallas).
+
 ## [0.2.0] – 2026-12-16 · Fase 1: inventario de equipos
 
 ### Agregado

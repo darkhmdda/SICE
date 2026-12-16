@@ -11,8 +11,8 @@ La información no debe depender de una sola persona: cada quien entra con su us
 | Rol | Clave | Para quién | Estado |
 |---|---|---|---|
 | Administrador | `admin` | El encargado del inventario | Activo |
-| Oficina | `oficina` | Personal administrativo | Activo: consulta el inventario; más permisos en las fases 2 y 3 |
-| Docente | `docente` | Docentes que reportan fallas | Existe en la base; se habilita en la fase 2 |
+| Oficina | `oficina` | Personal administrativo | Activo: consulta el inventario y reporta fallas |
+| Docente | `docente` | Docentes que reportan fallas | Activo desde la fase 2: consulta el inventario y reporta fallas |
 
 ## Permisos
 
@@ -22,14 +22,18 @@ Las vistas piden **permisos**, no roles. La tabla de verdad está en `sice/permi
 |---|---|:-:|:-:|:-:|
 | `usuarios.gestionar` | Crear, editar y desactivar usuarios; restablecer contraseñas | ✅ | — | — |
 | `auditoria.ver` | Consultar el registro de cambios | ✅ | — | — |
-| `inventario.ver` | Consultar el inventario, la ficha y el historial | ✅ | ✅ | — |
+| `inventario.ver` | Consultar el inventario, la ficha, el historial y los mantenimientos | ✅ | ✅ | ✅ |
 | `inventario.editar` | Alta, edición, traslado, estado y baja de bienes | ✅ | — | — |
 | `inventario.importar` | Importar desde Excel | ✅ | — | — |
 | `ubicaciones.gestionar` | Crear, editar y desactivar ubicaciones | ✅ | — | — |
+| `fallas.ver` | Consultar las fallas y su seguimiento | ✅ | ✅ | ✅ |
+| `fallas.reportar` | Reportar fallas y agregar notas | ✅ | ✅ | ✅ |
+| `fallas.atender` | Atender, resolver, cancelar, reabrir y cambiar prioridad | ✅ | — | — |
+| `mantenimiento.registrar` | Registrar servicios de mantenimiento | ✅ | — | — |
 
-> Que la oficina solo consulte es un **supuesto**: si en el plantel capturan también, basta con agregar `inventario.editar` a su rol en `sice/permisos.py`.
+> Que la oficina solo consulte el inventario y que solo el administrador atienda las fallas son **supuestos**: si en el plantel es distinto, basta con ajustar `PERMISOS_POR_ROL` en `sice/permisos.py`.
 
-Permisos planeados: `fallas.reportar`, `fallas.atender`, `mantenimiento.registrar` (fase 2); `prestamos.gestionar` (fase 3); `reportes.ver`, `respaldos.gestionar` (fases 4 y 5).
+Permisos planeados: `prestamos.gestionar` (fase 3); `reportes.ver`, `respaldos.gestionar` (fases 4 y 5).
 
 ## Flujos
 

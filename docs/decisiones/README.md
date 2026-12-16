@@ -15,3 +15,4 @@ Formato de cada archivo: **Contexto → Decisión → Consecuencias**, con fecha
 | [0007](0007-servidor-en-segundo-plano.md) | El servidor corre en segundo plano, independiente de la ventana | Aceptada (se implementa en la fase 4) |
 | [0008](0008-paginas-en-servidor.md) | Páginas generadas en el servidor, sin framework de JavaScript | Aceptada |
 | [0009](0009-importacion-todo-o-nada.md) | Importación desde Excel de todo o nada, con vista previa | Aceptada |
+| [0010](0010-fallas-cambian-estado-del-equipo.md) | Las fallas cambian el estado del equipo, pero un reporte nunca lo mejora | Aceptada |

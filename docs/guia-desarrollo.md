@@ -67,6 +67,7 @@ pytest
 - Cada prueba usa una carpeta de datos temporal y nunca toca `instance/`.
 - `tests/conftest.py` tiene ayudas: `crear_admin`, `iniciar_sesion` y `enviar` (envía formularios con su token CSRF), y los *fixtures* `admin` (cliente con sesión de administrador) y `consultar` (consulta directa a la base).
 - **Todo cambio debe tener pruebas** y todas deben pasar antes de hacer commit.
+- Revisión de imports y nombres sin usar: `python -m pyflakes sice tests` (opcional, `pip install pyflakes`).
 - En cada push, GitHub Actions corre las pruebas en Windows y Linux y prueba el `.exe` (`.github/workflows/windows.yml`).
 
 ## Convenciones
@@ -84,7 +85,8 @@ pytest
   4. Hacen **un solo** `db.commit()` al final.
 - Las acciones de auditoría nuevas se agregan al diccionario `ACCIONES` de `sice/auditoria.py`.
 - Los catálogos fijos (tipos, estados, motivos) van en `sice/catalogos.py`, con clave para la base y texto para la pantalla.
-- Piezas de plantilla repetidas (paginación, etiqueta de estado) van en `sice/templates/_macros.html`.
+- Piezas de plantilla repetidas (paginación, etiquetas de estado y prioridad) van en `sice/templates/_macros.html`. **Las macros importadas no ven las variables de contexto**: los catálogos que usen deben registrarse como globales de Jinja en `create_app()`.
+- Para evitar importaciones circulares entre módulos (`inventario` ↔ `fallas` ↔ `mantenimiento`), la dependencia «hacia atrás» se importa dentro de la función que la usa, con un comentario.
 - Los permisos nuevos se agregan a `PERMISOS` y a `PERMISOS_POR_ROL` en `sice/permisos.py`, y se documentan en [usuarios y roles](modulos/usuarios-y-roles.md).
 - Todo formulario POST lleva `{{ campo_csrf() }}`.
 - Nada de CDN: cualquier librería de interfaz se descarga a `sice/static/vendor/` con su licencia.

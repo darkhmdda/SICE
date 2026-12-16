@@ -8,7 +8,7 @@ Sistema de inventario para el **CECyTEM plantel Senguio**. Atiende tres problema
 
 Es una aplicación web local (Flask + SQLite) que se instala en una PC de oficina y **funciona sin internet**. Si hay red local, las demás PCs de oficina la abren desde el navegador.
 
-> **Estado actual:** v0.2.0. Fases 0 (cimientos) y 1 (inventario de equipos e importación desde Excel) terminadas.
+> **Estado actual:** v0.3.0. Fases 0 (cimientos), 1 (inventario e importación desde Excel) y 2 (fallas y mantenimiento) terminadas.
 > Ver el [plan de fases](docs/plan-de-fases.md).
 
 ## Inicio rápido (desarrollo)
@@ -57,6 +57,8 @@ Toda la documentación está en [`docs/`](docs/README.md) y se actualiza con cad
 | [Guía de desarrollo](docs/guia-desarrollo.md) | Cómo trabajar en el proyecto y sus convenciones |
 | [Decisiones técnicas](docs/decisiones/README.md) | Por qué se eligió cada cosa |
 | [Módulo de inventario](docs/modulos/inventario.md) | Cómo funciona el inventario y la importación desde Excel |
+| [Módulo de fallas](docs/modulos/fallas.md) | Reportes de falla, seguimiento y pendientes |
+| [Módulo de mantenimiento](docs/modulos/mantenimiento.md) | Servicios hechos a los equipos |
 | [Empaquetado para Windows](docs/empaquetado.md) | Cómo generar y probar el `.exe` |
 | [Pendientes de validar](docs/pendientes-validacion.md) | Preguntas para el plantel y supuestos actuales |
 | [Historial de cambios](CHANGELOG.md) | Qué cambió en cada versión |
