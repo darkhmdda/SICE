@@ -12,7 +12,9 @@ Formato de cada archivo: **Contexto → Decisión → Consecuencias**, con fecha
 | [0004](0004-recursos-locales-sin-cdn.md) | Todos los recursos de la interfaz dentro del proyecto, sin CDN | Aceptada |
 | [0005](0005-nunca-borrar.md) | Los registros importantes nunca se borran | Aceptada |
 | [0006](0006-auditoria-desde-el-inicio.md) | Usuarios, roles y auditoría desde la fase 0 | Aceptada |
-| [0007](0007-servidor-en-segundo-plano.md) | El servidor corre en segundo plano, independiente de la ventana | Aceptada (se implementa en la fase 4) |
+| [0007](0007-servidor-en-segundo-plano.md) | El servidor corre en segundo plano, independiente de la ventana | Aceptada; implementada en la fase 4 (ajustada por la 0011) |
 | [0008](0008-paginas-en-servidor.md) | Páginas generadas en el servidor, sin framework de JavaScript | Aceptada |
 | [0009](0009-importacion-todo-o-nada.md) | Importación desde Excel de todo o nada, con vista previa | Aceptada |
 | [0010](0010-fallas-cambian-estado-del-equipo.md) | Las fallas cambian el estado del equipo, pero un reporte nunca lo mejora | Aceptada |
+| [0011](0011-instalacion-windows.md) | Instalación en Windows: ventana de Edge, datos en ProgramData, sice.ini y puerto 8090 | Aceptada |
+| [0012](0012-prestamos-con-varios-equipos.md) | Un préstamo agrupa varios equipos que se devuelven por separado | Aceptada |

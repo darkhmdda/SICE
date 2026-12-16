@@ -3,16 +3,16 @@
 ## Vista general
 
 ```
- PC servidor (oficina)                                   Otras PCs de oficina (fase 4)
+ PC servidor (oficina)                                   Otras PCs de oficina
 ┌──────────────────────────────────────────────┐        ┌──────────────────────────┐
-│  Ventana SICE (pywebview, fase 4)  ──┐       │        │  Navegador               │
-│                                      ▼       │  red   │  http://192.168.x.x:5000 │
+│  Ventana SICE (Edge modo app)      ──┐       │        │  Navegador               │
+│  Ícono junto al reloj                ▼       │  red   │  http://192.168.x.x:8090 │
 │  Servidor waitress ──► Aplicación Flask ◄────┼────────┤                          │
 │                          │                   │ local  └──────────────────────────┘
 │                          ▼                   │
 │                   sice.db (SQLite, WAL)      │   ← SOLO este proceso abre el archivo
 │                   secret_key                 │
-│                   respaldos/ (fase 4)        │
+│                   sice.ini, respaldos/       │
 └──────────────────────────────────────────────┘
 ```
 
@@ -32,13 +32,15 @@
 | Pruebas | pytest | 9.2.0 | Estándar de Python |
 | Excel | openpyxl | 3.1.5 | Importación y plantilla (fase 1); exportación (fase 5) |
 | Empaquetado | PyInstaller | 6.22.3 | `.exe` para Windows ([empaquetado](empaquetado.md)) |
-| Planeado | fpdf2, qrcode, pywebview, Inno Setup | — | Fases 4 y 5 |
+| Ícono junto al reloj | pystray + Pillow | 0.19.5 / 12.3.0 | Solo en Windows ([0011](decisiones/0011-instalacion-windows.md)) |
+| Instalador | Inno Setup | 6 | [empaquetado](empaquetado.md) |
+| Planeado | fpdf2, qrcode | — | Fase 5 |
 
 ## Estructura de carpetas
 
 ```
 SICE/
-├── run.py                  # Arranca el servidor (waitress, o --debug)
+├── run.py                  # Arranca el servidor desde el código (waitress, --red o --debug)
 ├── requirements.txt        # Dependencias de ejecución
 ├── requirements-dev.txt    # + dependencias de desarrollo (pytest)
 ├── pytest.ini
@@ -59,14 +61,21 @@ SICE/
 │   ├── importacion.py      # Importación desde Excel y plantilla
 │   ├── fallas.py           # Reportes de falla y su seguimiento
 │   ├── mantenimiento.py    # Servicios de mantenimiento
+│   ├── prestamos.py        # Préstamos, devoluciones y vale
+│   ├── respaldos.py        # Respaldos automáticos y manuales, restauración
+│   ├── configuracion.py    # sice.ini (red, puerto, USB de respaldo)
+│   ├── red.py              # Direcciones de la PC, ¿ya corre el SICE?
+│   ├── escritorio.py       # SICE.exe: servidor en segundo plano + ícono junto al reloj
 │   ├── utiles.py           # Fechas y otras utilidades
 │   ├── templates/          # Plantillas Jinja2, una carpeta por módulo; _macros.html con piezas comunes
 │   └── static/
 │       ├── css/sice.css
+│       ├── img/            # Ícono del SICE (svg, ico, png); favicon.ico
 │       └── vendor/         # Bootstrap e íconos descargados (sin CDN)
 ├── tests/                  # Pruebas automáticas (pytest)
-├── empaquetado/            # construir.py: genera el .exe con PyInstaller
-├── .github/workflows/      # Revisión automática: pruebas en Windows y Linux, y prueba del .exe
+├── iniciar.bat             # Menú para probar el proyecto en Windows (crea el entorno solo)
+├── empaquetado/            # construir.py (PyInstaller), sice.iss (Inno Setup), sice_escritorio.py
+├── .github/workflows/      # Revisión automática: pruebas en Windows y Linux; construye y prueba el instalador
 ├── docs/                   # Esta documentación
 └── instance/               # Datos locales (no se sube a git): sice.db, secret_key
 ```

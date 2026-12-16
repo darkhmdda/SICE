@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_prestamo, badge_estado %}
+{% block titulo %}{{ prestamo.folio }}{% endblock %}
+{% block contenido %}
+{% set puede = tiene_permiso(g.usuario.rol, 'prestamos.gestionar') and prestamo.estado == 'activo' %}
+<nav class="small mb-2"><a href="{{ url_for('prestamos.lista') }}">Préstamos</a> / {{ prestamo.folio }}</nav>
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ prestamo.folio }} · {{ prestamo.solicitante }}</h1>
+    <div class="text-muted">{% if prestamo.area %}{{ prestamo.area }} · {% endif %}{% if prestamo.contacto %}Tel. {{ prestamo.contacto }} · {% endif %}{{ prestamo.motivo or '' }}</div>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <span class="fs-5">{{ badge_prestamo(prestamo) }}</span>
+    <a class="btn btn-outline-secondary" href="{{ url_for('prestamos.vale', prestamo_id=prestamo.id) }}" target="_blank"><i class="bi bi-printer"></i> Vale para firmar</a>
+  </div>
+</div>
+
+{% if prestamo.vencido %}
+<div class="alert alert-danger py-2"><i class="bi bi-alarm"></i> Debía regresar el {{ prestamo.fecha_compromiso | fecha }}.
+  {% if prestamo.contacto %}Teléfono: <strong>{{ prestamo.contacto }}</strong>.{% endif %}</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <form class="card mb-3" method="post" action="{{ url_for('prestamos.devolver', prestamo_id=prestamo.id) }}">
+      {{ campo_csrf() }}
+      <div class="card-header bg-white fw-semibold">Equipos</div>
+      <div class="table-responsive">
+        <table class="table tabla-compacta align-middle mb-0">
+          <thead class="table-light"><tr>{% if puede %}<th></th>{% endif %}<th>Equipo</th><th>Devolución</th></tr></thead>
+          <tbody>
+          {% for e in equipos %}
+            <tr>
+              {% if puede %}<td>{% if e.pendiente %}<input class="form-check-input" type="checkbox" name="equipo" value="{{ e.id }}" id="eq{{ e.id }}" aria-label="Devolver {{ e.bien_id | folio }}">{% endif %}</td>{% endif %}
+              <td>
+                <label for="eq{{ e.id }}"><a href="{{ url_for('inventario.ficha', bien_id=e.bien_id) }}">{{ e.bien_id | folio }}</a></label>
+                {{ TIPOS_BIEN.get(e.tipo, e.tipo) }} {{ e.marca or '' }} {{ e.modelo or '' }}
+                {% if e.numero_inventario_oficial %}<span class="small text-muted">· {{ e.numero_inventario_oficial }}</span>{% endif %}
+              </td>
+              <td class="small">
+                {% if e.fecha_devolucion %}
+                  <span class="badge text-bg-{{ 'success' if e.condicion_devolucion == 'bien' else 'warning' if e.condicion_devolucion == 'con_detalles' else 'danger' }}">{{ CONDICIONES_DEVOLUCION[e.condicion_devolucion] }}</span>
+                  {{ e.fecha_devolucion | fecha }} · recibió {{ e.recibido_por_nombre or '—' }}
+                  {% if e.observaciones_devolucion %}<div>{{ e.observaciones_devolucion }}</div>{% endif %}
+                  {% if e.falla_id %}<div>Falla <a href="{{ url_for('fallas.detalle', falla_id=e.falla_id) }}">F-{{ e.falla_anio }}-{{ '%04d' % e.falla_numero }}</a></div>{% endif %}
+                {% elif e.pendiente and puede %}
+                  <div class="d-flex flex-wrap gap-2">
+                    <select class="form-select form-select-sm w-auto" name="condicion_{{ e.id }}" aria-label="Cómo regresó">
+                      {% for clave, texto in CONDICIONES_DEVOLUCION.items() %}<option value="{{ clave }}">{{ texto }}</option>{% endfor %}
+                    </select>
+                    <input class="form-control form-control-sm" style="min-width: 14rem; flex: 1" name="observaciones_{{ e.id }}" placeholder="Observaciones (obligatorio si no regresó bien)">
+                  </div>
+                {% elif e.pendiente %}
+                  <span class="badge text-bg-primary">Prestado</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if puede %}
+      <div class="card-footer bg-white">
+        <button class="btn btn-success" type="submit"><i class="bi bi-box-arrow-in-down-left"></i> Registrar devolución de los marcados</button>
+        <span class="small text-muted ms-2">Si un equipo regresa con falla, se crea su reporte de falla.</span>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header bg-white d-flex justify-content-between">
+        <span class="fw-semibold">Datos</span>
+        {% if tiene_permiso(g.usuario.rol, 'auditoria.ver') %}
+        <a class="small" href="{{ url_for('auditoria.lista', entidad='prestamos', entidad_id=prestamo.id) }}">Registro de cambios</a>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <dl class="row mb-0 small">
+          <dt class="col-5">Salió</dt><dd class="col-7">{{ prestamo.fecha_salida | fecha }}</dd>
+          <dt class="col-5">Debe regresar</dt><dd class="col-7">{{ prestamo.fecha_compromiso | fecha }}</dd>
+          <dt class="col-5">Entregó</dt><dd class="col-7">{{ prestamo.entregado_por_nombre or '—' }}</dd>
+          {% if prestamo.observaciones %}<dt class="col-5">Observaciones</dt><dd class="col-7">{{ prestamo.observaciones }}</dd>{% endif %}
+          {% if prestamo.fecha_cierre %}<dt class="col-5">{{ 'Cancelado' if prestamo.estado == 'cancelado' else 'Cerrado' }}</dt><dd class="col-7">{{ prestamo.fecha_cierre | fecha }}</dd>{% endif %}
+          {% if prestamo.motivo_cancelacion %}<dt class="col-5">Motivo</dt><dd class="col-7">{{ prestamo.motivo_cancelacion }}</dd>{% endif %}
+        </dl>
+      </div>
+    </div>
+
+    {% if puede %}
+    <form class="card mb-3" method="post" action="{{ url_for('prestamos.prorroga', prestamo_id=prestamo.id) }}">
+      {{ campo_csrf() }}
+      <div class="card-header bg-white fw-semibold">Cambiar fecha de devolución</div>
+      <div class="card-body">
+        <input class="form-control form-control-sm mb-2" type="datetime-local" name="fecha_compromiso" value="{{ fecha_compromiso_campo }}" required aria-label="Nueva fecha">
+        <input class="form-control form-control-sm mb-2" name="motivo" placeholder="Motivo (ej. lo ocupa toda la semana)" required aria-label="Motivo">
+        <button class="btn btn-sm btn-outline-primary" type="submit">Guardar fecha</button>
+      </div>
+    </form>
+    <form class="card mb-3" method="post" action="{{ url_for('prestamos.cancelar', prestamo_id=prestamo.id) }}">
+      {{ campo_csrf() }}
+      <div class="card-header bg-white fw-semibold">Cancelar préstamo</div>
+      <div class="card-body">
+        <p class="small text-muted mb-2">Solo si se capturó por error y el equipo no salió. No se borra: queda como cancelado.</p>
+        <input class="form-control form-control-sm mb-2" name="motivo" placeholder="Motivo" required aria-label="Motivo de la cancelación">
+        <button class="btn btn-sm btn-outline-danger" type="submit">Cancelar préstamo</button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

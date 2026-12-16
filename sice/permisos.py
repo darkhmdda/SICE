@@ -19,7 +19,7 @@ ROLES_ASIGNABLES = ("admin", "oficina", "docente")
 # Permisos de cada rol. «*» significa «todos los permisos».
 PERMISOS_POR_ROL: dict[str, set[str]] = {
     "admin": {"*"},
-    "oficina": {"inventario.ver", "fallas.ver", "fallas.reportar"},
+    "oficina": {"inventario.ver", "fallas.ver", "fallas.reportar", "prestamos.ver", "prestamos.gestionar"},
     "docente": {"inventario.ver", "fallas.ver", "fallas.reportar"},
 }
 
@@ -35,6 +35,9 @@ PERMISOS = {
     "fallas.reportar": "Reportar fallas y agregar notas de seguimiento",
     "fallas.atender": "Atender, resolver, cancelar, reabrir y cambiar la prioridad de fallas",
     "mantenimiento.registrar": "Registrar servicios de mantenimiento",
+    "prestamos.ver": "Consultar los préstamos y sus vales",
+    "prestamos.gestionar": "Registrar préstamos, devoluciones, cambios de fecha y cancelaciones",
+    "respaldos.gestionar": "Hacer, descargar y restaurar respaldos; configurar la red local",
 }
 
 

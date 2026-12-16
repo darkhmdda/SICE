@@ -47,6 +47,13 @@ ACCIONES = {
     "falla.cancelar": "Falla cancelada",
     "falla.reabrir": "Falla reabierta",
     "mantenimiento.registrar": "Mantenimiento registrado",
+    "prestamo.crear": "Préstamo de equipo",
+    "prestamo.devolver": "Devolución de préstamo",
+    "prestamo.prorroga": "Cambio de fecha de devolución",
+    "prestamo.cancelar": "Préstamo cancelado",
+    "respaldo.crear": "Respaldo manual",
+    "respaldo.restaurar": "Restauración de un respaldo",
+    "respaldo.configurar": "Configuración de respaldos",
 }
 
 POR_PAGINA = 50

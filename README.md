@@ -8,12 +8,20 @@ Sistema de inventario para el **CECyTEM plantel Senguio**. Atiende tres problema
 
 Es una aplicación web local (Flask + SQLite) que se instala en una PC de oficina y **funciona sin internet**. Si hay red local, las demás PCs de oficina la abren desde el navegador.
 
-> **Estado actual:** v0.3.0. Fases 0 (cimientos), 1 (inventario e importación desde Excel) y 2 (fallas y mantenimiento) terminadas.
+> **Estado actual:** v0.5.0. Fases 0 a 4 terminadas: cimientos, inventario con importación desde Excel, fallas y mantenimiento, préstamos y tablero de pendientes, e instalador de Windows con red local y respaldos.
 > Ver el [plan de fases](docs/plan-de-fases.md).
+
+## Instalar en el plantel
+
+Con el instalador de Windows `SICE-instalador-X.Y.Z.exe` (se descarga de GitHub Actions o se construye): ver [empaquetado](docs/empaquetado.md).
 
 ## Inicio rápido (desarrollo)
 
 Requisitos: Python 3.10 o superior.
+
+En Windows, lo más fácil es dar **doble clic a `iniciar.bat`**: prepara todo la primera vez y muestra un menú (abrir en esta PC, en la red local, modo desarrollo, pruebas, construir el instalador, detener).
+
+A mano:
 
 ```bash
 python -m venv .venv
@@ -34,7 +42,7 @@ pip install -r requirements-dev.txt
 python run.py --debug
 ```
 
-Abre <http://127.0.0.1:5000>. La primera vez, el sistema pide crear la cuenta del administrador.
+Abre <http://127.0.0.1:8090>. La primera vez, el sistema pide crear la cuenta del administrador.
 
 Pruebas automáticas:
 
@@ -59,6 +67,9 @@ Toda la documentación está en [`docs/`](docs/README.md) y se actualiza con cad
 | [Módulo de inventario](docs/modulos/inventario.md) | Cómo funciona el inventario y la importación desde Excel |
 | [Módulo de fallas](docs/modulos/fallas.md) | Reportes de falla, seguimiento y pendientes |
 | [Módulo de mantenimiento](docs/modulos/mantenimiento.md) | Servicios hechos a los equipos |
+| [Módulo de préstamos](docs/modulos/prestamos.md) | Préstamos, devoluciones y vencidos |
+| [Respaldos y red](docs/modulos/respaldos-y-red.md) | Respaldos, red local y programa de Windows |
+| [Empaquetado](docs/empaquetado.md) | Instalador de Windows: descargar, instalar y construir |
 | [Empaquetado para Windows](docs/empaquetado.md) | Cómo generar y probar el `.exe` |
 | [Pendientes de validar](docs/pendientes-validacion.md) | Preguntas para el plantel y supuestos actuales |
 | [Historial de cambios](CHANGELOG.md) | Qué cambió en cada versión |

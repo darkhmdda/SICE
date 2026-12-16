@@ -37,8 +37,12 @@ pip install -r requirements-dev.txt
 | Comando | Uso |
 |---|---|
 | `python run.py --debug` | Desarrollo: recarga al guardar y muestra los errores en el navegador |
-| `python run.py` | Como en producción (waitress), en http://127.0.0.1:5000 |
-| `python run.py --port 8080` | Otro puerto |
+| `python run.py` | Como en producción (waitress), en http://127.0.0.1:8090 |
+| `python run.py --red` | Además acepta otras PCs de la red (muestra las direcciones) |
+| `python run.py --port 8095` | Otro puerto |
+| `python -m sice.escritorio` | Como `SICE.exe`: ícono junto al reloj y ventana (Windows) |
+
+En Windows, **`iniciar.bat`** (doble clic) hace todo lo anterior desde un menú: crea el entorno virtual la primera vez, reinstala las dependencias si cambian, arranca en local, en red o en modo desarrollo, corre las pruebas, construye el instalador y detiene el servidor.
 
 Los datos de desarrollo quedan en `instance/`. Para empezar de cero, cierra el servidor y borra esa carpeta.
 
@@ -99,6 +103,7 @@ pytest
 - Ramas por tema; commits pequeños con mensaje en español y en imperativo: «Agrega catálogo de ubicaciones».
 - No se suben `build/` ni `dist/` (ejecutables).
 - No se suben `instance/`, `.venv/` ni bases de datos (ya están en `.gitignore`).
+- Los `.bat` y `.iss` se guardan con fin de línea **CRLF** (`.gitattributes`); con LF, `goto` y las etiquetas de un `.bat` fallan. Los `.bat` usan solo ASCII (sin acentos) para no depender de la página de códigos de la consola.
 
 ## Documentación
 

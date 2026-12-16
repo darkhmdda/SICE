@@ -18,7 +18,7 @@ Resumen del documento *«Análisis de problemas – Sistema de inventario CECyTE
 | # | Problema | Origen | Solución en el sistema | Módulo | Fase | Estado |
 |---|---|---|---|---|---|---|
 | 1 | Equipos que no encienden, lentos, con virus o sin programas | O | Estado del equipo e historial de mantenimiento | Fallas / Mantenimiento | 2 | ✅ |
-| 2 | Periféricos y proyectores que se pierden sin saber quién | O | Préstamos con responsable; periféricos asignados a cada PC | Préstamos / Inventario | 3 (y 1) | 🚧 Periféricos asignados ✅; préstamos en fase 3 |
+| 2 | Periféricos y proyectores que se pierden sin saber quién | O | Préstamos con responsable; periféricos asignados a cada PC | Préstamos / Inventario | 3 (y 1) | ✅ |
 | 3 | Fallas que tardan o nunca se atienden | O | Reportes con folio, prioridad y estado; lista de pendientes | Fallas | 2 | ✅ |
 | 4 | Control en papel o en Excel suelto | O | Inventario digital con búsqueda, filtros y exportación | Inventario / Reportes | 1, 5 | ✅ (exportación: fase 5) |
 | 5 | Inventario que no coincide con el número oficial o los resguardos | V | Número oficial y responsable del resguardo | Inventario | 1 | ✅ |
@@ -28,7 +28,7 @@ Resumen del documento *«Análisis de problemas – Sistema de inventario CECyTE
 | 9 | La información vive en una sola persona | V | Usuarios con roles y todo registrado | Usuarios / Auditoría | 0 | ✅ |
 | 10 | Bajas sin documentar | V | Estado «dado de baja» con motivo, sin borrar | Inventario | 1 | ✅ |
 | 11 | Uso del laboratorio sin bitácora | V | Bitácora por grupo y horario | Extras | 6 | ⏳ |
-| 12 | Si la PC del sistema falla, se pierden los registros | V | Respaldo automático a USB o carpeta | Respaldos | 4 | ⏳ |
+| 12 | Si la PC del sistema falla, se pierden los registros | V | Respaldo automático a USB o carpeta | Respaldos | 4 | ✅ |
 | 13 | Alumnos que desconfiguran o maltratan equipos | V | Falla tipo «mal uso» ligada a la bitácora | Fallas / Extras | 2, 6 | 🚧 Causa «mal uso» y grupo ✅; bitácora en fase 6 |
 | 14 | Virus por USB y antivirus sin actualizar | V | Fecha de la última actualización del antivirus y recordatorio | Mantenimiento | 5 | 🚧 Servicio «actualización de antivirus» ✅; recordatorio en fase 5 |
 | 15 | Sin mantenimiento preventivo | V | Calendario preventivo con recordatorios | Mantenimiento | 5 | ⏳ |
@@ -44,7 +44,7 @@ Resumen del documento *«Análisis de problemas – Sistema de inventario CECyTE
 1. **Inventario de equipos**: problemas 4, 5, 10, 18 y 19. ✅ Fase 1.
 2. **Reportes de falla**: problemas 1 y 3. ✅ Fase 2.
 3. **Mantenimiento**: problemas 1, 7, 14 y 15. ✅ Registro en la fase 2; preventivo en la fase 5.
-4. **Préstamos**: problema 2.
+4. **Préstamos**: problema 2. ✅ Fase 3.
 5. **Usuarios y roles**: problema 9. *Se adelantó a la fase 0* ([decisión 0006](decisiones/0006-auditoria-desde-el-inicio.md)).
 6. **Reportes y exportación**: problemas 4, 6, 17 y 21.
 7. **Extras opcionales**: problemas 8, 11, 13, 16 y 20.
@@ -54,8 +54,8 @@ Resumen del documento *«Análisis de problemas – Sistema de inventario CECyTE
 | Requisito | Cómo se cumple | Estado |
 |---|---|---|
 | Funciona sin internet, con todo incluido | Bootstrap, íconos y JS dentro de `sice/static/vendor/` ([0004](decisiones/0004-recursos-locales-sin-cdn.md)) | ✅ |
-| Instalador sencillo para Windows | PyInstaller + Inno Setup | ⏳ Fase 4 |
-| Varias PCs a la vez con red local | Una PC es el servidor y las demás usan el navegador ([0002](decisiones/0002-un-solo-servidor-http.md)) | 🚧 Preparado; se habilita en la fase 4 |
-| Respaldo automático y restauración | `sqlite3.backup` programado | ⏳ Fase 4 |
+| Instalador sencillo para Windows | PyInstaller + Inno Setup ([empaquetado](empaquetado.md)) | ✅ |
+| Varias PCs a la vez con red local | Una PC es el servidor y las demás usan el navegador ([0002](decisiones/0002-un-solo-servidor-http.md)) | ✅ Opción del instalador, del ícono del reloj y de la página de respaldos |
+| Respaldo automático y restauración | `sqlite3.backup` diario, antes de migrar y copia a USB ([respaldos](modulos/respaldos-y-red.md)) | ✅ |
 | Español, simple y rápido en equipos modestos | Páginas generadas en el servidor, sin frameworks pesados de JS ([0008](decisiones/0008-paginas-en-servidor.md)) | ✅ |
 | Contraseña y registro de quién hizo cada cambio | Login, roles y auditoría | ✅ |

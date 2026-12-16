@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block titulo %}Nuevo préstamo{% endblock %}
+{% block contenido %}
+<nav class="small mb-2"><a href="{{ url_for('prestamos.lista') }}">Préstamos</a> / Nuevo</nav>
+<h1 class="h3 mb-3">Nuevo préstamo</h1>
+<form method="post" class="card shadow-sm" style="max-width: 860px">
+  {{ campo_csrf() }}
+  <div class="card-body p-4">
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label" for="solicitante">¿Quién se lo lleva?</label>
+        <input class="form-control" id="solicitante" name="solicitante" list="lista-solicitantes" value="{{ datos.solicitante }}" required autofocus
+               placeholder="Nombre completo">
+        <datalist id="lista-solicitantes">{% for s in solicitantes %}<option value="{{ s }}"></option>{% endfor %}</datalist>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="area">Área o grupo <span class="text-muted">(opcional)</span></label>
+        <input class="form-control" id="area" name="area" value="{{ datos.area }}" placeholder="Ej. 5°B, Dirección">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="contacto">Teléfono <span class="text-muted">(opcional)</span></label>
+        <input class="form-control" id="contacto" name="contacto" value="{{ datos.contacto }}">
+      </div>
+    </div>
+
+    <label class="form-label">Equipos</label>
+    <datalist id="lista-bienes">
+      {% for b in bienes %}
+      <option value="{{ b.id | folio }} · {{ TIPOS_BIEN.get(b.tipo, b.tipo) }} {{ b.marca or '' }} {{ b.modelo or '' }}{% if b.descripcion %} — {{ b.descripcion }}{% endif %} ({{ b.ubicacion }}){% if b.estado == 'con_falla' %} [con falla]{% endif %}"></option>
+      {% endfor %}
+    </datalist>
+    <div id="equipos">
+      {% for texto in equipos_texto %}
+      <div class="input-group mb-2 fila-equipo">
+        <span class="input-group-text"><i class="bi bi-pc-display"></i></span>
+        <input class="form-control" name="bien" list="lista-bienes" value="{{ texto }}" {{ 'required' if loop.first }}
+               placeholder="Escribe el folio (EQ-…), «proyector», «cable», la marca…">
+      </div>
+      {% endfor %}
+    </div>
+    <button class="btn btn-sm btn-outline-secondary mb-1" type="button" id="agregar-equipo"><i class="bi bi-plus-lg"></i> Agregar otro equipo</button>
+    <div class="form-text mb-3">Solo aparecen los equipos que se pueden prestar (no los que están fuera de servicio ni los que ya están prestados).</div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-5">
+        <label class="form-label" for="fecha_compromiso">¿Cuándo lo regresa?</label>
+        <input class="form-control" type="datetime-local" id="fecha_compromiso" name="fecha_compromiso" value="{{ datos.fecha_compromiso }}" required>
+      </div>
+      <div class="col-md-7">
+        <label class="form-label" for="motivo">¿Para qué? <span class="text-muted">(opcional)</span></label>
+        <input class="form-control" id="motivo" name="motivo" value="{{ datos.motivo }}" placeholder="Ej. Presentación en el auditorio">
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="form-label" for="observaciones">Observaciones al entregar <span class="text-muted">(opcional)</span></label>
+      <textarea class="form-control" id="observaciones" name="observaciones" rows="2"
+                placeholder="Accesorios que lleva (control, funda, cargador), rayones, etc.">{{ datos.observaciones }}</textarea>
+    </div>
+    <button class="btn btn-primary" type="submit">Registrar préstamo</button>
+    <a class="btn btn-link" href="{{ url_for('prestamos.lista') }}">Cancelar</a>
+  </div>
+</form>
+<script>
+  // Agrega otro campo «Equipo» (máximo {{ MAX_EQUIPOS }}). Sin esto, el formulario funciona con un solo equipo.
+  document.getElementById('agregar-equipo').addEventListener('click', function () {
+    var filas = document.querySelectorAll('.fila-equipo');
+    if (filas.length >= {{ MAX_EQUIPOS }}) return;
+    var nueva = filas[0].cloneNode(true);
+    var campo = nueva.querySelector('input');
+    campo.value = ''; campo.required = false;
+    document.getElementById('equipos').appendChild(nueva);
+    campo.focus();
+  });
+</script>
+{% endblock %}

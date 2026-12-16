@@ -55,7 +55,8 @@ def _destino_seguro(destino: str | None) -> str:
 def cargar_usuario():
     """Carga el usuario de la sesión y aplica las redirecciones obligatorias."""
     g.usuario = None
-    if request.endpoint == "static":
+    # Archivos estáticos, el ícono y la comprobación «¿está corriendo?» no necesitan sesión.
+    if request.endpoint in ("static", "favicon", "inicio.salud"):
         return None
 
     usuario_id = session.get("usuario_id")

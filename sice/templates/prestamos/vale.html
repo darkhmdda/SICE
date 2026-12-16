@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Vale {{ prestamo.folio }} · SICE</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/sice.svg') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}">
+  <style>
+    body { max-width: 780px; margin: 1.5rem auto; font-size: .95rem; }
+    .firma { border-top: 1px solid #000; padding-top: .3rem; margin-top: 3.5rem; text-align: center; }
+    @media print { .no-imprimir { display: none !important; } body { margin: 0 auto; } }
+  </style>
+</head>
+<body class="px-3">
+  <div class="no-imprimir d-flex gap-2 mb-3">
+    <button class="btn btn-primary" onclick="window.print()">Imprimir</button>
+    <a class="btn btn-link" href="{{ url_for('prestamos.detalle', prestamo_id=prestamo.id) }}">Volver</a>
+  </div>
+  <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-3">
+    <div>
+      <div class="fw-semibold">CECyTEM Plantel Senguio</div>
+      <div class="h4 mb-0">Vale de préstamo de equipo</div>
+    </div>
+    <div class="text-end"><div class="h4 mb-0">{{ prestamo.folio }}</div><div class="small">{{ prestamo.fecha_salida | fecha }}</div></div>
+  </div>
+  <dl class="row">
+    <dt class="col-4">Se lo lleva</dt><dd class="col-8">{{ prestamo.solicitante }}{% if prestamo.area %} · {{ prestamo.area }}{% endif %}</dd>
+    {% if prestamo.contacto %}<dt class="col-4">Teléfono</dt><dd class="col-8">{{ prestamo.contacto }}</dd>{% endif %}
+    {% if prestamo.motivo %}<dt class="col-4">Para</dt><dd class="col-8">{{ prestamo.motivo }}</dd>{% endif %}
+    <dt class="col-4">Debe regresarlo</dt><dd class="col-8 fw-semibold">{{ prestamo.fecha_compromiso | fecha }}</dd>
+  </dl>
+  <table class="table table-sm table-bordered">
+    <thead><tr><th>Folio</th><th>Equipo</th><th>No. oficial</th><th>Serie</th></tr></thead>
+    <tbody>
+    {% for e in equipos %}
+      <tr><td>{{ e.bien_id | folio }}</td><td>{{ TIPOS_BIEN.get(e.tipo, e.tipo) }} {{ e.marca or '' }} {{ e.modelo or '' }}{% if e.bien_estado == 'con_falla' %} (con falla reportada){% endif %}</td>
+          <td>{{ e.numero_inventario_oficial or '' }}</td><td>{{ e.numero_serie or '' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if prestamo.observaciones %}<p><strong>Observaciones:</strong> {{ prestamo.observaciones }}</p>{% endif %}
+  <p class="small">Recibo el equipo descrito en buen estado (salvo lo anotado) y me comprometo a devolverlo en la fecha indicada.
+    En caso de pérdida o daño por mal uso, lo informaré de inmediato al encargado.</p>
+  <div class="row mt-4">
+    <div class="col-6"><div class="firma">Entrega<br>{{ prestamo.entregado_por_nombre or '' }}</div></div>
+    <div class="col-6"><div class="firma">Recibe<br>{{ prestamo.solicitante }}</div></div>
+  </div>
+  <p class="small text-muted mt-4">SICE v{{ version }} · {{ prestamo.folio }}</p>
+</body>
+</html>

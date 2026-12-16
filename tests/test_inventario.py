@@ -239,4 +239,4 @@ def test_oficina_consulta_pero_no_edita(app, con_lab):
 def test_tablero_muestra_resumen(con_lab):
     crear_bien(con_lab, estado="con_falla")
     html = con_lab.get("/").get_data(as_text=True)
-    assert "Bienes vigentes" in html and "Laboratorio 1" in html
+    assert "bienes vigentes" in html and "Laboratorio 1" in html

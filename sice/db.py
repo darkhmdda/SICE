@@ -81,6 +81,13 @@ def migrar() -> list[int]:
         # WAL permite leer mientras otra petición escribe; queda guardado en el archivo.
         con.execute("PRAGMA journal_mode = WAL")
         actual = version_actual(con)
+        pendientes = [n for n, _ in migraciones_disponibles() if n > actual]
+        if actual > 0 and pendientes:
+            # Antes de cambiar la estructura de una base con datos, se respalda (fase 4).
+            from .respaldos import crear  # import aquí: respaldos usa este módulo
+            respaldo = crear(current_app.config["DATABASE"], current_app.config["DATA_DIR"],
+                             f"antes-de-migrar-{pendientes[0]:04d}")
+            current_app.logger.info("Respaldo antes de actualizar la base: %s", respaldo["ruta"])
         aplicadas = []
         for numero, archivo in migraciones_disponibles():
             if numero <= actual:

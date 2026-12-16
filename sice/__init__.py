@@ -13,33 +13,42 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
-from flask import Flask, render_template
+from flask import Flask, g, render_template, request
 
-from . import auditoria, auth, csrf, db, fallas, importacion, inicio, inventario, mantenimiento, ubicaciones, usuarios
+from . import (auditoria, auth, csrf, db, fallas, importacion, inicio, inventario, mantenimiento, prestamos,
+               respaldos, ubicaciones, usuarios)
 from . import catalogos
 from .catalogos import folio
 from .permisos import NOMBRES_ROLES, tiene_permiso
 from .utiles import formato_fecha, formato_numero
 
-__version__ = "0.3.0"
+__version__ = "0.5.0"
 
 
 def _directorio_datos(app: Flask) -> Path:
-    """Carpeta donde viven la base de datos, la clave secreta y los respaldos.
+    """Carpeta donde viven la base de datos, la clave secreta, sice.ini y los respaldos.
 
     Orden de prioridad:
-      1. Variable de entorno SICE_DATA_DIR (pruebas; instalador en la fase 4).
-      2. Si corre como ejecutable (.exe): carpeta «datos/» junto al ejecutable.
-      3. En desarrollo: carpeta «instance/» del proyecto (excluida del repositorio).
+      1. Variable de entorno SICE_DATA_DIR (pruebas, o para usar otra carpeta).
+      2. Ejecutable (.exe) con una carpeta «datos/» junto a él: modo portátil
+         (así funcionaba la prueba de la fase 1; se respeta para no perder esos datos).
+      3. Ejecutable instalado: C:\\ProgramData\\SICE (decisión 0011). El instalador
+         le da permiso de escritura a todos los usuarios de la PC.
+      4. En desarrollo: carpeta «instance/» del proyecto (excluida del repositorio).
     """
+    return Path(directorio_datos_predeterminado() or app.instance_path)
+
+
+def directorio_datos_predeterminado() -> str | None:
+    """Igual que _directorio_datos, sin la app (lo usa también el ícono del reloj). None = desarrollo."""
     if os.environ.get("SICE_DATA_DIR"):
-        return Path(os.environ["SICE_DATA_DIR"])
+        return os.environ["SICE_DATA_DIR"]
     if getattr(sys, "frozen", False):
-        # Ejecutable de PyInstaller: los datos van junto al .exe, en «datos/».
-        # Provisional para la prueba temprana; en la fase 4 el instalador fijará
-        # SICE_DATA_DIR (C:\ProgramData\SICE).
-        return Path(sys.executable).parent / "datos"
-    return Path(app.instance_path)
+        portatil = Path(sys.executable).parent / "datos"
+        if portatil.is_dir():
+            return str(portatil)
+        return str(Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / "SICE")
+    return None
 
 
 def _clave_secreta(directorio: Path) -> str:
@@ -78,6 +87,8 @@ def create_app(config_prueba: dict | None = None) -> Flask:
     )
     if config_prueba:
         app.config.update(config_prueba)
+    # Respaldo automático diario; en las pruebas se apaga salvo que la prueba lo pida.
+    app.config.setdefault("RESPALDO_AUTOMATICO", not app.config.get("TESTING", False))
     if not app.config.get("SECRET_KEY"):
         app.config["SECRET_KEY"] = _clave_secreta(directorio)
 
@@ -87,6 +98,7 @@ def create_app(config_prueba: dict | None = None) -> Flask:
         db.migrar()
 
     csrf.init_app(app)
+    respaldos.init_app(app)
 
     app.register_blueprint(auth.bp)
     app.register_blueprint(inicio.bp)
@@ -97,6 +109,8 @@ def create_app(config_prueba: dict | None = None) -> Flask:
     app.register_blueprint(importacion.bp)
     app.register_blueprint(fallas.bp)
     app.register_blueprint(mantenimiento.bp)
+    app.register_blueprint(prestamos.bp)
+    app.register_blueprint(respaldos.bp)
 
     # Utilidades disponibles en todas las plantillas.
     app.jinja_env.filters["fecha"] = formato_fecha
@@ -110,12 +124,42 @@ def create_app(config_prueba: dict | None = None) -> Flask:
         **{nombre: getattr(catalogos, nombre) for nombre in (
             "ESTADOS", "COLOR_ESTADO", "TIPOS_FALLA", "CAUSAS_FALLA", "PRIORIDADES", "COLOR_PRIORIDAD",
             "ESTADOS_FALLA", "COLOR_ESTADO_FALLA", "TIPOS_SEGUIMIENTO", "TIPOS_MANTENIMIENTO", "DIAS_ATRASO",
+            "ESTADOS_PRESTAMO", "COLOR_ESTADO_PRESTAMO",
         )},
+        avisos_del_menu=_avisos_del_menu,
         version=__version__,
     )
 
+    # Los navegadores piden /favicon.ico aunque la página indique otro ícono.
+    @app.route("/favicon.ico", endpoint="favicon")
+    def _favicon():
+        return app.send_static_file("favicon.ico")
+
+    @app.context_processor
+    def _seccion_actual():
+        # Sección del menú que se resalta. La importación es parte del inventario.
+        return {"seccion_actual": SECCION_DE_MODULO.get(request.blueprint, request.blueprint)}
+
     _registrar_errores(app)
     return app
+
+
+# Módulo (blueprint) -> sección del menú, cuando no se llaman igual.
+SECCION_DE_MODULO = {"importacion": "inventario"}
+
+
+def _avisos_del_menu() -> dict:
+    """Números rojos del menú: fallas atrasadas y préstamos vencidos (solo si el usuario puede verlos)."""
+    if "avisos_menu" not in g:
+        avisos = {"fallas_atrasadas": 0, "prestamos_vencidos": 0}
+        if g.get("usuario") is not None:
+            rol = g.usuario["rol"]
+            if tiene_permiso(rol, "fallas.ver"):
+                avisos["fallas_atrasadas"] = fallas.contar_atrasadas()
+            if tiene_permiso(rol, "prestamos.ver"):
+                avisos["prestamos_vencidos"] = prestamos.contar_vencidos()
+        g.avisos_menu = avisos
+    return g.avisos_menu
 
 
 def _registrar_errores(app: Flask) -> None:

@@ -166,6 +166,33 @@ def cancelar_pendientes_por_baja(bien_id: int) -> int:
     return len(pendientes)
 
 
+def crear_falla(bien, reportado_por: str, tipo: str, descripcion: str, prioridad: str,
+                estado_equipo: str, grupo: str | None = None, causa: str | None = None) -> dict:
+    """Registra una falla (sin commit): folio, seguimiento, estado del bien y auditoría.
+
+    La usan el formulario de reporte y la devolución de un préstamo con falla.
+    """
+    db = get_db()
+    momento = ahora()
+    anio = date.today().year
+    # El consecutivo se calcula dentro del mismo INSERT: dos reportes simultáneos no se repiten.
+    cursor = db.execute(
+        """INSERT INTO fallas (anio, numero, bien_id, fecha_reporte, reportado_por, grupo, descripcion,
+                               tipo, prioridad, causa, capturada_por_id, creado_en, actualizado_en)
+           SELECT ?, COALESCE(MAX(numero), 0) + 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+           FROM fallas WHERE anio = ?""",
+        (anio, bien["id"], momento, reportado_por, grupo, descripcion, tipo, prioridad, causa,
+         g.usuario["id"], momento, momento, anio),
+    )
+    falla = obtener_falla(cursor.lastrowid)
+    _seguimiento(falla["id"], "reporte", descripcion, None, "abierta")
+    _ajustar_estado_bien(bien["id"], estado_equipo, f"Falla {falla['folio']}", solo_empeorar=True)
+    registrar("falla.reportar", "fallas", falla["id"], {
+        "folio": falla["folio"], "equipo": folio(bien["id"]), "tipo": tipo, "prioridad": prioridad,
+    })
+    return falla
+
+
 # ---------------------------------------------------------------------------
 # Vistas
 # ---------------------------------------------------------------------------
@@ -256,27 +283,10 @@ def nueva():
             for error in errores:
                 flash(error, "danger")
         else:
-            db = get_db()
-            momento = ahora()
-            anio = date.today().year
-            # El consecutivo se calcula dentro del mismo INSERT: dos reportes simultáneos no se repiten.
-            cursor = db.execute(
-                """INSERT INTO fallas (anio, numero, bien_id, fecha_reporte, reportado_por, grupo, descripcion,
-                                       tipo, prioridad, causa, capturada_por_id, creado_en, actualizado_en)
-                   SELECT ?, COALESCE(MAX(numero), 0) + 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-                   FROM fallas WHERE anio = ?""",
-                (anio, bien["id"], momento, datos["reportado_por"], texto_o_nulo(datos["grupo"]),
-                 datos["descripcion"], datos["tipo"], datos["prioridad"], texto_o_nulo(datos["causa"]),
-                 g.usuario["id"], momento, momento, anio),
-            )
-            falla = obtener_falla(cursor.lastrowid)
-            _seguimiento(falla["id"], "reporte", datos["descripcion"], None, "abierta")
-            _ajustar_estado_bien(bien["id"], datos["estado_equipo"], f"Falla {falla['folio']}", solo_empeorar=True)
-            registrar("falla.reportar", "fallas", falla["id"], {
-                "folio": falla["folio"], "equipo": folio(bien["id"]), "tipo": datos["tipo"],
-                "prioridad": datos["prioridad"],
-            })
-            db.commit()
+            falla = crear_falla(bien, datos["reportado_por"], datos["tipo"], datos["descripcion"],
+                                datos["prioridad"], datos["estado_equipo"], texto_o_nulo(datos["grupo"]),
+                                texto_o_nulo(datos["causa"]))
+            get_db().commit()
             otras = _otras_pendientes(falla)
             flash(f"Falla {falla['folio']} reportada."
                   + (f" Este equipo ya tenía {otras} falla(s) pendiente(s)." if otras else ""), "success")
@@ -464,6 +474,14 @@ def reabrir(falla_id: int):
     db.commit()
     flash(f"{falla['folio']} reabierta.", "success")
     return _volver(falla_id)
+
+
+def contar_atrasadas() -> int:
+    """Fallas pendientes que ya pasaron su plazo (para el número rojo del menú)."""
+    filas = get_db().execute(
+        f"SELECT * FROM fallas WHERE estado IN {ESTADOS_PENDIENTES}"
+    ).fetchall()
+    return sum(1 for f in filas if esta_atrasada(f))
 
 
 def resumen_pendientes() -> dict | None:

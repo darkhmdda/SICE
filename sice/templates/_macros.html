@@ -27,3 +27,9 @@
 {% macro badge_estado(estado) %}
 <span class="badge text-bg-{{ COLOR_ESTADO[estado] }}">{{ ESTADOS[estado] }}</span>
 {% endmacro %}
+
+{% macro badge_prestamo(p) %}
+{% if p.vencido %}<span class="badge text-bg-danger">Vencido</span>
+{% elif p.vence_hoy %}<span class="badge text-bg-warning">Vence hoy</span>
+{% else %}<span class="badge text-bg-{{ COLOR_ESTADO_PRESTAMO[p.estado] }}">{{ ESTADOS_PRESTAMO[p.estado] }}</span>{% endif %}
+{% endmacro %}

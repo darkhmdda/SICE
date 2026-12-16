@@ -10,6 +10,60 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 _Nada todavía._
 
+## [0.5.0] – 2026-12-16 · Fase 4: instalador de Windows, red local y respaldos
+
+### Agregado
+- **`SICE.exe`** sin consola:
+  - El servidor queda en segundo plano con un **ícono junto al reloj**. Su menú: Abrir SICE, Copiar dirección para otras PCs, Permitir acceso desde otras PCs, Hacer respaldo ahora, Abrir carpeta de datos, Reiniciar servidor, Salir.
+  - Ventana con **Edge o Chrome en modo aplicación**; cerrarla no detiene el servidor.
+  - Un solo servidor por PC: un segundo doble clic solo abre la ventana.
+  - Los errores se guardan en `sice.log`.
+- **Instalador** con Inno Setup, en español:
+  - Instala en `Program Files` con los datos en `C:\ProgramData\SICE`, que no se borran al desinstalar.
+  - Accesos directos, arranque con Windows y regla del Firewall.
+  - Opción de red local.
+  - Pide cerrar el SICE antes de actualizar.
+- **Red local:** acepta conexiones de otras PCs (`0.0.0.0`) y muestra o copia la dirección `http://IP:8090`. `python run.py --red` hace lo mismo en desarrollo.
+- **Respaldos** (Administración → Respaldos y red):
+  - Automático diario, conservando los 30 más recientes.
+  - Manual, y siempre **antes de aplicar migraciones** y antes de restaurar.
+  - Copia a USB u otro disco, con aviso si no está conectada.
+  - Descargar y **restaurar** (con confirmación, validación del archivo y respaldo previo).
+- `sice.ini`: configuración de cada PC (red, puerto, carpeta de copia, respaldos a conservar).
+- `/salud`: responde sin sesión, para saber si el SICE está corriendo.
+- **`iniciar.bat`:** menú para probar el proyecto en Windows. La primera vez crea el entorno virtual e instala las dependencias. Arranca en local, en la red o en modo desarrollo; también corre las pruebas, construye el instalador y detiene el servidor.
+- Permiso `respaldos.gestionar` (solo el administrador).
+- La revisión automática en Windows construye el instalador, lo instala en silencio, prueba `SICE.exe` y lo desinstala.
+- Decisión 0011. 120 pruebas automáticas.
+
+### Cambiado
+- **Puerto por omisión: 8090** (antes 5000, que chocaba con otros proyectos Flask en la misma PC).
+- Carpeta de datos del `.exe` instalado: `C:\ProgramData\SICE`. Si hay una carpeta `datos\` junto al `.exe` (prueba de la fase 1), se sigue usando.
+- La ventana ya no se hace con pywebview: se usa Edge en modo aplicación (decisión 0011).
+- Dependencias nuevas, solo en Windows: `pystray` 0.19.5 y `Pillow` 12.3.0.
+
+## [0.4.0] – 2026-12-16 · Fase 3: préstamos y tablero de pendientes
+
+### Agregado
+- **Migración 0004:** tablas `prestamos` y `prestamo_bienes`. Un índice único impide que un equipo esté en dos préstamos sin devolver. Triggers de no borrado y de cierre definitivo.
+- **Préstamos** con vale y folio anual `P-2027-0001`:
+  - Datos: quién se lo lleva, área, teléfono, para qué y cuándo lo regresa.
+  - Varios equipos por vale (decisión 0012).
+  - **Vale imprimible** para firmar.
+  - Devolución por equipo («bien», «con detalles» o «con falla»). Un equipo que regresa con falla **genera su reporte de falla**.
+  - Prórroga y cancelación con motivo.
+- **Vencidos:** filtro en la lista, aviso en el tablero, número rojo en el menú y aviso en la ficha del equipo.
+- **Tablero de pendientes:**
+  - Indicadores de fallas pendientes y atrasadas, préstamos sin devolver y vencidos, y equipos con falla o fuera de servicio.
+  - Listas de fallas por atender, préstamos vencidos o que vencen hoy, y equipos fuera de servicio.
+- **Inventario:** marca «Prestado» y filtro «Prestados ahora»; ficha con préstamos y botón «Prestar». No se puede dar de baja un equipo prestado.
+- **Menú:** la sección actual se ve resaltada. Las opciones de administración van en un desplegable. Hay números rojos de fallas atrasadas y préstamos vencidos.
+- **Ícono propio del SICE** en la pestaña del navegador y en el menú (`/favicon.ico` incluido).
+- Permisos `prestamos.ver` y `prestamos.gestionar` (administrador y oficina).
+
+### Cambiado
+- `fallas.crear_falla()` concentra el registro de una falla; la usan el formulario y la devolución de préstamos.
+
 ## [0.3.0] – 2026-12-16 · Fase 2: fallas y mantenimiento
 
 ### Agregado

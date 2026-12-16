@@ -7,7 +7,7 @@ Una idea tentadora para compartir datos entre PCs es poner `sice.db` en una carp
 
 ## Decisión
 - Solo **una PC** (el servidor) ejecuta SICE y abre `sice.db`, en su disco local.
-- Las demás PCs entran por el navegador a `http://IP-del-servidor:5000`.
+- Las demás PCs entran por el navegador a `http://IP-del-servidor:8090` (puerto cambiado de 5000 a 8090 en la [decisión 0011](0011-instalacion-windows.md)).
 - **Nunca** se pone `sice.db` en una carpeta de red. Esto se documenta en el manual de instalación (fase 4).
 
 ## Consecuencias

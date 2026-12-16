@@ -8,3 +8,15 @@ body { background-color: #f5f6f8; }
 .tabla-compacta td, .tabla-compacta th { padding: .4rem .5rem; font-size: .925rem; }
 .detalle-cambios { font-size: .85rem; margin: 0; padding-left: 1rem; }
 .modulo-proximo { opacity: .75; }
+
+/* Menú: la sección en la que está el usuario se ve resaltada. */
+.navbar-sice .nav-link { border-radius: .4rem; padding-left: .65rem !important; padding-right: .65rem !important; }
+.navbar-sice .nav-link:hover { background-color: rgba(255, 255, 255, .10); }
+.navbar-sice .nav-link.active {
+  color: #fff; font-weight: 600;
+  background-color: rgba(255, 255, 255, .20);
+  box-shadow: inset 0 -3px 0 #fff;
+}
+.navbar-sice .nav-link .badge { font-size: .7rem; vertical-align: text-top; }
+.tarjeta-indicador { color: inherit; transition: box-shadow .15s; }
+.tarjeta-indicador:hover { box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .08); }

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block titulo %}Respaldos y red{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Respaldos y red</h1>
+  <form method="post" action="{{ url_for('respaldos.crear_manual') }}">
+    {{ campo_csrf() }}
+    <button class="btn btn-primary" type="submit"><i class="bi bi-database-down"></i> Hacer respaldo ahora</button>
+  </form>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header bg-white fw-semibold"><i class="bi bi-shield-check"></i> Estado</div>
+      <div class="card-body small">
+        <p class="mb-2">
+          {% if ultimo_automatico %}
+          Último respaldo automático: <strong>{{ ultimo_automatico.fecha.strftime('%d/%m/%Y %H:%M') }}</strong>.
+          {% else %}
+          <span class="text-warning-emphasis">Todavía no hay respaldos automáticos.</span>
+          {% endif %}
+          Se hace uno al día, la primera vez que se usa el sistema, y se conservan los {{ ajustes.conservar }} más recientes.
+          Antes de cada actualización del programa también se respalda.
+        </p>
+        <p class="mb-2">Carpeta de respaldos: <code>{{ carpeta_respaldos }}</code></p>
+        {% if ajustes.copia_en %}
+        <p class="mb-0">Copia adicional en <code>{{ ajustes.copia_en }}</code>:
+          {% if copia_disponible %}<span class="badge text-bg-success">conectada</span>
+          {% else %}<span class="badge text-bg-danger">no disponible</span> Conecta la USB para que se copien los respaldos.{% endif %}</p>
+        {% else %}
+        <p class="mb-0 text-danger-emphasis"><i class="bi bi-exclamation-circle"></i> No hay copia fuera de esta PC. Si el disco falla, se pierden los datos y sus respaldos: configura una USB u otro disco abajo.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header bg-white fw-semibold"><i class="bi bi-hdd-network"></i> Acceso desde otras PCs</div>
+      <div class="card-body small">
+        {% if ajustes.red %}
+        <p class="mb-2">Activado. En las demás PCs de la red, abre el navegador en:</p>
+        <ul class="mb-2">{% for ip in direcciones %}<li><code class="fs-6">http://{{ ip }}:{{ ajustes.puerto }}</code></li>{% else %}<li>No se detectó la dirección de esta PC en la red.</li>{% endfor %}</ul>
+        <p class="mb-0 text-muted">La primera vez, Windows puede preguntar si permite el acceso: elige «Redes privadas».</p>
+        {% else %}
+        <p class="mb-0">Desactivado: solo se puede usar el SICE en esta PC. Actívalo abajo si las oficinas lo usarán desde sus PCs.</p>
+        {% endif %}
+        <p class="mt-2 mb-0 text-muted">Carpeta de datos: <code>{{ carpeta_datos }}</code></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header bg-white fw-semibold">Respaldos guardados ({{ respaldos | length }})</div>
+  <div class="table-responsive">
+    <table class="table tabla-compacta align-middle mb-0">
+      <thead class="table-light"><tr><th>Fecha</th><th>Tipo</th><th class="text-end">Tamaño</th><th>Archivo</th><th></th></tr></thead>
+      <tbody>
+      {% for r in respaldos %}
+        <tr>
+          <td class="text-nowrap">{{ r.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
+          <td>{{ r.motivo_texto }}</td>
+          <td class="text-end text-nowrap">{{ '%.1f' % (r.tamano / 1024) }} KB</td>
+          <td class="small text-muted">{{ r.nombre }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('respaldos.descargar', nombre=r.nombre) }}" title="Descargar"><i class="bi bi-download"></i></a>
+            <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#restaurar"
+                    data-nombre="{{ r.nombre }}" data-fecha="{{ r.fecha.strftime('%d/%m/%Y %H:%M') }}">Restaurar…</button>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">Aún no hay respaldos.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer bg-white small text-muted">Para traer un respaldo de otra PC, copia el archivo <code>.db</code> a la carpeta de respaldos y recarga esta página.</div>
+</div>
+
+<form class="card mb-3" method="post" action="{{ url_for('respaldos.configurar') }}" style="max-width: 820px">
+  {{ campo_csrf() }}
+  <div class="card-header bg-white fw-semibold"><i class="bi bi-gear"></i> Configuración</div>
+  <div class="card-body">
+    <div class="mb-3">
+      <label class="form-label" for="copia_en">Copiar también cada respaldo a</label>
+      <input class="form-control" id="copia_en" name="copia_en" value="{{ ajustes.copia_en }}" placeholder="Ej. E:\Respaldos SICE">
+      <div class="form-text">Una USB o un disco externo. Si no está conectado, el respaldo se hace igual en esta PC y aquí se avisa. Déjalo vacío para no copiar.</div>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-sm-5">
+        <label class="form-label" for="conservar">Respaldos automáticos que se conservan</label>
+        <input class="form-control" type="number" min="3" max="365" id="conservar" name="conservar" value="{{ ajustes.conservar }}">
+      </div>
+    </div>
+    <div class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" value="1" id="red" name="red" {{ 'checked' if ajustes.red }}>
+      <label class="form-check-label" for="red">Permitir el acceso desde otras PCs de la red local</label>
+      <div class="form-text">Se aplica al reiniciar el SICE.</div>
+    </div>
+    <button class="btn btn-primary" type="submit">Guardar</button>
+  </div>
+</form>
+
+<div class="modal fade" id="restaurar" tabindex="-1" aria-labelledby="titulo-restaurar" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" method="post" action="{{ url_for('respaldos.restaurar_vista') }}">
+      {{ campo_csrf() }}
+      <input type="hidden" name="nombre" id="restaurar-nombre">
+      <div class="modal-header"><h2 class="modal-title h5" id="titulo-restaurar">Restaurar respaldo</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+      <div class="modal-body">
+        <p>Los datos volverán a como estaban el <strong id="restaurar-fecha"></strong>. Lo capturado después se perderá de la base
+          (antes se guarda un respaldo de lo actual, por si acaso). Todos tendrán que iniciar sesión de nuevo.</p>
+        <label class="form-label" for="confirmacion">Escribe <strong>RESTAURAR</strong> para confirmar</label>
+        <input class="form-control" id="confirmacion" name="confirmacion" autocomplete="off" required>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-link" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn btn-danger" type="submit">Restaurar</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+  document.getElementById('restaurar').addEventListener('show.bs.modal', function (evento) {
+    var boton = evento.relatedTarget;
+    document.getElementById('restaurar-nombre').value = boton.getAttribute('data-nombre');
+    document.getElementById('restaurar-fecha').textContent = boton.getAttribute('data-fecha');
+  });
+</script>
+{% endblock %}

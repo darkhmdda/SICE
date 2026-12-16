@@ -1,0 +1,292 @@
+"""Programa de escritorio para Windows: el servidor en segundo plano con un ícono junto al reloj.
+
+Es lo que ejecuta SICE.exe (decisiones 0007 y 0011):
+
+* Si el SICE ya está corriendo en esta PC, solo abre la ventana y termina.
+* Si no, arranca el servidor (waitress) y pone el ícono junto al reloj con:
+  Abrir SICE · Dirección para otras PCs · Permitir acceso desde otras PCs ·
+  Hacer respaldo ahora · Abrir carpeta de datos · Reiniciar servidor · Salir.
+* La «ventana» es Microsoft Edge (o Chrome) en modo aplicación: sin pestañas ni
+  barra de direcciones. Cerrarla NO detiene el servidor; si no hay Edge ni
+  Chrome, se usa el navegador predeterminado.
+
+Opciones:
+    SICE.exe                    arranca (si hace falta) y abre la ventana
+    SICE.exe --segundo-plano    solo arranca el servidor y el ícono (lo usa el inicio de Windows)
+    SICE.exe --sin-bandeja      sin ícono (pruebas automáticas)
+    SICE.exe --puerto 8095      otro puerto (por omisión, el de sice.ini: 8090)
+
+Los errores se guardan en «sice.log», en la carpeta de datos.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import os
+import subprocess
+import sys
+import threading
+import webbrowser
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+
+from . import configuracion
+from .red import direcciones_locales, puerto_ocupado, sice_corriendo
+
+NOMBRE_MUTEX = "SICE_CECyTEM_Senguio"  # el instalador lo usa para saber si el SICE está abierto
+registro = logging.getLogger("sice.escritorio")
+_MUTEX = None
+
+
+# ---------------------------------------------------------------------------
+# Utilidades
+# ---------------------------------------------------------------------------
+
+def directorio_datos() -> Path:
+    from . import directorio_datos_predeterminado
+    return Path(directorio_datos_predeterminado() or Path(__file__).resolve().parent.parent / "instance")
+
+
+def configurar_registro(directorio: Path) -> None:
+    directorio.mkdir(parents=True, exist_ok=True)
+    raiz = logging.getLogger()
+    ruta = str((directorio / "sice.log").resolve())
+    for anterior in [h for h in raiz.handlers if isinstance(h, RotatingFileHandler)]:
+        if anterior.baseFilename == ruta:
+            return
+        raiz.removeHandler(anterior)
+        anterior.close()
+    manejador = RotatingFileHandler(ruta, maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+    manejador.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    raiz.setLevel(logging.INFO)
+    raiz.addHandler(manejador)
+
+
+def mensaje(texto: str, pregunta: bool = False) -> bool:
+    """Cuadro de mensaje de Windows. Con pregunta=True devuelve True si se elige «Sí»."""
+    registro.info("Mensaje: %s", texto)
+    if sys.platform != "win32":
+        print(texto)
+        return False
+    import ctypes
+    estilo = 0x04 | 0x20 if pregunta else 0x40  # MB_YESNO | MB_ICONQUESTION  /  MB_ICONINFORMATION
+    return ctypes.windll.user32.MessageBoxW(None, texto, "SICE", estilo | 0x10000) == 6  # 0x10000: al frente; 6 = Sí
+
+
+def crear_mutex() -> object | None:
+    if sys.platform != "win32":
+        return None
+    import ctypes
+    return ctypes.windll.kernel32.CreateMutexW(None, False, NOMBRE_MUTEX)
+
+
+def buscar_navegador() -> str | None:
+    """Edge o Chrome, para abrir el SICE como ventana de aplicación."""
+    candidatos = []
+    for variable in ("PROGRAMFILES(X86)", "PROGRAMFILES", "LOCALAPPDATA"):
+        base = os.environ.get(variable)
+        if base:
+            candidatos += [Path(base) / "Microsoft/Edge/Application/msedge.exe",
+                           Path(base) / "Google/Chrome/Application/chrome.exe"]
+    return next((str(c) for c in candidatos if c.is_file()), None)
+
+
+def abrir_ventana(url: str) -> None:
+    navegador = buscar_navegador()
+    if navegador:
+        try:
+            subprocess.Popen([navegador, f"--app={url}", "--window-size=1300,860"])
+            return
+        except OSError:
+            registro.exception("No se pudo abrir %s", navegador)
+    webbrowser.open(url)
+
+
+def copiar_al_portapapeles(texto: str) -> None:
+    if sys.platform == "win32":
+        subprocess.run(["clip"], input=texto.encode("utf-16"), check=False,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+# ---------------------------------------------------------------------------
+# Servidor en un hilo (se puede detener y volver a arrancar)
+# ---------------------------------------------------------------------------
+
+class Servidor:
+    def __init__(self, app, puerto: int):
+        self.app = app
+        self.puerto = puerto
+        self._servidor = None
+        self._hilo: threading.Thread | None = None
+        self.red = False
+
+    def iniciar(self, red: bool) -> None:
+        from waitress import create_server
+        self.red = red
+        host = "0.0.0.0" if red else "127.0.0.1"
+        self._servidor = create_server(self.app, host=host, port=self.puerto, threads=8)
+        self._hilo = threading.Thread(target=self._servidor.run, name="servidor-sice", daemon=True)
+        self._hilo.start()
+        registro.info("Servidor en %s:%s (datos en %s)", host, self.puerto, self.app.config["DATA_DIR"])
+
+    def detener(self) -> None:
+        if self._servidor is not None:
+            self._servidor.close()
+            self._servidor = None
+        if self._hilo is not None:
+            self._hilo.join(timeout=5)
+            self._hilo = None
+
+    def esperar(self) -> None:
+        while self._hilo is not None and self._hilo.is_alive():
+            self._hilo.join(timeout=1)
+
+
+# ---------------------------------------------------------------------------
+# Ícono junto al reloj
+# ---------------------------------------------------------------------------
+
+def direccion_red(servidor: Servidor) -> str | None:
+    direcciones = direcciones_locales()
+    return f"http://{direcciones[0]}:{servidor.puerto}" if servidor.red and direcciones else None
+
+
+def hacer_respaldo(app) -> str:
+    from .auditoria import registrar
+    from .db import get_db
+    from .respaldos import crear
+    with app.app_context():
+        resultado = crear(app.config["DATABASE"], app.config["DATA_DIR"], "manual")
+        registrar("respaldo.crear", "respaldos", None, {"archivo": resultado["ruta"].name, "desde": "ícono del reloj"},
+                  usuario_nombre="ícono del reloj")
+        get_db().commit()
+    texto = f"Respaldo creado: {resultado['ruta'].name}"
+    if resultado["aviso"]:
+        texto += f"\n{resultado['aviso']}"
+    return texto
+
+
+def ejecutar_bandeja(app, servidor: Servidor, directorio: Path) -> None:
+    import pystray
+    from PIL import Image
+
+    imagen = Image.open(Path(__file__).parent / "static" / "img" / "sice-64.png")
+    url_local = f"http://127.0.0.1:{servidor.puerto}/"
+
+    def abrir(_icono=None, _item=None):
+        abrir_ventana(url_local)
+
+    def texto_direccion(_item):
+        direccion = direccion_red(servidor)
+        return f"Copiar dirección para otras PCs: {direccion}" if direccion else "Acceso desde otras PCs: desactivado"
+
+    def copiar(_icono, _item):
+        direccion = direccion_red(servidor)
+        if direccion:
+            copiar_al_portapapeles(direccion)
+            icono.notify(f"{direccion} copiada. Pégala en el navegador de la otra PC.", "SICE")
+
+    def reiniciar(red: bool):
+        servidor.detener()
+        servidor.iniciar(red)
+
+    def alternar_red(_icono, _item):
+        nueva = not servidor.red
+        configuracion.guardar(directorio, red=nueva)
+        reiniciar(nueva)
+        direccion = direccion_red(servidor)
+        icono.notify(f"Acceso desde otras PCs activado: {direccion}" if nueva
+                     else "Acceso desde otras PCs desactivado.", "SICE")
+
+    def respaldar(_icono, _item):
+        try:
+            icono.notify(hacer_respaldo(app), "SICE")
+        except Exception as error:  # se informa al usuario en lugar de cerrar el programa
+            registro.exception("Respaldo desde el ícono")
+            mensaje(f"No se pudo hacer el respaldo: {error}")
+
+    def abrir_carpeta(_icono, _item):
+        if sys.platform == "win32":
+            os.startfile(directorio)  # noqa: S606 - abre el Explorador de Windows
+
+    def reiniciar_servidor(_icono, _item):
+        red = configuracion.leer(directorio)["red"]
+        reiniciar(red)
+        icono.notify("Servidor reiniciado.", "SICE")
+
+    def salir(_icono, _item):
+        if mensaje("Si sales, nadie podrá usar el SICE (tampoco desde otras PCs) hasta que lo vuelvas a abrir.\n\n"
+                   "¿Detener el SICE?", pregunta=True):
+            servidor.detener()
+            icono.stop()
+
+    icono = pystray.Icon("SICE", imagen, "SICE · Inventario CECyTEM Senguio", menu=pystray.Menu(
+        pystray.MenuItem("Abrir SICE", abrir, default=True),
+        pystray.MenuItem(texto_direccion, copiar, enabled=lambda _item: servidor.red),
+        pystray.MenuItem("Permitir acceso desde otras PCs", alternar_red, checked=lambda _item: servidor.red),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Hacer respaldo ahora", respaldar),
+        pystray.MenuItem("Abrir carpeta de datos y respaldos", abrir_carpeta),
+        pystray.MenuItem("Reiniciar servidor", reiniciar_servidor),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Salir (detener el SICE)", salir),
+    ))
+    icono.run()
+
+
+# ---------------------------------------------------------------------------
+# Programa principal
+# ---------------------------------------------------------------------------
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="SICE", description="SICE: servidor con ícono junto al reloj")
+    parser.add_argument("--segundo-plano", action="store_true", help="No abrir la ventana al arrancar")
+    parser.add_argument("--sin-bandeja", action="store_true", help="Sin ícono junto al reloj (pruebas)")
+    parser.add_argument("--puerto", "--port", type=int, help="Puerto (por omisión, el de sice.ini)")
+    args = parser.parse_args(argv)
+
+    directorio = directorio_datos()
+    configurar_registro(directorio)
+    ajustes = configuracion.leer(directorio)
+    puerto = args.puerto or ajustes["puerto"]
+    url_local = f"http://127.0.0.1:{puerto}/"
+
+    # Un solo servidor por PC (decisión 0007): si ya hay uno, solo se abre la ventana.
+    if sice_corriendo(puerto):
+        if not args.segundo_plano:
+            abrir_ventana(url_local)
+        return 0
+    if puerto_ocupado(puerto):
+        mensaje(f"El puerto {puerto} está ocupado por otro programa, así que el SICE no puede arrancar.\n\n"
+                f"Cierra ese programa o cambia el puerto en {configuracion.archivo(directorio)}.")
+        return 1
+
+    global _MUTEX
+    _MUTEX = crear_mutex()  # se mantiene vivo mientras corre el programa
+    try:
+        from . import create_app
+        app = create_app()
+        servidor = Servidor(app, puerto)
+        servidor.iniciar(ajustes["red"])
+    except Exception as error:
+        registro.exception("No se pudo arrancar el SICE")
+        mensaje(f"No se pudo arrancar el SICE:\n{error}\n\nDetalles en {directorio / 'sice.log'}")
+        return 1
+
+    if not args.segundo_plano:
+        abrir_ventana(url_local)
+    if args.sin_bandeja:
+        servidor.esperar()
+        return 0
+    try:
+        ejecutar_bandeja(app, servidor, directorio)
+    except Exception:
+        # Sin ícono (por ejemplo, si falta la librería): el servidor sigue funcionando.
+        registro.exception("No se pudo mostrar el ícono junto al reloj; el servidor sigue corriendo")
+        servidor.esperar()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

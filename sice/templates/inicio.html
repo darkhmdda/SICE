@@ -1,65 +1,136 @@
 {% extends "base.html" %}
+{% from "_macros.html" import badge_prioridad, badge_falla, badge_prestamo %}
 {% block titulo %}Inicio{% endblock %}
 {% block contenido %}
-<h1 class="h3 mb-3">Hola, {{ g.usuario.nombre }}</h1>
-
-{% if fallas %}
-{% from "_macros.html" import badge_prioridad, badge_falla %}
-<div class="card mb-4 {{ 'border-danger' if fallas.atrasadas }}">
-  <div class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
-    <span class="fw-semibold"><i class="bi bi-exclamation-triangle"></i> Fallas pendientes: {{ fallas.total }}</span>
-    <span class="small">
-      {% for p, n in fallas.por_prioridad.items() if n %}{{ badge_prioridad(p) }} {{ n }}&nbsp;&nbsp;{% endfor %}
-      {% if fallas.atrasadas %}<span class="badge text-bg-danger">{{ fallas.atrasadas }} atrasada{{ 's' if fallas.atrasadas != 1 }}</span>{% endif %}
-    </span>
-    <span>
-      {% if tiene_permiso(g.usuario.rol, 'fallas.reportar') %}<a class="btn btn-sm btn-danger" href="{{ url_for('fallas.nueva') }}">Reportar falla</a>{% endif %}
-      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('fallas.lista') }}">Ver todas</a>
-    </span>
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Hola, {{ g.usuario.nombre }}</h1>
+  <div class="d-flex flex-wrap gap-2">
+    {% if tiene_permiso(g.usuario.rol, 'fallas.reportar') %}<a class="btn btn-outline-danger" href="{{ url_for('fallas.nueva') }}"><i class="bi bi-exclamation-triangle"></i> Reportar falla</a>{% endif %}
+    {% if tiene_permiso(g.usuario.rol, 'prestamos.gestionar') %}<a class="btn btn-outline-primary" href="{{ url_for('prestamos.nuevo') }}"><i class="bi bi-box-arrow-up-right"></i> Nuevo préstamo</a>{% endif %}
   </div>
-  {% if fallas.primeras %}
-  <div class="table-responsive">
-    <table class="table tabla-compacta mb-0 align-middle">
-      <tbody>
-      {% for f in fallas.primeras %}
-        <tr>
-          <td class="text-nowrap"><a href="{{ url_for('fallas.detalle', falla_id=f.id) }}">{{ f.folio }}</a></td>
-          <td>{{ badge_prioridad(f.prioridad) }}</td>
-          <td class="small">{{ f.bien_id | folio }} · {{ f.ubicacion_nombre }}</td>
-          <td class="small">{{ TIPOS_FALLA.get(f.tipo, f.tipo) }}</td>
-          <td class="small text-end text-nowrap">{{ f.dias }} día{{ 's' if f.dias != 1 }}{% if f.atrasada %} <span class="badge text-bg-danger">atrasada</span>{% endif %}</td>
-          <td>{{ badge_falla(f.estado) }}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-  <div class="card-body text-muted small">No hay fallas pendientes.</div>
-  {% endif %}
 </div>
-{% endif %}
 
-{% if resumen %}
+{# ---- Indicadores ---- #}
 <div class="row g-3 mb-4">
+  {% if fallas %}
   <div class="col-6 col-lg-3">
-    <a class="card text-decoration-none h-100" href="{{ url_for('inventario.lista') }}">
-      <div class="card-body"><div class="small text-muted">Bienes vigentes</div><div class="fs-3 fw-semibold">{{ resumen.vigentes }}</div></div>
+    <a class="card text-decoration-none h-100 tarjeta-indicador {{ 'border-danger' if fallas.atrasadas }}" href="{{ url_for('fallas.lista') }}">
+      <div class="card-body"><div class="small text-muted"><i class="bi bi-exclamation-triangle"></i> Fallas pendientes</div>
+        <div class="fs-3 fw-semibold">{{ fallas.total }}</div>
+        <div class="small {{ 'text-danger fw-semibold' if fallas.atrasadas else 'text-muted' }}">{{ fallas.atrasadas }} atrasada{{ 's' if fallas.atrasadas != 1 }}</div></div>
     </a>
   </div>
-  {% for estado in ['con_falla', 'fuera_de_servicio', 'dado_de_baja'] %}
+  {% endif %}
+  {% if prestamos %}
   <div class="col-6 col-lg-3">
-    <a class="card text-decoration-none h-100 border-{{ COLOR_ESTADO[estado] }}" href="{{ url_for('inventario.lista', estado=estado) }}">
-      <div class="card-body"><div class="small text-muted">{{ ESTADOS[estado] }}</div>
-        <div class="fs-3 fw-semibold text-{{ COLOR_ESTADO[estado] if estado != 'dado_de_baja' else 'body' }}">{{ resumen.por_estado.get(estado, 0) }}</div></div>
+    <a class="card text-decoration-none h-100 tarjeta-indicador {{ 'border-danger' if prestamos.vencidos }}" href="{{ url_for('prestamos.lista') }}">
+      <div class="card-body"><div class="small text-muted"><i class="bi bi-box-arrow-up-right"></i> Préstamos sin devolver</div>
+        <div class="fs-3 fw-semibold">{{ prestamos.activos }}</div>
+        <div class="small {{ 'text-danger fw-semibold' if prestamos.vencidos else 'text-muted' }}">{{ prestamos.vencidos }} vencido{{ 's' if prestamos.vencidos != 1 }} · {{ prestamos.equipos }} equipo{{ 's' if prestamos.equipos != 1 }} fuera</div></div>
+    </a>
+  </div>
+  {% endif %}
+  {% if resumen %}
+  {% for estado in ['con_falla', 'fuera_de_servicio'] %}
+  <div class="col-6 col-lg-3">
+    <a class="card text-decoration-none h-100 tarjeta-indicador border-{{ COLOR_ESTADO[estado] }}" href="{{ url_for('inventario.lista', estado=estado) }}">
+      <div class="card-body"><div class="small text-muted">Equipos {{ ESTADOS[estado] | lower }}</div>
+        <div class="fs-3 fw-semibold text-{{ COLOR_ESTADO[estado] }}">{{ resumen.por_estado.get(estado, 0) }}</div>
+        <div class="small text-muted">de {{ resumen.vigentes }} bienes vigentes</div></div>
     </a>
   </div>
   {% endfor %}
+  {% endif %}
 </div>
 
+<div class="row g-3 mb-4">
+  {# ---- Fallas pendientes ---- #}
+  {% if fallas %}
+  <div class="{{ 'col-xl-7' if prestamos or resumen else 'col-12' }}">
+    <div class="card h-100">
+      <div class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-exclamation-triangle"></i> Fallas por atender</span>
+        <span class="small">{% for p, n in fallas.por_prioridad.items() if n %}{{ badge_prioridad(p) }} {{ n }}&nbsp;&nbsp;{% endfor %}
+          <a href="{{ url_for('fallas.lista') }}">Ver todas</a></span>
+      </div>
+      {% if fallas.primeras %}
+      <div class="table-responsive">
+        <table class="table tabla-compacta mb-0 align-middle">
+          <tbody>
+          {% for f in fallas.primeras %}
+            <tr>
+              <td class="text-nowrap"><a href="{{ url_for('fallas.detalle', falla_id=f.id) }}">{{ f.folio }}</a></td>
+              <td>{{ badge_prioridad(f.prioridad) }}</td>
+              <td class="small">{{ f.bien_id | folio }} · {{ f.ubicacion_nombre }}<div class="text-muted">{{ TIPOS_FALLA.get(f.tipo, f.tipo) }}</div></td>
+              <td class="small text-end text-nowrap">{{ f.dias }} día{{ 's' if f.dias != 1 }}{% if f.atrasada %}<div><span class="badge text-bg-danger">atrasada</span></div>{% endif %}</td>
+              <td>{{ badge_falla(f.estado) }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body text-muted small"><i class="bi bi-check-circle text-success"></i> No hay fallas pendientes.</div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="{{ 'col-xl-5' if fallas else 'col-12' }} d-flex flex-column gap-3">
+    {# ---- Préstamos vencidos y que vencen hoy ---- #}
+    {% if prestamos %}
+    <div class="card">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-alarm"></i> Préstamos vencidos o que vencen hoy</span>
+        <a class="small" href="{{ url_for('prestamos.lista') }}">Ver todos</a>
+      </div>
+      {% if prestamos.urgentes %}
+      <ul class="list-group list-group-flush">
+        {% for p in prestamos.urgentes %}
+        <li class="list-group-item small d-flex justify-content-between gap-2">
+          <span><a href="{{ url_for('prestamos.detalle', prestamo_id=p.id) }}">{{ p.folio }}</a> · <strong>{{ p.solicitante }}</strong>
+            <div class="text-muted">{{ p.folios_bienes | join(', ') }} · regresa {{ p.fecha_compromiso | fecha }}</div></span>
+          <span>{{ badge_prestamo(p) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="card-body text-muted small"><i class="bi bi-check-circle text-success"></i> Nada vencido ni por vencer hoy.</div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {# ---- Equipos fuera de servicio ---- #}
+    {% if resumen %}
+    <div class="card">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-x-octagon"></i> Equipos fuera de servicio</span>
+        <a class="small" href="{{ url_for('inventario.lista', estado='fuera_de_servicio') }}">Ver todos</a>
+      </div>
+      {% if resumen.fuera_de_servicio %}
+      <ul class="list-group list-group-flush">
+        {% for b in resumen.fuera_de_servicio %}
+        <li class="list-group-item small d-flex justify-content-between gap-2">
+          <span><a href="{{ url_for('inventario.ficha', bien_id=b.id) }}">{{ b.id | folio }}</a> {{ TIPOS_BIEN.get(b.tipo, b.tipo) }} {{ b.marca or '' }} · {{ b.ubicacion }}</span>
+          <span class="text-nowrap">{% if b.falla_id %}<a href="{{ url_for('fallas.detalle', falla_id=b.falla_id) }}">ver falla</a>{% else %}<span class="text-muted" title="No tiene una falla pendiente">sin reporte</span>{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="card-body text-muted small"><i class="bi bi-check-circle text-success"></i> Todos los equipos funcionan o tienen falla menor.</div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if resumen %}
 {% if resumen.por_ubicacion %}
 <div class="card mb-4">
-  <div class="card-header bg-white fw-semibold">Por ubicación</div>
+  <div class="card-header bg-white d-flex justify-content-between">
+    <span class="fw-semibold">Inventario por ubicación</span>
+    <span class="small text-muted">{{ resumen.vigentes }} bienes vigentes · {{ resumen.por_estado.get('dado_de_baja', 0) }} dados de baja</span>
+  </div>
   <div class="table-responsive">
     <table class="table tabla-compacta mb-0 align-middle">
       <thead class="table-light"><tr><th>Ubicación</th><th class="text-end">Bienes</th><th class="text-end">Con falla o fuera de servicio</th></tr></thead>
@@ -84,10 +155,11 @@
 {% endif %}
 {% endif %}
 
+{% if modulos %}
 <h2 class="h6 text-muted">Próximamente</h2>
 <div class="row g-3">
   {% for modulo in modulos %}
-  <div class="col-md-6 col-lg-3">
+  <div class="col-md-6 col-lg-4">
     <div class="card h-100 modulo-proximo">
       <div class="card-body">
         <h3 class="h6"><i class="bi bi-{{ modulo.icono }}"></i> {{ modulo.nombre }}</h3>
@@ -98,4 +170,5 @@
   </div>
   {% endfor %}
 </div>
+{% endif %}
 {% endblock %}

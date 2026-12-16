@@ -2,3 +2,6 @@
 Flask==3.1.3
 waitress==3.0.2
 openpyxl==3.1.5
+# Ícono junto al reloj (solo Windows): sice/escritorio.py
+pystray==0.19.5; sys_platform == "win32"
+Pillow==12.3.0; sys_platform == "win32"

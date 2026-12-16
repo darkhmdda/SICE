@@ -78,6 +78,9 @@ _NUMERO = re.compile(r"^\s*(\d+(?:[.,]\d+)?)\s*(?:gb|g)?\s*$", re.IGNORECASE)
 # Validación y operaciones (las usan las vistas y la importación desde Excel)
 # ---------------------------------------------------------------------------
 
+# ¿El bien está ahora en un préstamo sin devolver? (fase 3)
+_SQL_PRESTADO = "EXISTS (SELECT 1 FROM prestamo_bienes pb WHERE pb.bien_id = b.id AND pb.pendiente = 1)"
+
 def leer_numero(valor) -> tuple[float | None, bool]:
     """«8», «8 GB», «0,5» -> (8.0, True). Vacío -> (None, True). Inválido -> (None, False)."""
     if valor is None or str(valor).strip() == "":
@@ -297,6 +300,8 @@ def lista():
     if filtros["estado"] in ESTADOS:
         condiciones.append("b.estado = ?")
         parametros.append(filtros["estado"])
+    elif filtros["estado"] == "prestados":
+        condiciones.append(_SQL_PRESTADO)
     elif filtros["estado"] != "todos":
         # Por defecto no se muestran las bajas.
         condiciones.append("b.estado != 'dado_de_baja'")
@@ -309,7 +314,7 @@ def lista():
     total = db.execute(f"SELECT COUNT(*) FROM bienes b {where}", parametros).fetchone()[0]
     pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=int), POR_PAGINA)
     bienes = db.execute(
-        f"""SELECT b.*, u.nombre AS ubicacion_nombre
+        f"""SELECT b.*, u.nombre AS ubicacion_nombre, {_SQL_PRESTADO} AS prestado
             FROM bienes b JOIN ubicaciones u ON u.id = b.ubicacion_id
             {where}
             ORDER BY u.nombre COLLATE NOCASE, b.tipo, b.id
@@ -399,9 +404,19 @@ def ficha(bien_id: int):
            WHERE m.bien_id = ? ORDER BY m.fecha DESC, m.id DESC""",
         (bien_id,),
     ).fetchall()
+    prestamos = db.execute(
+        """SELECT p.*, pb.fecha_devolucion, pb.condicion_devolucion, pb.pendiente
+           FROM prestamo_bienes pb JOIN prestamos p ON p.id = pb.prestamo_id
+           WHERE pb.bien_id = ? ORDER BY p.id DESC""",
+        (bien_id,),
+    ).fetchall()
+    from .prestamos import con_calculos as calculos_prestamo  # import aquí para evitar import circular
+    prestamos = [calculos_prestamo(p) for p in prestamos]
+    prestado = next((p for p in prestamos if p["pendiente"]), None)
     return render_template(
         "inventario/ficha.html", bien=bien, perifericos=perifericos, equipo=equipo,
         movimientos=movimientos, ubicaciones=ubicaciones_activas(), fallas=fallas, mantenimientos=mantenimientos,
+        prestamos=prestamos, prestado=prestado,
     )
 
 
@@ -518,6 +533,8 @@ def dar_de_baja(bien_id: int):
         error = "La fecha de baja no es válida."
     elif motivo == "otro" and not detalle:
         error = "Si el motivo es «Otro», explica cuál en las observaciones."
+    elif get_db().execute(f"SELECT {_SQL_PRESTADO} FROM bienes b WHERE b.id = ?", (bien_id,)).fetchone()[0]:
+        error = "El bien está prestado: registra primero su devolución (o cancela el préstamo)."
     if error:
         flash(error, "danger")
         return redirect(url_for("inventario.ficha", bien_id=bien_id))

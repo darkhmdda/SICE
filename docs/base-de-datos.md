@@ -18,12 +18,14 @@ SQLite, un solo archivo (`sice.db`) en la [carpeta de datos](arquitectura.md#car
 - Al arrancar, `db.migrar()` aplica las pendientes en orden, cada una en una transacción.
 - **Una migración publicada nunca se edita.** Para corregir algo se crea una nueva.
 - Cada migración se anota en este documento y en el [CHANGELOG](../CHANGELOG.md).
+- **Desde la v0.5.0**, si la base ya tiene datos y hay migraciones pendientes, primero se hace un respaldo `antes-de-migrar-NNNN` ([respaldos](modulos/respaldos-y-red.md)).
 
 | # | Archivo | Versión | Contenido |
 |---|---|---|---|
 | 0001 | `0001_usuarios_y_auditoria.sql` | 0.1.0 | Tablas `usuarios` y `auditoria`; triggers de no borrado |
 | 0002 | `0002_inventario.sql` | 0.2.0 | Tablas `ubicaciones`, `bienes` y `movimientos`; triggers de no borrado, baja definitiva e historial inmutable |
 | 0003 | `0003_fallas_y_mantenimiento.sql` | 0.3.0 | Tablas `fallas`, `fallas_seguimiento` y `mantenimientos`; triggers de no borrado e inmutabilidad |
+| 0004 | `0004_prestamos.sql` | 0.4.0 | Tablas `prestamos` y `prestamo_bienes`; índice único de préstamo pendiente; triggers de no borrado y cierre definitivo |
 
 ## Tablas actuales
 
@@ -166,11 +168,42 @@ Triggers `seguimiento_no_modificar` y `seguimiento_no_borrar`.
 
 Índices `(bien_id, fecha)` y `fecha`. Triggers `mantenimientos_no_modificar` y `mantenimientos_no_borrar`.
 
-## Modelo planeado (fase 3)
+### `prestamos` (0004)
 
-Borrador para guiar el diseño; se confirma al empezar la fase.
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | |
+| `anio`, `numero` | INTEGER, únicos juntos | Folio `P-{anio}-{numero:04d}` |
+| `solicitante` | TEXT | Quién se lleva el equipo |
+| `area`, `contacto`, `motivo` | TEXT | Grupo u oficina, teléfono, para qué (opcionales) |
+| `fecha_salida` | TEXT | Momento del préstamo |
+| `fecha_compromiso` | TEXT | Cuándo debe regresar (`AAAA-MM-DD HH:MM:SS`); CHECK ≥ `fecha_salida` |
+| `observaciones` | TEXT | Cómo salió, accesorios |
+| `estado` | TEXT CHECK | `activo`, `devuelto` o `cancelado` |
+| `fecha_cierre` | TEXT | Obligatoria si no está activo |
+| `motivo_cancelacion` | TEXT | Obligatorio si está cancelado |
+| `entregado_por_id` | → usuarios | Quién lo registró |
+| `creado_en`, `actualizado_en` | TEXT | |
 
-```
-prestamos (id, bien_id, solicitante, area, fecha_salida, fecha_compromiso, fecha_devolucion,
-           estado_entrega, estado_devolucion, observaciones, usuario_id)
-```
+Índice `(estado, fecha_compromiso)`. Triggers `prestamos_no_borrar` y `prestamos_cerrado_fijo` (un préstamo devuelto o cancelado ya no cambia).
+
+### `prestamo_bienes` (0004)
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | |
+| `prestamo_id`, `bien_id` | → prestamos, → bienes | Únicos juntos |
+| `pendiente` | INTEGER 0/1 | 1 mientras no se devuelve |
+| `fecha_devolucion` | TEXT | |
+| `condicion_devolucion` | TEXT CHECK | `bien`, `con_detalles` o `con_falla` |
+| `observaciones_devolucion` | TEXT | |
+| `recibido_por_id` | → usuarios | |
+| `falla_id` | → fallas | Reporte creado si regresó con falla |
+
+- Índice único parcial `ux_prestamo_bien_pendiente (bien_id) WHERE pendiente = 1`: un bien no puede estar en dos préstamos sin devolver.
+- CHECK: una devolución con fecha exige la condición y `pendiente = 0`.
+- Triggers `prestamo_bienes_no_borrar` y `prestamo_bienes_devolucion_fija`.
+
+## Fuera de la base
+
+- `sice.ini` (configuración de la PC: red, puerto, carpeta de copia y respaldos a conservar) y la carpeta `respaldos/` viven junto a `sice.db`, en la carpeta de datos ([respaldos y red](modulos/respaldos-y-red.md)).

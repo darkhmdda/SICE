@@ -38,6 +38,7 @@
     <select class="form-select form-select-sm" id="estado" name="estado">
       <option value="">Vigentes (sin bajas)</option>
       {% for clave, texto in ESTADOS.items() %}<option value="{{ clave }}" {{ 'selected' if filtros.estado == clave }}>{{ texto }}</option>{% endfor %}
+      <option value="prestados" {{ 'selected' if filtros.estado == 'prestados' }}>Prestados ahora</option>
       <option value="todos" {{ 'selected' if filtros.estado == 'todos' }}>Todos (incluye bajas)</option>
     </select>
   </div>
@@ -62,7 +63,7 @@
           <td>{{ b.marca or '' }} {{ b.modelo or '' }}</td>
           <td class="small">{{ b.descripcion or '' }}{% if b.asignado_a_id %} <span class="text-muted">· de {{ b.asignado_a_id | folio }}</span>{% endif %}</td>
           <td>{{ b.ubicacion_nombre }}</td>
-          <td>{{ badge_estado(b.estado) }}</td>
+          <td class="text-nowrap">{{ badge_estado(b.estado) }}{% if b.prestado %} <span class="badge text-bg-primary" title="Prestado ahora">Prestado</span>{% endif %}</td>
         </tr>
       {% else %}
         <tr><td colspan="7" class="text-center text-muted py-4">No hay bienes con esos filtros.</td></tr>

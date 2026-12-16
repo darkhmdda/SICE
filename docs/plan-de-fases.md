@@ -9,8 +9,8 @@ Estados: ✅ terminada · 🚧 en curso · ⏳ pendiente
 | 0 | Cimientos | 9 | ✅ v0.1.0 |
 | 1 | Inventario de equipos | 4, 5, 10, 18, 19 | ✅ v0.2.0 |
 | 2 | Fallas y mantenimiento | 1, 3, 7, 13, 17 | ✅ v0.3.0 |
-| 3 | Préstamos y tablero de pendientes | 2 | ⏳ |
-| 4 | Instalador de Windows, red local y respaldos | 12 | ⏳ |
+| 3 | Préstamos y tablero de pendientes | 2 | ✅ v0.4.0 |
+| 4 | Instalador de Windows, red local y respaldos | 12 | ✅ v0.5.0 |
 | 5 | Reportes, etiquetas QR y prevención | 6, 14, 15, 21 | ⏳ |
 | 6 | Extras opcionales | 8, 11, 16, 20 | ⏳ |
 
@@ -73,22 +73,30 @@ Detalle: [fases/fase-1.md](fases/fase-1.md)
 
 Detalle: [fases/fase-2.md](fases/fase-2.md)
 
-## Fase 3 · Préstamos y tablero ⏳
+## Fase 3 · Préstamos y tablero ✅
 
-- Préstamos: qué se presta, a quién, fecha de salida, fecha comprometida y devolución.
-- Alerta de préstamos vencidos.
-- Tablero de inicio con pendientes: fallas abiertas, préstamos vencidos y equipos fuera de servicio.
+- [x] Préstamos con vale (folio `P-2027-0001`): qué se presta, a quién, salida, fecha comprometida y devolución ([decisión 0012](decisiones/0012-prestamos-con-varios-equipos.md)).
+- [x] Varios equipos por vale; devolución por equipo; si regresa con falla se crea el reporte.
+- [x] Vale imprimible para firmar; prórroga y cancelación con motivo.
+- [x] Alerta de préstamos vencidos (lista, tablero, menú y ficha del equipo).
+- [x] Tablero de inicio con pendientes: fallas, préstamos vencidos o que vencen hoy, y equipos fuera de servicio.
+- [x] Menú con la sección actual resaltada y avisos en rojo; ícono propio del SICE.
 - **Fin del MVP → piloto en el plantel.**
 
-## Fase 4 · Instalador, red local y respaldos ⏳
+Detalle: [fases/fase-3.md](fases/fase-3.md)
 
-- Empaquetado con PyInstaller e instalador con Inno Setup.
-- **El servidor corre en segundo plano** (ícono junto al reloj), independiente de la ventana ([decisión 0007](decisiones/0007-servidor-en-segundo-plano.md)).
-- Ventana propia con pywebview; si no hay WebView2 (Windows 7), se abre el navegador.
-- Modo red local: escuchar en `0.0.0.0` y mostrar la dirección para las demás PCs.
-- Carpeta de datos en `C:\ProgramData\SICE` (variable `SICE_DATA_DIR`).
-- Respaldo automático con `sqlite3.backup` a una carpeta o USB, conservando los N más recientes, y opción de restaurar.
-- Respaldo automático antes de aplicar migraciones.
+## Fase 4 · Instalador, red local y respaldos ✅
+
+- [x] Empaquetado con PyInstaller e instalador con Inno Setup (probado en Windows en cada push).
+- [x] **El servidor corre en segundo plano** con ícono junto al reloj, independiente de la ventana ([0007](decisiones/0007-servidor-en-segundo-plano.md)).
+- [x] Ventana: Edge o Chrome en modo aplicación, o el navegador ([0011](decisiones/0011-instalacion-windows.md); reemplaza a pywebview).
+- [x] Modo red local: escuchar en `0.0.0.0` y mostrar o copiar la dirección para las demás PCs; regla del Firewall.
+- [x] Carpeta de datos en `C:\ProgramData\SICE`; configuración por PC en `sice.ini`; puerto 8090.
+- [x] Respaldo automático diario con `sqlite3.backup`, copia a USB, conservar los N más recientes; descargar y restaurar.
+- [x] Respaldo automático antes de aplicar migraciones.
+- [x] `iniciar.bat`: menú para probar el proyecto desde el código.
+
+Detalle: [fases/fase-4.md](fases/fase-4.md)
 
 ## Fase 5 · Reportes, QR y prevención ⏳
 

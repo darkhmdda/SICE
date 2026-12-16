@@ -176,3 +176,43 @@ def partes_folio_falla(texto: str) -> tuple[int, int] | None:
     """«F-2027-0003» o «f2027-3» -> (2027, 3)."""
     coincidencia = _PATRON_FOLIO_FALLA.match(texto or "")
     return (int(coincidencia.group(1)), int(coincidencia.group(2))) if coincidencia else None
+
+
+# ---------------------------------------------------------------------------
+# Préstamos (fase 3)
+# ---------------------------------------------------------------------------
+
+ESTADOS_PRESTAMO = {
+    "activo": "Prestado",
+    "devuelto": "Devuelto",
+    "cancelado": "Cancelado",
+}
+
+COLOR_ESTADO_PRESTAMO = {"activo": "primary", "devuelto": "success", "cancelado": "secondary"}
+
+CONDICIONES_DEVOLUCION = {
+    "bien": "Regresó bien",
+    "con_detalles": "Regresó con detalles menores",
+    "con_falla": "Regresó con falla (se reporta)",
+}
+
+# Hora en que normalmente se espera la devolución si no se indica otra (fin del turno).
+# Supuesto: ver docs/pendientes-validacion.md.
+HORA_DEVOLUCION = "15:00"
+
+# Estados en los que un bien no se puede prestar.
+ESTADOS_NO_PRESTABLES = ("fuera_de_servicio", "dado_de_baja")
+
+
+def folio_prestamo(anio: int, numero: int) -> str:
+    """Folio de un préstamo: P-2027-0001."""
+    return f"P-{anio}-{numero:04d}"
+
+
+_PATRON_FOLIO_PRESTAMO = re.compile(r"^\s*P-?(\d{4})-?0*(\d+)\s*$", re.IGNORECASE)
+
+
+def partes_folio_prestamo(texto: str) -> tuple[int, int] | None:
+    """«P-2027-0003» o «p2027-3» -> (2027, 3)."""
+    coincidencia = _PATRON_FOLIO_PRESTAMO.match(texto or "")
+    return (int(coincidencia.group(1)), int(coincidencia.group(2))) if coincidencia else None

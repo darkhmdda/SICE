@@ -1,6 +1,6 @@
 # 0007 · El servidor corre en segundo plano, independiente de la ventana
 
-**Fecha:** 2026-12-16 · **Estado:** aceptada (se implementa en la fase 4)
+**Fecha:** 2026-12-16 · **Estado:** aceptada; implementada en la fase 4 con los ajustes de la [0011](0011-instalacion-windows.md) (ventana de Edge en lugar de pywebview)
 
 ## Contexto
 Con pywebview, lo más sencillo es arrancar el servidor dentro del mismo proceso de la ventana. Pero si el encargado **cierra la ventana**, el servidor se apaga y las demás PCs de oficina se quedan sin sistema a media captura.

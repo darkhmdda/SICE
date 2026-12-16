@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge_estado, badge_falla, badge_prioridad %}
+{% from "_macros.html" import badge_estado, badge_falla, badge_prioridad, badge_prestamo %}
 {% block titulo %}{{ bien.id | folio }}{% endblock %}
 {% block contenido %}
 {% set puede_editar = tiene_permiso(g.usuario.rol, 'inventario.editar') and bien.estado != 'dado_de_baja' %}
@@ -14,6 +14,9 @@
     {% if bien.estado != 'dado_de_baja' and tiene_permiso(g.usuario.rol, 'fallas.reportar') %}
     <a class="btn btn-outline-danger" href="{{ url_for('fallas.nueva', bien=bien.id) }}"><i class="bi bi-exclamation-triangle"></i> Reportar falla</a>
     {% endif %}
+    {% if bien.estado not in ('dado_de_baja', 'fuera_de_servicio') and not prestado and tiene_permiso(g.usuario.rol, 'prestamos.gestionar') %}
+    <a class="btn btn-outline-primary" href="{{ url_for('prestamos.nuevo', bien=bien.id) }}"><i class="bi bi-box-arrow-up-right"></i> Prestar</a>
+    {% endif %}
     {% if bien.estado != 'dado_de_baja' and tiene_permiso(g.usuario.rol, 'mantenimiento.registrar') %}
     <a class="btn btn-outline-success" href="{{ url_for('mantenimiento.nuevo', bien=bien.id) }}"><i class="bi bi-tools"></i> Mantenimiento</a>
     {% endif %}
@@ -23,6 +26,14 @@
     {% endif %}
   </div>
 </div>
+
+{% if prestado %}
+<div class="alert alert-{{ 'danger' if prestado.vencido else 'primary' }} py-2">
+  <i class="bi bi-box-arrow-up-right"></i> Prestado a <strong>{{ prestado.solicitante }}</strong>{% if prestado.area %} ({{ prestado.area }}){% endif %}
+  desde {{ prestado.fecha_salida | fecha }}; debe regresar el {{ prestado.fecha_compromiso | fecha }}{{ ' (vencido)' if prestado.vencido }}.
+  {% if tiene_permiso(g.usuario.rol, 'prestamos.ver') %}<a href="{{ url_for('prestamos.detalle', prestamo_id=prestado.id) }}">{{ prestado.folio }}</a>{% endif %}
+</div>
+{% endif %}
 
 {% if bien.estado == 'dado_de_baja' %}
 <div class="alert alert-secondary">Dado de baja el {{ bien.fecha_baja | fecha }}. Motivo: {{ bien.motivo_baja }}.</div>
@@ -101,6 +112,23 @@
         {% endfor %}
       </ul>
     </div>
+
+    {% if tiene_permiso(g.usuario.rol, 'prestamos.ver') %}
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Préstamos ({{ prestamos | length }})</div>
+      <ul class="list-group list-group-flush">
+        {% for p in prestamos[:10] %}
+        <li class="list-group-item small d-flex justify-content-between gap-2">
+          <span><a href="{{ url_for('prestamos.detalle', prestamo_id=p.id) }}">{{ p.folio }}</a> · {{ p.solicitante }} · {{ p.fecha_salida | fecha(false) }}
+            {% if p.fecha_devolucion %}→ {{ p.fecha_devolucion | fecha(false) }}{% endif %}</span>
+          <span>{% if p.pendiente %}{{ badge_prestamo(p) }}{% elif p.condicion_devolucion %}<span class="badge text-bg-{{ 'success' if p.condicion_devolucion == 'bien' else 'warning' }}">Devuelto</span>{% else %}<span class="badge text-bg-secondary">{{ ESTADOS_PRESTAMO[p.estado] }}</span>{% endif %}</span>
+        </li>
+        {% else %}
+        <li class="list-group-item small text-muted">Nunca se ha prestado.</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
 
     <div class="card mb-3">
       <div class="card-header bg-white d-flex justify-content-between">

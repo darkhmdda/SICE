@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import paginacion, badge_prestamo %}
+{% block titulo %}Préstamos{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Préstamos</h1>
+  {% if tiene_permiso(g.usuario.rol, 'prestamos.gestionar') %}
+  <a class="btn btn-primary" href="{{ url_for('prestamos.nuevo') }}"><i class="bi bi-box-arrow-up-right"></i> Nuevo préstamo</a>
+  {% endif %}
+</div>
+
+<form class="row g-2 align-items-end mb-3" method="get">
+  <div class="col-md-6 col-lg-5">
+    <label class="form-label small" for="q">Buscar</label>
+    <input class="form-control form-control-sm" id="q" name="q" value="{{ filtros.q }}" placeholder="Quién se lo llevó, área, folio P-…, equipo EQ-…">
+  </div>
+  <div class="col-sm-8 col-md-4 col-lg-3">
+    <label class="form-label small" for="estado">Mostrar</label>
+    <select class="form-select form-select-sm" id="estado" name="estado">
+      {% for clave, texto in FILTROS_ESTADO.items() %}<option value="{{ clave }}" {{ 'selected' if filtros.estado == clave }}>{{ texto }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-4 col-md-2 col-lg-1"><button class="btn btn-sm btn-primary w-100" type="submit"><i class="bi bi-search"></i></button></div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover tabla-compacta align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Folio</th><th>Se lo llevó</th><th>Equipos</th><th>Salió</th><th>Debe regresar</th><th>Estado</th></tr>
+      </thead>
+      <tbody>
+      {% for p in prestamos %}
+        <tr class="{{ 'table-danger' if p.vencido }}">
+          <td class="text-nowrap"><a href="{{ url_for('prestamos.detalle', prestamo_id=p.id) }}">{{ p.folio }}</a></td>
+          <td>{{ p.solicitante }}{% if p.area %} <span class="small text-muted">· {{ p.area }}</span>{% endif %}</td>
+          <td class="small">{{ p.folios_bienes | join(', ') }}{% if p.estado == 'activo' and p.pendientes < p.folios_bienes | length %} <span class="text-muted">({{ p.pendientes }} sin devolver)</span>{% endif %}</td>
+          <td class="small text-nowrap">{{ p.fecha_salida | fecha }}</td>
+          <td class="small text-nowrap">{{ p.fecha_compromiso | fecha }}</td>
+          <td>{{ badge_prestamo(p) }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">{{ 'No hay equipo prestado.' if filtros.estado == 'pendientes' else 'No hay préstamos con esos filtros.' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ paginacion('prestamos.lista', pagina, paginas, total, 'préstamo') }}
+{% endblock %}
