@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge_estado, badge_falla, badge_prioridad, badge_prestamo %}
+{% from "_macros.html" import badge_estado, badge_falla, badge_prioridad, badge_prestamo, badge_preventivo %}
 {% block titulo %}{{ bien.id | folio }}{% endblock %}
 {% block contenido %}
 {% set puede_editar = tiene_permiso(g.usuario.rol, 'inventario.editar') and bien.estado != 'dado_de_baja' %}
@@ -20,6 +20,9 @@
     {% if bien.estado != 'dado_de_baja' and tiene_permiso(g.usuario.rol, 'mantenimiento.registrar') %}
     <a class="btn btn-outline-success" href="{{ url_for('mantenimiento.nuevo', bien=bien.id) }}"><i class="bi bi-tools"></i> Mantenimiento</a>
     {% endif %}
+    {% if bien.estado != 'dado_de_baja' and tiene_permiso(g.usuario.rol, 'inventario.etiquetas') %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('reportes.etiquetas', ids=bien.id | folio) }}" title="Imprimir la etiqueta con código QR"><i class="bi bi-qr-code"></i> Etiqueta</a>
+    {% endif %}
     {% if puede_editar %}
     <a class="btn btn-outline-primary" href="{{ url_for('inventario.editar', bien_id=bien.id) }}"><i class="bi bi-pencil"></i> Editar</a>
     <a class="btn btn-outline-success" href="{{ url_for('inventario.nuevo', copiar=bien.id) }}" title="Nuevo bien con los mismos datos"><i class="bi bi-copy"></i> Duplicar</a>
@@ -32,6 +35,13 @@
   <i class="bi bi-box-arrow-up-right"></i> Prestado a <strong>{{ prestado.solicitante }}</strong>{% if prestado.area %} ({{ prestado.area }}){% endif %}
   desde {{ prestado.fecha_salida | fecha }}; debe regresar el {{ prestado.fecha_compromiso | fecha }}{{ ' (vencido)' if prestado.vencido }}.
   {% if tiene_permiso(g.usuario.rol, 'prestamos.ver') %}<a href="{{ url_for('prestamos.detalle', prestamo_id=prestado.id) }}">{{ prestado.folio }}</a>{% endif %}
+</div>
+{% endif %}
+
+{% if falla_sin_reporte and tiene_permiso(g.usuario.rol, 'fallas.reportar') %}
+<div class="alert alert-warning py-2">
+  <i class="bi bi-exclamation-triangle"></i> Este equipo está marcado como «{{ ESTADOS[bien.estado] }}», pero no tiene un reporte de falla pendiente.
+  <a href="{{ url_for('fallas.nueva', bien=bien.id) }}">Reporta la falla</a> para darle seguimiento, o cambia su estado si ya funciona.
 </div>
 {% endif %}
 
@@ -76,6 +86,26 @@
         </li>
         {% else %}
         <li class="list-group-item text-muted small">Sin periféricos. Se asignan desde la ficha de cada periférico («Editar» → «Pertenece a una computadora»).</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if preventivo %}
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold d-flex justify-content-between">
+        <span>Mantenimiento preventivo</span>
+        <a class="small fw-normal" href="{{ url_for('preventivo.lista') }}">Ver calendario</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for p in preventivo %}
+        <li class="list-group-item small d-flex justify-content-between gap-2">
+          <span><a href="{{ url_for('preventivo.detalle', plan_id=p.plan.id) }}">{{ p.plan.nombre }}</a>
+            <span class="text-muted">· cada {{ p.plan.frecuencia_dias }} días</span><br>
+            Último: {{ p.ultimo.strftime('%d/%m/%Y') if p.ultimo else 'nunca registrado' }}
+            · Próximo: {{ p.proxima.strftime('%d/%m/%Y') }}</span>
+          <span class="text-nowrap">{{ badge_preventivo(p.estado, p.dias, p.ultimo is none) }}</span>
+        </li>
         {% endfor %}
       </ul>
     </div>

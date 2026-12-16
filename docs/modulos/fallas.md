@@ -1,6 +1,6 @@
 # Módulo: reportes de falla
 
-**Fase:** 2 · **Versión:** 0.3.0 · **Problemas:** 1, 3, 13 y 17 (registro; las estadísticas van en la fase 5)
+**Fase:** 2 · **Versión:** 0.3.0 · **Problemas:** 1, 3, 13 y 17 (registro en la fase 2; estadísticas en [reportes](reportes.md), fase 5)
 **Código:** `sice/fallas.py`, `sice/catalogos.py` · **Plantillas:** `sice/templates/fallas/`
 
 ## Qué resuelve
@@ -12,7 +12,7 @@
 
 **Equipos que fallan (problema 1):** el reporte marca el estado del equipo y deja su historial de fallas.
 
-**Mal uso y problemas eléctricos (problemas 13 y 17):** cada falla guarda su **causa**, para contarlas en la fase 5.
+**Mal uso y problemas eléctricos (problemas 13 y 17):** cada falla guarda su **causa**, que se cuentan en las estadísticas de [reportes](reportes.md).
 
 ## Ciclo de vida
 
@@ -83,6 +83,12 @@ Al reabrir, la solución anterior se borra de la falla, pero queda en el seguimi
 | Docente | ✅ | ✅ | — |
 
 **Elegir el equipo:** el campo tiene una lista de búsqueda propia del navegador (`<datalist>`, sin librerías externas). Basta con escribir el folio, la marca, la descripción o el laboratorio. Desde la ficha del equipo, «Reportar falla» ya lo trae elegido.
+
+## Equipos con falla sin reporte (fase 5)
+
+Si un equipo está «Con falla» o «Fuera de servicio» en el inventario pero no tiene una falla pendiente (por ejemplo, se importó así antes de la 0.6.0 o se cambió su estado a mano), la lista de fallas pendientes lo muestra en un aviso amarillo con el botón **Reportar**. El formulario llega con el estado del equipo y sus observaciones. Desde la 0.6.0, la importación abre el reporte sola.
+
+La lista se exporta a Excel o PDF con sus filtros ([reportes](reportes.md)).
 
 ## Tablero
 

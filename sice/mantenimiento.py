@@ -15,10 +15,10 @@ from flask import Blueprint, flash, g, redirect, render_template, request, url_f
 
 from .acceso import permiso_requerido
 from .auditoria import registrar
-from .catalogos import TIPOS_CON_ESPECIFICACIONES, TIPOS_MANTENIMIENTO, folio, id_desde_folio
+from .catalogos import TIPOS_BIEN, TIPOS_CON_ESPECIFICACIONES, TIPOS_MANTENIMIENTO, folio, folio_falla, id_desde_folio
 from .db import get_db
 from .ubicaciones import ubicaciones_activas
-from .utiles import ahora, fecha_valida, paginar, texto_o_nulo
+from .utiles import ahora, fecha_valida, formato_fecha, paginar, texto_o_nulo
 
 bp = Blueprint("mantenimiento", __name__, url_prefix="/mantenimiento")
 
@@ -50,15 +50,14 @@ def insertar_mantenimiento(bien_id: int, fecha: str, tipo: str, descripcion: str
     return cursor.lastrowid
 
 
-@bp.route("/")
-@permiso_requerido("inventario.ver")
-def lista():
+def filtros_de_lista(args) -> tuple[dict, str, list]:
+    """Filtros del historial -> (filtros, WHERE, parámetros). Los usa también la exportación."""
     filtros = {
-        "tipo": request.args.get("tipo", ""),
-        "ubicacion": request.args.get("ubicacion", type=int),
-        "desde": request.args.get("desde", "").strip(),
-        "hasta": request.args.get("hasta", "").strip(),
-        "q": request.args.get("q", "").strip(),
+        "tipo": args.get("tipo", ""),
+        "ubicacion": args.get("ubicacion", type=int),
+        "desde": args.get("desde", "").strip(),
+        "hasta": args.get("hasta", "").strip(),
+        "q": args.get("q", "").strip(),
     }
     condiciones, parametros = [], []
     if filtros["tipo"] in TIPOS_MANTENIMIENTO:
@@ -82,24 +81,64 @@ def lista():
             parametros.append(bien_id)
         condiciones.append(f"({texto})")
     where = ("WHERE " + " AND ".join(condiciones)) if condiciones else ""
+    return filtros, where, parametros
+
+
+_SQL_LISTA = """SELECT m.*, b.tipo AS bien_tipo, b.marca, b.modelo, b.descripcion AS bien_descripcion,
+       u.nombre AS ubicacion_nombre, f.anio AS falla_anio, f.numero AS falla_numero
+FROM mantenimientos m
+JOIN bienes b ON b.id = m.bien_id
+JOIN ubicaciones u ON u.id = b.ubicacion_id
+LEFT JOIN fallas f ON f.id = m.falla_id"""
+
+
+@bp.route("/")
+@permiso_requerido("inventario.ver")
+def lista():
+    filtros, where, parametros = filtros_de_lista(request.args)
     db = get_db()
     total = db.execute(f"SELECT COUNT(*) FROM mantenimientos m JOIN bienes b ON b.id = m.bien_id {where}",
                        parametros).fetchone()[0]
     pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=int), POR_PAGINA)
-    registros = db.execute(
-        f"""SELECT m.*, b.tipo AS bien_tipo, b.marca, b.modelo, b.descripcion AS bien_descripcion,
-                   u.nombre AS ubicacion_nombre, f.anio AS falla_anio, f.numero AS falla_numero
-            FROM mantenimientos m
-            JOIN bienes b ON b.id = m.bien_id
-            JOIN ubicaciones u ON u.id = b.ubicacion_id
-            LEFT JOIN fallas f ON f.id = m.falla_id
-            {where}
-            ORDER BY m.fecha DESC, m.id DESC LIMIT ? OFFSET ?""",
-        [*parametros, POR_PAGINA, desplazamiento],
-    ).fetchall()
+    registros = db.execute(f"{_SQL_LISTA} {where} ORDER BY m.fecha DESC, m.id DESC LIMIT ? OFFSET ?",
+                           [*parametros, POR_PAGINA, desplazamiento]).fetchall()
     ubicaciones = db.execute("SELECT id, nombre FROM ubicaciones ORDER BY activo DESC, nombre COLLATE NOCASE").fetchall()
     return render_template("mantenimiento/lista.html", registros=registros, filtros=filtros,
                            ubicaciones=ubicaciones, pagina=pagina, paginas=paginas, total=total)
+
+
+@bp.route("/exportar/<formato>")
+@permiso_requerido("inventario.ver")
+def exportar(formato: str):
+    """El historial con los mismos filtros, en Excel o PDF (fase 5)."""
+    from . import exportar as exp  # import aquí: el módulo de exportación solo se carga al usarlo
+
+    filtros, where, parametros = filtros_de_lista(request.args)
+    registros = get_db().execute(f"{_SQL_LISTA} {where} ORDER BY m.fecha DESC, m.id DESC", parametros).fetchall()
+    columnas = [
+        exp.Columna("Fecha", lambda m: formato_fecha(m["fecha"]), 10),
+        exp.Columna("Equipo", lambda m: folio(m["bien_id"]), 10),
+        exp.Columna("Descripción del equipo", lambda m: m["bien_descripcion"] or " ".join(
+            x for x in (TIPOS_BIEN.get(m["bien_tipo"], m["bien_tipo"]), m["marca"], m["modelo"]) if x), 24),
+        exp.Columna("Ubicación", lambda m: m["ubicacion_nombre"], 16),
+        exp.Columna("Servicio", lambda m: TIPOS_MANTENIMIENTO.get(m["tipo"], m["tipo"]), 20),
+        exp.Columna("Descripción", lambda m: m["descripcion"], 34),
+        exp.Columna("Realizó", lambda m: m["realizado_por"], 16),
+        exp.Columna("Falla", lambda m: folio_falla(m["falla_anio"], m["falla_numero"]) if m["falla_id"] else "", 12,
+                    pdf=False),
+    ]
+    partes = []
+    if filtros["tipo"] in TIPOS_MANTENIMIENTO:
+        partes.append(TIPOS_MANTENIMIENTO[filtros["tipo"]])
+    if filtros["ubicacion"]:
+        fila = get_db().execute("SELECT nombre FROM ubicaciones WHERE id = ?", (filtros["ubicacion"],)).fetchone()
+        partes.append(fila["nombre"] if fila else "")
+    if filtros["desde"] or filtros["hasta"]:
+        partes.append(f"Del {formato_fecha(filtros['desde']) or 'inicio'} al {formato_fecha(filtros['hasta']) or 'día de hoy'}")
+    if filtros["q"]:
+        partes.append(f"Búsqueda: «{filtros['q']}»")
+    return exp.respuesta(formato, "mantenimiento", "Servicios de mantenimiento", columnas, registros,
+                         detalle=" · ".join(p for p in partes if p))
 
 
 @bp.route("/nuevo", methods=["GET", "POST"])
@@ -110,8 +149,10 @@ def nuevo():
 
     db = get_db()
     ubicacion_id = request.values.get("ubicacion", type=int)
+    tipo_sugerido = request.args.get("tipo", "")
     datos = {
-        "fecha": date.today().isoformat(), "tipo": "", "descripcion": "",
+        "fecha": date.today().isoformat(), "tipo": tipo_sugerido if tipo_sugerido in TIPOS_MANTENIMIENTO else "",
+        "descripcion": "",
         "realizado_por": g.usuario["nombre"], "bien": "",
     }
     preseleccion = request.args.get("bien", type=int)
@@ -129,7 +170,13 @@ def nuevo():
                ORDER BY tipo NOT IN ('pc', 'laptop'), id""",  # computadoras primero: son las que vienen marcadas
             (ubicacion_id,),
         ).fetchall()
-    seleccionados = {b["id"] for b in bienes_ubicacion if b["tipo"] in TIPOS_CON_ESPECIFICACIONES}
+    plan_id = request.args.get("plan", type=int)
+    if ubicacion_id and plan_id:
+        # Desde el calendario preventivo: vienen marcados los equipos a los que les toca ese servicio.
+        from .preventivo import pendientes_en_ubicacion  # import aquí para evitar import circular
+        seleccionados = pendientes_en_ubicacion(plan_id, ubicacion_id)
+    else:
+        seleccionados = {b["id"] for b in bienes_ubicacion if b["tipo"] in TIPOS_CON_ESPECIFICACIONES}
 
     if request.method == "POST":
         datos.update({c: (request.form.get(c) or "").strip() for c in ("fecha", "tipo", "descripcion",
@@ -167,6 +214,6 @@ def nuevo():
 
     return render_template(
         "mantenimiento/nuevo.html", datos=datos, ubicaciones=ubicaciones_activas(), ubicacion_id=ubicacion_id,
-        bienes_ubicacion=bienes_ubicacion, seleccionados=seleccionados,
+        bienes_ubicacion=bienes_ubicacion, seleccionados=seleccionados, plan_id=plan_id,
         bienes=[] if ubicacion_id else opciones_bienes(),
     )

@@ -216,3 +216,21 @@ def partes_folio_prestamo(texto: str) -> tuple[int, int] | None:
     """«P-2027-0003» o «p2027-3» -> (2027, 3)."""
     coincidencia = _PATRON_FOLIO_PRESTAMO.match(texto or "")
     return (int(coincidencia.group(1)), int(coincidencia.group(2))) if coincidencia else None
+
+
+# ---------------------------------------------------------------------------
+# Mantenimiento preventivo (fase 5)
+# ---------------------------------------------------------------------------
+
+# Días antes de la fecha en que un servicio aparece como «próximo».
+DIAS_AVISO_PREVENTIVO = 7
+
+ESTADOS_PREVENTIVO = {
+    "vencido": "Toca ya",
+    "proximo": "Próximo",
+    "al_dia": "Al día",
+}
+COLOR_ESTADO_PREVENTIVO = {"vencido": "danger", "proximo": "warning", "al_dia": "success"}
+
+# Solo reciben servicio preventivo los equipos en uso (no los fuera de servicio ni las bajas).
+ESTADOS_CON_PREVENTIVO = ("funciona", "con_falla")

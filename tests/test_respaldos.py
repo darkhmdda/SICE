@@ -133,13 +133,13 @@ def test_respaldo_antes_de_migrar(tmp_path, monkeypatch):
     monkeypatch.setenv("SICE_DATA_DIR", str(tmp_path))
     app = create_app({"TESTING": True})
     con = conectar(app.config["DATABASE"])
-    # Simula una base de la versión anterior (sin la migración 0004).
-    con.executescript("DROP TABLE prestamo_bienes; DROP TABLE prestamos; PRAGMA user_version = 3;")
+    # Simula una base de la versión anterior (sin la migración 0005).
+    con.executescript("DROP TABLE planes_mantenimiento; DROP INDEX ix_mantenimientos_bien_tipo; PRAGMA user_version = 4;")
     con.close()
     app = create_app({"TESTING": True})
-    assert [r["motivo"] for r in respaldos.listar(tmp_path)] == ["antes-de-migrar-0004"]
+    assert [r["motivo"] for r in respaldos.listar(tmp_path)] == ["antes-de-migrar-0005"]
     con = conectar(app.config["DATABASE"])
-    assert con.execute("PRAGMA user_version").fetchone()[0] >= 4
+    assert con.execute("PRAGMA user_version").fetchone()[0] >= 5
     con.close()
     # Arrancar otra vez no vuelve a respaldar.
     create_app({"TESTING": True})
@@ -150,7 +150,7 @@ def test_menu_resalta_la_seccion_y_tiene_icono(admin):
     crear_ubicacion(admin)
     html = admin.get("/inventario/").get_data(as_text=True)
     assert 'class="nav-link active" aria-current="page" href="/inventario/"' in html
-    assert 'rel="icon"' in html and "img/sice.svg" in html
+    assert 'rel="icon"' in html and "img/sice-32.png" in html and "sticky-top" in html
     importar = admin.get("/inventario/importar/").get_data(as_text=True)
     assert 'class="nav-link active" aria-current="page" href="/inventario/"' in importar
     usuarios = admin.get("/usuarios/").get_data(as_text=True)

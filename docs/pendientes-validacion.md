@@ -31,6 +31,9 @@ Por ahora no es posible hacer las preguntas ni conseguir el Excel o formato real
 | Un préstamo sin hora indicada se devuelve **hoy a las 15:00** (fin del turno), o mañana si ya pasó | Valor típico de un turno escolar. | Se ajusta en `HORA_DEVOLUCION` (`sice/catalogos.py`); siempre se puede cambiar en el formulario. |
 | El SICE usa el **puerto 8090** | El 5000 lo usan muchos proyectos Flask y se mezclaban en la PC del encargado. | Se cambia en `sice.ini` (`[servidor] puerto`). |
 | Una falla se considera **atrasada** a los 2 (alta), 7 (media) o 15 (baja) días | Valores razonables para un plantel. | Se ajustan en `DIAS_ATRASO` (`sice/catalogos.py`). |
+| El **antivirus** se actualiza **cada 30 días** y la **limpieza física** cada **180**, en todas las computadoras | Frecuencias habituales sin internet en el laboratorio. | Se cambian desde Mantenimiento → Preventivo (editar el plan), sin tocar código. |
+| La **PC servidor conserva su IP** en la red | Las etiquetas con QR llevan esa dirección. | Pedir una IP fija o reservada en el módem; si cambia, el folio impreso sigue sirviendo para buscar el equipo. |
+| Las etiquetas se imprimen en **papel adhesivo tamaño carta** y se recortan | No sabemos si hay hojas de etiquetas de un tamaño fijo. | Se agrega el tamaño exacto en `TAMANOS_ETIQUETA` y en el CSS de `reportes/etiquetas.html`. |
 
 ## Registro de respuestas
 

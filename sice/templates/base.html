@@ -8,17 +8,22 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/sice.css') }}">
-  {# Ícono de la pestaña. «?v=» obliga al navegador a no usar uno guardado de otro programa en la misma dirección. #}
-  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/sice.svg') }}?v={{ version }}">
-  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}?v={{ version }}">
+  {# Ícono de la pestaña y de la barra de tareas. Los tamaños chicos tienen su propio dibujo
+     (sice-chico.svg: la caja más grande) para que se vean nítidos. «?v=» evita que el navegador
+     use un ícono guardado de otro programa que estuvo en la misma dirección. #}
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='img/sice-16.png') }}?v={{ version }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/sice-32.png') }}?v={{ version }}">
+  <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='img/sice-48.png') }}?v={{ version }}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='img/sice-192.png') }}?v={{ version }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/sice-180.png') }}?v={{ version }}">
 </head>
 <body>
   {% if g.usuario %}
   {% set avisos_menu = avisos_del_menu() %}
-  <nav class="navbar navbar-expand-lg navbar-dark navbar-sice mb-4">
+  {# sticky-top: el menú se queda visible al bajar por listas largas. #}
+  <nav class="navbar navbar-expand-lg navbar-dark navbar-sice sticky-top mb-4">
     <div class="container-fluid">
-      <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="{{ url_for('inicio.tablero') }}"><img src="{{ url_for('static', filename='img/sice.svg') }}" alt="" width="28" height="28"> SICE</a>
+      <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="{{ url_for('inicio.tablero') }}"><img src="{{ url_for('static', filename='img/sice-chico.svg') }}?v={{ version }}" alt="" width="28" height="28"> SICE</a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menú">
         <span class="navbar-toggler-icon"></span>
       </button>
@@ -32,10 +37,13 @@
           <li class="nav-item"><a class="nav-link{{ ' active' if seccion_actual == 'fallas' }}"{% if seccion_actual == 'fallas' %} aria-current="page"{% endif %} href="{{ url_for('fallas.lista') }}"><i class="bi bi-exclamation-triangle"></i> Fallas {% if avisos_menu.fallas_atrasadas %}<span class="badge rounded-pill text-bg-danger" title="Fallas atrasadas">{{ avisos_menu.fallas_atrasadas }}</span>{% endif %}</a></li>
           {% endif %}
           {% if tiene_permiso(g.usuario.rol, 'inventario.ver') %}
-          <li class="nav-item"><a class="nav-link{{ ' active' if seccion_actual == 'mantenimiento' }}"{% if seccion_actual == 'mantenimiento' %} aria-current="page"{% endif %} href="{{ url_for('mantenimiento.lista') }}"><i class="bi bi-tools"></i> Mantenimiento</a></li>
+          <li class="nav-item"><a class="nav-link{{ ' active' if seccion_actual == 'mantenimiento' }}"{% if seccion_actual == 'mantenimiento' %} aria-current="page"{% endif %} href="{{ url_for('mantenimiento.lista') }}"><i class="bi bi-tools"></i> Mantenimiento {% if avisos_menu.preventivos_vencidos %}<span class="badge rounded-pill text-bg-warning" title="Equipos a los que ya les toca un servicio preventivo">{{ avisos_menu.preventivos_vencidos }}</span>{% endif %}</a></li>
           {% endif %}
           {% if tiene_permiso(g.usuario.rol, 'prestamos.ver') %}
           <li class="nav-item"><a class="nav-link{{ ' active' if seccion_actual == 'prestamos' }}"{% if seccion_actual == 'prestamos' %} aria-current="page"{% endif %} href="{{ url_for('prestamos.lista') }}"><i class="bi bi-box-arrow-up-right"></i> Préstamos {% if avisos_menu.prestamos_vencidos %}<span class="badge rounded-pill text-bg-danger" title="Préstamos vencidos">{{ avisos_menu.prestamos_vencidos }}</span>{% endif %}</a></li>
+          {% endif %}
+          {% if tiene_permiso(g.usuario.rol, 'inventario.ver') %}
+          <li class="nav-item"><a class="nav-link{{ ' active' if seccion_actual == 'reportes' }}"{% if seccion_actual == 'reportes' %} aria-current="page"{% endif %} href="{{ url_for('reportes.tablero') }}"><i class="bi bi-bar-chart"></i> Reportes</a></li>
           {% endif %}
           {# Las opciones de administración van juntas en un menú desplegable. #}
           {% set opciones_admin = [

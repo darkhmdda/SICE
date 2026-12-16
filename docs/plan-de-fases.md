@@ -11,7 +11,7 @@ Estados: ✅ terminada · 🚧 en curso · ⏳ pendiente
 | 2 | Fallas y mantenimiento | 1, 3, 7, 13, 17 | ✅ v0.3.0 |
 | 3 | Préstamos y tablero de pendientes | 2 | ✅ v0.4.0 |
 | 4 | Instalador de Windows, red local y respaldos | 12 | ✅ v0.5.0 |
-| 5 | Reportes, etiquetas QR y prevención | 6, 14, 15, 21 | ⏳ |
+| 5 | Reportes, etiquetas QR y prevención | 6, 14, 15, 17, 19, 21 | ✅ v0.6.0 |
 | 6 | Extras opcionales | 8, 11, 16, 20 | ⏳ |
 
 Los números de problema se refieren a la tabla de [requerimientos](requerimientos.md#problemas-detectados).
@@ -98,13 +98,15 @@ Detalle: [fases/fase-3.md](fases/fase-3.md)
 
 Detalle: [fases/fase-4.md](fases/fase-4.md)
 
-## Fase 5 · Reportes, QR y prevención ⏳
+## Fase 5 · Reportes, QR y prevención ✅
 
-- Exportar a Excel (`openpyxl`) y PDF (`fpdf2`): inventario por laboratorio, fallas abiertas y préstamos vencidos.
-- Etiquetas imprimibles con folio y código QR (`qrcode`) (problema 6).
-- Estadísticas: fallas por tipo y causa, equipos fuera de servicio y equipos más viejos (problemas 17 y 21).
-- Calendario de mantenimiento preventivo con recordatorios (problema 15).
-- Fecha de la última actualización del antivirus por equipo y recordatorio para actualizarlo por USB (problema 14).
+- [x] Exportar a Excel (`openpyxl`) y PDF (`fpdf2`) **cada lista con sus filtros**: inventario (por laboratorio, con firmas), fallas, préstamos, mantenimiento y preventivo pendiente.
+- [x] Etiquetas imprimibles con folio y código QR (`qrcode`) que abre la ficha desde el celular (problema 6).
+- [x] Estadísticas: fallas por tipo, causa y ubicación, equipos con más fallas, tiempo de atención, fuera de servicio, antigüedad y más viejos (problemas 17 y 21).
+- [x] Computadoras que no cumplen una RAM o un disco mínimos (problema 19).
+- [x] Calendario de mantenimiento preventivo con recordatorios en el tablero y el menú (problema 15).
+- [x] Última actualización del antivirus por equipo y plan para actualizarlo por USB (problema 14).
+- [x] Correcciones de la prueba de la 0.5.0: ícono nítido en la barra de tareas, menú fijo arriba, tablas que no se parten y equipos importados con falla que no aparecían en Fallas.
 
 ## Fase 6 · Extras opcionales ⏳
 

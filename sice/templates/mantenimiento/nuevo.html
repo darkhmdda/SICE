@@ -37,7 +37,7 @@
           <p class="text-muted small mb-0">Esta ubicación no tiene equipos vigentes.</p>
           {% endfor %}
         </div>
-        <div class="form-text">Las computadoras vienen marcadas. Se registra un servicio por cada equipo marcado.</div>
+        <div class="form-text">{{ 'Vienen marcados los equipos a los que les toca este servicio según el plan preventivo.' if plan_id else 'Las computadoras vienen marcadas.' }} Se registra un servicio por cada equipo marcado.</div>
       </div>
     {% else %}
       <div class="mb-3">

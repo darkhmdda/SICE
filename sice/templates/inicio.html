@@ -100,6 +100,30 @@
     </div>
     {% endif %}
 
+    {# ---- Mantenimiento preventivo que toca ---- #}
+    {% if preventivo %}
+    <div class="card">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-calendar-check"></i> Mantenimiento preventivo</span>
+        <a class="small" href="{{ url_for('preventivo.lista') }}">Ver calendario</a>
+      </div>
+      {% if preventivo.planes %}
+      <ul class="list-group list-group-flush">
+        {% for r in preventivo.planes %}
+        <li class="list-group-item small d-flex justify-content-between gap-2">
+          <span><a href="{{ url_for('preventivo.detalle', plan_id=r.plan.id) }}">{{ r.plan.nombre }}</a>
+            <div class="text-muted">{% for u in r.por_ubicacion if u.vencido %}{{ u.ubicacion_nombre }} ({{ u.vencido }}){{ ', ' if not loop.last }}{% endfor %}</div></span>
+          <span class="text-nowrap">{% if r.vencido %}<span class="badge text-bg-danger">{{ r.vencido }} toca{{ 'n' if r.vencido != 1 }} ya</span>{% endif %}
+            {% if r.proximo %}<span class="badge text-bg-warning">{{ r.proximo }} pronto</span>{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="card-body text-muted small"><i class="bi bi-check-circle text-success"></i> Todo al día.</div>
+      {% endif %}
+    </div>
+    {% endif %}
+
     {# ---- Equipos fuera de servicio ---- #}
     {% if resumen %}
     <div class="card">
@@ -155,20 +179,4 @@
 {% endif %}
 {% endif %}
 
-{% if modulos %}
-<h2 class="h6 text-muted">Próximamente</h2>
-<div class="row g-3">
-  {% for modulo in modulos %}
-  <div class="col-md-6 col-lg-4">
-    <div class="card h-100 modulo-proximo">
-      <div class="card-body">
-        <h3 class="h6"><i class="bi bi-{{ modulo.icono }}"></i> {{ modulo.nombre }}</h3>
-        <p class="small text-muted mb-2">{{ modulo.descripcion }}</p>
-        <span class="badge text-bg-secondary">Fase {{ modulo.fase }}</span>
-      </div>
-    </div>
-  </div>
-  {% endfor %}
-</div>
-{% endif %}
 {% endblock %}

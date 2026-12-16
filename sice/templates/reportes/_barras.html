@@ -1,0 +1,18 @@
+{# Tabla con barras: filas con «clave», «total» y «porcentaje»; «textos» traduce la clave. #}
+{% macro tabla_barras(filas, textos=none, vacio='Sin datos.', clave_vacia='Sin dato') %}
+{% if filas %}
+<table class="table tabla-compacta mb-0 align-middle">
+  <tbody>
+  {% for f in filas %}
+    <tr>
+      <td style="width: 45%">{{ (textos.get(f.clave, f.clave) if textos else f.clave) or clave_vacia }}</td>
+      <td style="width: 40%"><div class="barra-estadistica" role="img" aria-label="{{ f.porcentaje }} %"><div style="width: {{ f.porcentaje }}%"></div></div></td>
+      <td class="text-end text-nowrap">{{ f.total }} <span class="text-muted small">({{ f.porcentaje }} %)</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="card-body small text-muted">{{ vacio }}</div>
+{% endif %}
+{% endmacro %}

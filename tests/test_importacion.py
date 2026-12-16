@@ -90,6 +90,10 @@ def test_importacion_completa(admin, consultar):
     assert ubicaciones == {"Laboratorio 1": "laboratorio", "Dirección": "oficina"}
     assert consultar("SELECT COUNT(*) FROM movimientos WHERE tipo = 'alta' AND observaciones LIKE '%Excel%'")[0][0] == 3
     assert consultar("SELECT COUNT(*) FROM auditoria WHERE accion = 'inventario.importar'")[0][0] == 1
+    # El monitor llegó «con falla»: se abre su reporte para que aparezca en Fallas.
+    fallas = consultar("SELECT bien_id, estado, prioridad FROM fallas")
+    assert [tuple(f) for f in fallas] == [(2, "abierta", "media")]
+    assert consultar("SELECT estado FROM bienes WHERE id = 2")[0][0] == "con_falla"
 
 
 def test_con_errores_no_se_importa_nada(admin, consultar):

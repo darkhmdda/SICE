@@ -1,8 +1,8 @@
 {# Macros reutilizables. Uso: {% from "_macros.html" import paginacion, badge_estado %} #}
 
-{% macro paginacion(endpoint, pagina, paginas, total, etiqueta='registro') %}
+{% macro paginacion(endpoint, pagina, paginas, total, etiqueta='registro', plural=none) %}
 <div class="d-flex justify-content-between align-items-center mt-2 small">
-  <span class="text-muted">{{ total }} {{ etiqueta }}{{ 's' if total != 1 }}</span>
+  <span class="text-muted">{{ total }} {{ etiqueta if total == 1 else (plural or etiqueta ~ 's') }}</span>
   {% if paginas > 1 %}
   {% set args = request.args.to_dict() %}
   <nav><ul class="pagination pagination-sm mb-0">
@@ -32,4 +32,21 @@
 {% if p.vencido %}<span class="badge text-bg-danger">Vencido</span>
 {% elif p.vence_hoy %}<span class="badge text-bg-warning">Vence hoy</span>
 {% else %}<span class="badge text-bg-{{ COLOR_ESTADO_PRESTAMO[p.estado] }}">{{ ESTADOS_PRESTAMO[p.estado] }}</span>{% endif %}
+{% endmacro %}
+
+{# Estado de un servicio preventivo. «dias» negativo = días de atraso. #}
+{% macro badge_preventivo(estado, dias, nunca=false) %}
+<span class="badge text-bg-{{ COLOR_ESTADO_PREVENTIVO[estado] }}">{% if nunca %}Nunca se ha hecho{% elif estado == 'vencido' %}{{ 'Toca hoy' if dias == 0 else 'Toca ya (' ~ (-dias) ~ ' d de atraso)' }}{% elif estado == 'proximo' %}En {{ dias }} día{{ 's' if dias != 1 }}{% else %}{{ ESTADOS_PREVENTIVO[estado] }}{% endif %}</span>
+{% endmacro %}
+
+{# Botón «Exportar» con Excel y PDF; conserva los filtros de la lista (request.args). #}
+{% macro menu_exportar(endpoint) %}
+{% set args = request.args.to_dict() %}{% set _ = args.pop('pagina', none) %}
+<div class="dropdown">
+  <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-download"></i> Exportar</button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><a class="dropdown-item" href="{{ url_for(endpoint, formato='xlsx', **args) }}"><i class="bi bi-file-earmark-excel text-success"></i> Excel (con los filtros actuales)</a></li>
+    <li><a class="dropdown-item" href="{{ url_for(endpoint, formato='pdf', **args) }}"><i class="bi bi-file-earmark-pdf text-danger"></i> PDF para imprimir</a></li>
+  </ul>
+</div>
 {% endmacro %}

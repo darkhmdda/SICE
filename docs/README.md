@@ -17,8 +17,9 @@
 ## Módulos
 - [Inventario de equipos](modulos/inventario.md) (incluye ubicaciones e importación desde Excel)
 - [Reportes de falla](modulos/fallas.md)
-- [Mantenimiento](modulos/mantenimiento.md)
+- [Mantenimiento](modulos/mantenimiento.md) (incluye el preventivo)
 - [Préstamos](modulos/prestamos.md)
+- [Reportes, estadísticas y etiquetas QR](modulos/reportes.md)
 - [Respaldos, red local y programa de Windows](modulos/respaldos-y-red.md)
 - [Usuarios y roles](modulos/usuarios-y-roles.md)
 - [Registro de cambios (auditoría)](modulos/auditoria.md)
@@ -29,6 +30,7 @@
 - [Fase 2: fallas y mantenimiento](fases/fase-2.md)
 - [Fase 3: préstamos y tablero](fases/fase-3.md)
 - [Fase 4: instalador, red local y respaldos](fases/fase-4.md)
+- [Fase 5: reportes, QR y prevención](fases/fase-5.md)
 
 ## Historial
 - [CHANGELOG](../CHANGELOG.md): cambios por versión.

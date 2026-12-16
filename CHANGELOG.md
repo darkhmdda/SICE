@@ -10,6 +10,41 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 _Nada todavía._
 
+## [0.6.0] – 2026-12-16 · Fase 5: reportes, etiquetas QR y mantenimiento preventivo
+
+### Agregado
+- **Exportar a Excel y PDF** cada lista con sus filtros (botón «Exportar»):
+  - Listas: inventario, fallas, préstamos, servicios de mantenimiento, preventivo pendiente y registro de cambios.
+  - El PDF del inventario de una sola ubicación lleva renglones para firmar.
+  - El Excel del inventario incluye la fecha del último antivirus.
+- **Reportes** (menú nuevo):
+  - Reportes listos para descargar.
+  - Estadísticas de fallas por tipo, causa y ubicación, equipos con más fallas y días promedio para resolver.
+  - Antigüedad de los equipos y los más viejos; equipos fuera de servicio.
+  - **Computadoras que no cumplen** una RAM o un disco mínimos.
+- **Etiquetas con código QR** para imprimir (dos tamaños, medidas reales):
+  - Llevan el folio, el número oficial, el equipo y la ubicación.
+  - El QR abre la ficha del equipo desde un celular de la red del plantel (dirección corta `/e/EQ-00042`).
+- **Mantenimiento preventivo** (Mantenimiento → Preventivo):
+  - Planes que se repiten cada N días, con dos iniciales: antivirus cada 30 días (con los pasos para hacerlo por USB) y limpieza cada 180.
+  - Lo que toca por ubicación, con un botón **Registrar** que ya marca los equipos pendientes, y calendario de 60 días.
+  - Avisos en el tablero, en la ficha (último antivirus) y número amarillo en el menú.
+- **Migración 0005:** tabla `planes_mantenimiento`.
+- Permisos `mantenimiento.planear` e `inventario.etiquetas` (administrador). Decisión 0013.
+- La revisión automática de Windows descarga reportes PDF/Excel y etiquetas del `SICE.exe` instalado. 141 pruebas automáticas.
+
+### Corregido (de la prueba de la 0.5.0)
+- **Ícono borroso en la barra de tareas:** dibujo propio para tamaños chicos (la misma caja, más grande) e íconos nítidos de 16 a 192 px.
+- **Equipos «Con falla» que no aparecían en Fallas:**
+  - La importación desde Excel ahora abre el reporte de cada equipo que llega con falla.
+  - La lista de fallas avisa de los equipos con falla sin reporte, con un botón para reportarla que trae sus observaciones.
+- **El menú se queda fijo arriba** al bajar por listas largas.
+- Folio, número oficial y estado ya no se parten en dos renglones en pantallas chicas.
+- «10 biens» → «10 bienes» bajo la lista del inventario.
+
+### Cambiado
+- Dependencias nuevas: `fpdf2` 2.8.5 y `qrcode` 8.2. `Pillow` 12.3.0 ahora se instala en todos los sistemas (la usa fpdf2).
+
 ## [0.5.0] – 2026-12-16 · Fase 4: instalador de Windows, red local y respaldos
 
 ### Agregado

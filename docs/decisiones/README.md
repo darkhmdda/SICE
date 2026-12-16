@@ -18,3 +18,4 @@ Formato de cada archivo: **Contexto → Decisión → Consecuencias**, con fecha
 | [0010](0010-fallas-cambian-estado-del-equipo.md) | Las fallas cambian el estado del equipo, pero un reporte nunca lo mejora | Aceptada |
 | [0011](0011-instalacion-windows.md) | Instalación en Windows: ventana de Edge, datos en ProgramData, sice.ini y puerto 8090 | Aceptada |
 | [0012](0012-prestamos-con-varios-equipos.md) | Un préstamo agrupa varios equipos que se devuelven por separado | Aceptada |
+| [0013](0013-preventivo-calculado.md) | El preventivo se calcula con los servicios registrados; las etiquetas usan una dirección corta | Aceptada |

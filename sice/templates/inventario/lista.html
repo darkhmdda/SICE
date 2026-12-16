@@ -1,10 +1,14 @@
 {% extends "base.html" %}
-{% from "_macros.html" import paginacion, badge_estado %}
+{% from "_macros.html" import paginacion, badge_estado, menu_exportar %}
 {% block titulo %}Inventario{% endblock %}
 {% block contenido %}
 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">Inventario</h1>
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2">
+    {{ menu_exportar('inventario.exportar') }}
+    {% if tiene_permiso(g.usuario.rol, 'inventario.etiquetas') %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('reportes.etiquetas', ubicacion=filtros.ubicacion, tipo=filtros.tipo) }}"><i class="bi bi-qr-code"></i> Etiquetas</a>
+    {% endif %}
     {% if tiene_permiso(g.usuario.rol, 'inventario.importar') %}
     <a class="btn btn-outline-success" href="{{ url_for('importacion.subir') }}"><i class="bi bi-file-earmark-excel"></i> Importar desde Excel</a>
     {% endif %}
@@ -58,7 +62,7 @@
       {% for b in bienes %}
         <tr>
           <td class="text-nowrap"><a href="{{ url_for('inventario.ficha', bien_id=b.id) }}">{{ b.id | folio }}</a></td>
-          <td>{{ b.numero_inventario_oficial or '' }}</td>
+          <td class="text-nowrap">{{ b.numero_inventario_oficial or '' }}</td>
           <td>{{ TIPOS_BIEN.get(b.tipo, b.tipo) }}</td>
           <td>{{ b.marca or '' }} {{ b.modelo or '' }}</td>
           <td class="small">{{ b.descripcion or '' }}{% if b.asignado_a_id %} <span class="text-muted">· de {{ b.asignado_a_id | folio }}</span>{% endif %}</td>
@@ -72,5 +76,5 @@
     </table>
   </div>
 </div>
-{{ paginacion('inventario.lista', pagina, paginas, total, 'bien') }}
+{{ paginacion('inventario.lista', pagina, paginas, total, 'bien', 'bienes') }}
 {% endblock %}

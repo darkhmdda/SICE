@@ -26,6 +26,7 @@ from flask import (
     Blueprint,
     current_app,
     flash,
+    g,
     redirect,
     render_template,
     request,
@@ -42,6 +43,7 @@ from .acceso import permiso_requerido
 from .auditoria import registrar
 from .catalogos import ESTADOS, ESTADOS_OPERATIVOS, TIPOS_BIEN, TIPOS_UBICACION, folio
 from .db import get_db
+from .fallas import crear_falla
 from .inventario import insertar_bien, normalizar, validar
 from .ubicaciones import crear_ubicacion
 
@@ -340,6 +342,7 @@ def confirmar():
         for ubicacion in resultado["ubicaciones_nuevas"]:
             ids_nuevas[normalizar_texto(ubicacion["nombre"])] = crear_ubicacion(ubicacion["nombre"], ubicacion["tipo"])
         primero = ultimo = None
+        fallas_creadas = 0
         for fila in resultado["filas"]:
             datos = fila["datos"]
             if datos["ubicacion_id"] is None:
@@ -347,12 +350,22 @@ def confirmar():
             bien_id = insertar_bien(datos, origen="excel")
             primero = primero or bien_id
             ultimo = bien_id
+            if datos["estado"] in ("con_falla", "fuera_de_servicio"):
+                # Un equipo que llega «con falla» necesita su reporte: si no, no aparece en Fallas.
+                crear_falla(
+                    {"id": bien_id}, reportado_por=g.usuario["nombre"], tipo="otro",
+                    descripcion=datos.get("observaciones") or "Registrado con falla al importar el inventario desde Excel.",
+                    prioridad="alta" if datos["estado"] == "fuera_de_servicio" else "media",
+                    estado_equipo=datos["estado"],
+                )
+                fallas_creadas += 1
         registrar("inventario.importar", "bienes", None, {
             "archivo": nombre_archivo,
             "bienes": len(resultado["filas"]),
             # Textos (no listas): en la pantalla de auditoría una lista de 2 se leería como «antes → después».
             "ubicaciones_creadas": ", ".join(u["nombre"] for u in resultado["ubicaciones_nuevas"]) or "ninguna",
             "folios": f"{folio(primero)} a {folio(ultimo)}",
+            "fallas_creadas": fallas_creadas,
         })
         db.commit()
     except Exception:
@@ -363,7 +376,8 @@ def confirmar():
 
     flash(f"Se importaron {len(resultado['filas'])} bienes"
           + (f" y {len(resultado['ubicaciones_nuevas'])} ubicaciones nuevas" if resultado["ubicaciones_nuevas"] else "")
-          + ".", "success")
+          + "." + (f" Se abrió un reporte de falla para cada uno de los {fallas_creadas} equipos que venían con falla."
+                   if fallas_creadas else ""), "success")
     return redirect(url_for("inventario.lista"))
 
 

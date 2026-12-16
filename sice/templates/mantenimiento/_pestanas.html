@@ -1,0 +1,6 @@
+{# Pestañas de la sección Mantenimiento: historial de servicios y calendario preventivo. #}
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><a class="nav-link{{ ' active' if request.blueprint == 'mantenimiento' }}" href="{{ url_for('mantenimiento.lista') }}"><i class="bi bi-clock-history"></i> Servicios realizados</a></li>
+  <li class="nav-item"><a class="nav-link{{ ' active' if request.blueprint == 'preventivo' }}" href="{{ url_for('preventivo.lista') }}"><i class="bi bi-calendar-check"></i> Preventivo
+    {% set vencidos = avisos_del_menu().preventivos_vencidos %}{% if vencidos %} <span class="badge rounded-pill text-bg-warning">{{ vencidos }}</span>{% endif %}</a></li>
+</ul>

@@ -54,6 +54,10 @@ ACCIONES = {
     "respaldo.crear": "Respaldo manual",
     "respaldo.restaurar": "Restauración de un respaldo",
     "respaldo.configurar": "Configuración de respaldos",
+    "plan.crear": "Alta de plan de mantenimiento preventivo",
+    "plan.editar": "Edición de plan de mantenimiento preventivo",
+    "plan.activar": "Plan de mantenimiento reactivado",
+    "plan.desactivar": "Plan de mantenimiento desactivado",
 }
 
 POR_PAGINA = 50
@@ -103,17 +107,15 @@ def registrar(
     )
 
 
-@bp.route("/")
-@permiso_requerido("auditoria.ver")
-def lista():
-    """Consulta del registro de cambios con filtros y páginas."""
+def filtros_de_lista(args) -> tuple[dict, str, list]:
+    """Filtros del registro -> (filtros, WHERE, parámetros). Los usa también la exportación."""
     filtros = {
-        "usuario": request.args.get("usuario", "").strip(),
-        "accion": request.args.get("accion", "").strip(),
-        "desde": request.args.get("desde", "").strip(),
-        "hasta": request.args.get("hasta", "").strip(),
-        "entidad": request.args.get("entidad", "").strip(),
-        "entidad_id": request.args.get("entidad_id", type=int),
+        "usuario": args.get("usuario", "").strip(),
+        "accion": args.get("accion", "").strip(),
+        "desde": args.get("desde", "").strip(),
+        "hasta": args.get("hasta", "").strip(),
+        "entidad": args.get("entidad", "").strip(),
+        "entidad_id": args.get("entidad_id", type=int),
     }
     condiciones, parametros = [], []
     if filtros["usuario"]:
@@ -136,7 +138,50 @@ def lista():
             condiciones.append("entidad_id = ?")
             parametros.append(filtros["entidad_id"])
     where = ("WHERE " + " AND ".join(condiciones)) if condiciones else ""
+    return filtros, where, parametros
 
+
+def _texto_detalle(detalle: str | None) -> str:
+    """{"estado": ["funciona", "con_falla"]} -> «estado: funciona → con_falla»."""
+    if not detalle:
+        return ""
+    datos = json.loads(detalle)
+    if not isinstance(datos, dict):
+        return str(datos)
+    partes = []
+    for campo, valor in datos.items():
+        if isinstance(valor, list) and len(valor) == 2:
+            partes.append(f"{campo}: {valor[0] if valor[0] is not None else '—'} → {valor[1] if valor[1] is not None else '—'}")
+        else:
+            partes.append(f"{campo}: {valor}")
+    return "; ".join(partes)
+
+
+@bp.route("/exportar/<formato>")
+@permiso_requerido("auditoria.ver")
+def exportar(formato: str):
+    """El registro con los mismos filtros, en Excel o PDF (fase 5)."""
+    from . import exportar as exp  # import aquí: el módulo de exportación solo se carga al usarlo
+    from .utiles import formato_fecha
+
+    _filtros, where, parametros = filtros_de_lista(request.args)
+    registros = get_db().execute(f"SELECT * FROM auditoria {where} ORDER BY id DESC", parametros).fetchall()
+    columnas = [
+        exp.Columna("Fecha", lambda r: formato_fecha(r["fecha"]), 13),
+        exp.Columna("Usuario", lambda r: r["usuario_nombre"], 14),
+        exp.Columna("Acción", lambda r: ACCIONES.get(r["accion"], r["accion"]), 26),
+        exp.Columna("Registro", lambda r: f"{r['entidad'] or ''} {r['entidad_id'] or ''}".strip(), 14),
+        exp.Columna("Detalle", lambda r: _texto_detalle(r["detalle"]), 60),
+        exp.Columna("Desde", lambda r: r["origen"], 12),
+    ]
+    return exp.respuesta(formato, "registro-de-cambios", "Registro de cambios", columnas, registros)
+
+
+@bp.route("/")
+@permiso_requerido("auditoria.ver")
+def lista():
+    """Consulta del registro de cambios con filtros y páginas."""
+    filtros, where, parametros = filtros_de_lista(request.args)
     db = get_db()
     total = db.execute(f"SELECT COUNT(*) FROM auditoria {where}", parametros).fetchone()[0]
     pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=int), POR_PAGINA)

@@ -9,7 +9,7 @@
 - Guarda el número de inventario oficial y el responsable del resguardo (problema 5).
 - Registra las bajas con motivo y fecha sin borrar nada (problema 10).
 - Registra los traslados con fecha, responsable e historial (problema 18).
-- Guarda las especificaciones técnicas de cada computadora (problema 19; el reporte de equipos que no cumplen con lo que pide cada carrera va en la fase 5).
+- Guarda las especificaciones técnicas de cada computadora (problema 19). El reporte de las que no cumplen con lo que pide cada carrera está en [reportes](reportes.md).
 - Asigna los periféricos a cada PC (parte del problema 2).
 
 ## Conceptos
@@ -99,6 +99,13 @@ Límites: archivo `.xlsx` (no `.xls` ni `.csv`), máximo 5 MB y 5,000 filas. Sol
 Los archivos subidos se guardan temporalmente en `datos/importaciones/` y se borran al confirmar, al haber errores o al día siguiente.
 
 **Pendiente:** la importación no asigna periféricos a computadoras; se hace después desde la ficha. Cuando se tenga el formato real del plantel se revisarán los alias ([pendientes de validar](../pendientes-validacion.md)).
+
+## Exportar, etiquetas y avisos (fase 5)
+
+- **Exportar** la lista a Excel o PDF con los filtros que tenga. El PDF de una sola ubicación lleva renglones para firmar. Ver [reportes](reportes.md).
+- **Etiquetas** con código QR desde la lista (con la ubicación y el tipo del filtro) o desde la ficha.
+- **Ficha:** tarjeta «Mantenimiento preventivo» con el último antivirus y la próxima fecha de cada plan. También avisa si el equipo está marcado con falla pero no tiene un reporte pendiente.
+- **Importación:** cada equipo que llega «Con falla» o «Fuera de servicio» abre su reporte de falla (prioridad media o alta) con lo que diga «Observaciones».
 
 ## Auditoría
 

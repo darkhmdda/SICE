@@ -1,6 +1,6 @@
 # Módulo: mantenimiento
 
-**Fase:** 2 · **Versión:** 0.3.0 · **Problemas:** 1, 7 y 14 (registro; el calendario preventivo y los recordatorios van en la fase 5)
+**Fase:** 2 · **Versión:** 0.3.0 · **Problemas:** 1, 7 y 14 (registro en la fase 2) y 15; el calendario preventivo y los recordatorios son de la fase 5
 **Código:** `sice/mantenimiento.py` · **Plantillas:** `sice/templates/mantenimiento/`
 
 ## Qué resuelve
@@ -33,17 +33,45 @@ Un mantenimiento registrado es un hecho: los triggers impiden modificarlo o borr
 |---|---|---|
 | Ver la lista y los servicios en las fichas | `inventario.ver` | Todos |
 | Registrar | `mantenimiento.registrar` | Administrador |
+| Ver el preventivo y exportar | `inventario.ver` | Todos |
+| Crear, editar y desactivar planes | `mantenimiento.planear` | Administrador |
 
 ## Auditoría
 
-Acción `mantenimiento.registrar`: un registro por equipo, con el folio del equipo, el tipo, la fecha y, si aplica, la falla.
+Acción `mantenimiento.registrar`: un registro por equipo, con el folio del equipo, el tipo, la fecha y, si aplica, la falla. Los planes: `plan.crear`, `plan.editar`, `plan.activar` y `plan.desactivar`.
 
-## Pendiente (fase 5)
+## Mantenimiento preventivo (fase 5)
 
-- Calendario de mantenimiento preventivo con recordatorios (problema 15).
-- Recordatorio de actualizar el antivirus por equipo, a partir de su último servicio «Actualización de antivirus» (problema 14).
-- Exportar el historial.
+Pestaña **Mantenimiento → Preventivo** (`/mantenimiento/preventivo/`, `sice/preventivo.py`). Resuelve los problemas 14 (antivirus) y 15 (sin preventivo).
+
+- Un **plan** dice qué servicio se repite, **cada cuántos días** y a qué equipos aplica: tipos de bien y, si se quiere, una sola ubicación. Tabla `planes_mantenimiento` (migración 0005).
+- **No se captura nada aparte.** El último servicio de cada equipo es su último mantenimiento del mismo tipo. Registrar el servicio como siempre (uno, o todo el laboratorio) actualiza el calendario ([decisión 0013](../decisiones/0013-preventivo-calculado.md)).
+- **Próxima fecha = último servicio + frecuencia.** Si nunca se ha hecho, toca ya.
+- Estados:
+  - **Toca ya:** la fecha ya llegó o pasó.
+  - **Próximo:** en los siguientes 7 días (`DIAS_AVISO_PREVENTIVO`).
+  - **Al día.**
+- Solo cuentan los equipos **en uso** (funciona o con falla). Los que están fuera de servicio o dados de baja no.
+- **Planes iniciales** (supuestos, ver [pendientes](../pendientes-validacion.md)), que se pueden editar o desactivar:
+  - «Actualizar antivirus» cada 30 días en computadoras, con los pasos para hacerlo por USB, sin internet.
+  - «Limpieza física» cada 180 días.
+- **Último antivirus de un equipo:** aparece en su ficha y en la columna «Último antivirus» del Excel del inventario.
+
+Dónde se ve:
+- **Pantalla Preventivo:**
+  - Cada plan con lo que toca por ubicación y un botón **Registrar**, que abre el registro de varios equipos con el servicio elegido y **ya marcados los equipos a los que les toca**.
+  - Calendario de los próximos 60 días.
+- **Detalle del plan:** cada equipo con su último servicio, la próxima fecha y el estado.
+- **Ficha del equipo:** tarjeta «Mantenimiento preventivo».
+- **Tablero de inicio y menú:** número amarillo con los equipos a los que ya les toca algún servicio. Solo lo ve quien puede registrar mantenimiento.
+- **Exportar:** «Mantenimiento preventivo pendiente» en PDF o Excel, con una columna para anotar fecha y firma al hacerlo.
+
+Los planes no se borran: se desactivan.
+
+## Exportar
+
+El historial se exporta a Excel o PDF con los filtros de la lista (botón **Exportar**). Ver [reportes](reportes.md).
 
 ## Pruebas
 
-`tests/test_mantenimiento.py`: un equipo, varios de una ubicación (ignora equipos de otra), validaciones, filtros y triggers. Los mantenimientos creados al resolver fallas se prueban en `tests/test_fallas.py`.
+`tests/test_reportes.py` prueba el preventivo (calendario, registrar desde el plan, ficha, planes, permisos). `tests/test_mantenimiento.py`: un equipo, varios de una ubicación (ignora equipos de otra), validaciones, filtros y triggers. Los mantenimientos creados al resolver fallas se prueban en `tests/test_fallas.py`.

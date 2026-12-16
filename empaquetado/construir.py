@@ -46,6 +46,9 @@ def construir_exe() -> Path:
         "--specpath", str(RAIZ / "build"),
         "--hidden-import", "waitress",
         "--hidden-import", "pystray._win32",
+        # Reportes (fase 5): fpdf2 trae archivos de datos y qrcode carga su generador de SVG al usarse.
+        "--collect-data", "fpdf",
+        "--hidden-import", "qrcode.image.svg",
     ]
     for origen, destino in datos:
         argumentos += ["--add-data", f"{origen}{SEP}{destino}"]

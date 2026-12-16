@@ -31,6 +31,7 @@ from .catalogos import (
     ESTADOS_PENDIENTES,
     GRAVEDAD_ESTADO,
     PRIORIDADES,
+    TIPOS_BIEN,
     TIPOS_FALLA,
     TIPOS_MANTENIMIENTO,
     folio,
@@ -42,7 +43,7 @@ from .db import get_db
 from .inventario import cambiar_estado_bien, obtener_bien
 from .mantenimiento import insertar_mantenimiento, validar_fecha_servicio
 from .permisos import tiene_permiso
-from .utiles import ahora, paginar, texto_o_nulo
+from .utiles import ahora, formato_fecha, paginar, texto_o_nulo
 
 bp = Blueprint("fallas", __name__, url_prefix="/fallas")
 
@@ -197,15 +198,14 @@ def crear_falla(bien, reportado_por: str, tipo: str, descripcion: str, prioridad
 # Vistas
 # ---------------------------------------------------------------------------
 
-@bp.route("/")
-@permiso_requerido("fallas.ver")
-def lista():
+def filtros_de_lista(args) -> tuple[dict, str, list, str]:
+    """Filtros de la lista -> (filtros, WHERE, parámetros, ORDER BY). Los usa también la exportación."""
     filtros = {
-        "estado": request.args.get("estado", "pendientes"),
-        "prioridad": request.args.get("prioridad", ""),
-        "tipo": request.args.get("tipo", ""),
-        "ubicacion": request.args.get("ubicacion", type=int),
-        "q": request.args.get("q", "").strip(),
+        "estado": args.get("estado", "pendientes"),
+        "prioridad": args.get("prioridad", ""),
+        "tipo": args.get("tipo", ""),
+        "ubicacion": args.get("ubicacion", type=int),
+        "q": args.get("q", "").strip(),
     }
     condiciones, parametros = [], []
     if filtros["estado"] == "pendientes":
@@ -238,7 +238,13 @@ def lista():
     # Pendientes: primero la prioridad más alta y, dentro de ella, la más antigua.
     orden = ("CASE f.prioridad WHEN 'alta' THEN 0 WHEN 'media' THEN 1 ELSE 2 END, f.fecha_reporte"
              if filtros["estado"] == "pendientes" else "f.id DESC")
+    return filtros, where, parametros, orden
 
+
+@bp.route("/")
+@permiso_requerido("fallas.ver")
+def lista():
+    filtros, where, parametros, orden = filtros_de_lista(request.args)
     db = get_db()
     total = db.execute(
         f"SELECT COUNT(*) FROM fallas f JOIN bienes b ON b.id = f.bien_id {where}", parametros
@@ -248,7 +254,65 @@ def lista():
                        [*parametros, POR_PAGINA, desplazamiento]).fetchall()
     ubicaciones = db.execute("SELECT id, nombre FROM ubicaciones ORDER BY activo DESC, nombre COLLATE NOCASE").fetchall()
     return render_template("fallas/lista.html", fallas=con_calculos(filas), filtros=filtros,
-                           ubicaciones=ubicaciones, pagina=pagina, paginas=paginas, total=total)
+                           ubicaciones=ubicaciones, pagina=pagina, paginas=paginas, total=total,
+                           sin_reporte=equipos_con_falla_sin_reporte() if filtros["estado"] == "pendientes" else [])
+
+
+def equipos_con_falla_sin_reporte():
+    """Equipos marcados «con falla» o «fuera de servicio» que no tienen una falla pendiente.
+
+    Pasa si se importaron así desde Excel (antes de la versión 0.6.0) o si alguien cambió el
+    estado a mano. Se muestran en la lista de fallas para que no se pierdan.
+    """
+    return get_db().execute(
+        f"""SELECT b.id, b.tipo, b.marca, b.modelo, b.estado, b.observaciones, u.nombre AS ubicacion_nombre
+            FROM bienes b JOIN ubicaciones u ON u.id = b.ubicacion_id
+            WHERE b.estado IN ('con_falla', 'fuera_de_servicio')
+              AND NOT EXISTS (SELECT 1 FROM fallas f WHERE f.bien_id = b.id AND f.estado IN {ESTADOS_PENDIENTES})
+            ORDER BY b.estado = 'con_falla', u.nombre COLLATE NOCASE, b.id"""
+    ).fetchall()
+
+
+@bp.route("/exportar/<formato>")
+@permiso_requerido("fallas.ver")
+def exportar(formato: str):
+    """La lista con los mismos filtros, en Excel o PDF (fase 5)."""
+    from . import exportar as exp  # import aquí: el módulo de exportación solo se carga al usarlo
+
+    filtros, where, parametros, orden = filtros_de_lista(request.args)
+    filas = con_calculos(get_db().execute(f"{_SQL_FALLA} {where} ORDER BY {orden}", parametros).fetchall())
+    columnas = [
+        exp.Columna("Folio", lambda f: f["folio"], 12),
+        exp.Columna("Reporte", lambda f: formato_fecha(f["fecha_reporte"]), 13),
+        exp.Columna("Equipo", lambda f: folio(f["bien_id"]), 10),
+        exp.Columna("Descripción del equipo", lambda f: " ".join(
+            x for x in (TIPOS_BIEN.get(f["bien_tipo"], f["bien_tipo"]), f["marca"], f["modelo"]) if x), 22, pdf=False),
+        exp.Columna("Ubicación", lambda f: f["ubicacion_nombre"], 16),
+        exp.Columna("Tipo de falla", lambda f: TIPOS_FALLA.get(f["tipo"], f["tipo"]), 18),
+        exp.Columna("Prioridad", lambda f: PRIORIDADES[f["prioridad"]], 9),
+        exp.Columna("Estado", lambda f: ESTADOS_FALLA[f["estado"]] + (" (atrasada)" if f["atrasada"] else ""), 13),
+        exp.Columna("Días", lambda f: f["dias"], 6),
+        exp.Columna("Reportó", lambda f: f["reportado_por"], 16),
+        exp.Columna("Grupo", lambda f: f["grupo"], 8, pdf=False),
+        exp.Columna("Descripción", lambda f: f["descripcion"], 34),
+        exp.Columna("Causa", lambda f: CAUSAS_FALLA.get(f["causa"], f["causa"]), 16, pdf=False),
+        exp.Columna("Solución", lambda f: f["solucion"], 30, pdf=False),
+        exp.Columna("Atendió", lambda f: f["atendida_por_nombre"], 16, pdf=False),
+        exp.Columna("Cierre", lambda f: formato_fecha(f["fecha_cierre"]), 13, pdf=False),
+    ]
+    partes = [{"pendientes": "Pendientes", "todas": "Todas"}.get(filtros["estado"])
+              or ESTADOS_FALLA.get(filtros["estado"], "Todas")]
+    if filtros["prioridad"] in PRIORIDADES:
+        partes.append(f"Prioridad {PRIORIDADES[filtros['prioridad']].lower()}")
+    if filtros["tipo"] in TIPOS_FALLA:
+        partes.append(TIPOS_FALLA[filtros["tipo"]])
+    if filtros["ubicacion"]:
+        fila = get_db().execute("SELECT nombre FROM ubicaciones WHERE id = ?", (filtros["ubicacion"],)).fetchone()
+        partes.append(fila["nombre"] if fila else "")
+    if filtros["q"]:
+        partes.append(f"Búsqueda: «{filtros['q']}»")
+    return exp.respuesta(formato, "fallas", "Reportes de falla", columnas, filas,
+                         detalle=" · ".join(p for p in partes if p))
 
 
 @bp.route("/nueva", methods=["GET", "POST"])
@@ -260,6 +324,10 @@ def nueva():
     if request.method == "GET" and preseleccion:
         bien = obtener_bien(preseleccion)
         datos["bien"] = f"{folio(bien['id'])} · {bien['marca'] or ''} {bien['modelo'] or ''}".strip()
+        if bien["estado"] in ("con_falla", "fuera_de_servicio"):
+            # Ya estaba marcado con falla (p. ej. importado así): se aprovecha lo que se sabe.
+            datos["estado_equipo"] = bien["estado"]
+            datos["descripcion"] = bien["observaciones"] or ""
 
     if request.method == "POST":
         datos = {campo: (request.form.get(campo) or "").strip() for campo in datos}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar plan' if plan else 'Nuevo plan' }}{% endblock %}
+{% block contenido %}
+<nav class="small mb-2"><a href="{{ url_for('preventivo.lista') }}">Mantenimiento preventivo</a> / {{ plan.nombre if plan else 'Nuevo plan' }}</nav>
+<h1 class="h3 mb-3">{{ 'Editar plan' if plan else 'Nuevo plan de mantenimiento preventivo' }}</h1>
+<form method="post" class="card shadow-sm" style="max-width: 760px">
+  {{ campo_csrf() }}
+  <div class="card-body p-4">
+    <div class="mb-3">
+      <label class="form-label" for="nombre">Nombre</label>
+      <input class="form-control" id="nombre" name="nombre" value="{{ datos.nombre }}" required maxlength="80" placeholder="Ej. «Actualizar antivirus»">
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-7">
+        <label class="form-label" for="tipo_mantenimiento">Servicio que se repite</label>
+        <select class="form-select" id="tipo_mantenimiento" name="tipo_mantenimiento" required>
+          <option value="">Elige…</option>
+          {% for clave, texto in TIPOS_MANTENIMIENTO.items() %}<option value="{{ clave }}" {{ 'selected' if datos.tipo_mantenimiento == clave }}>{{ texto }}</option>{% endfor %}
+        </select>
+        <div class="form-text">El calendario usa el último servicio registrado de este tipo.</div>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label" for="frecuencia_dias">Cada cuántos días</label>
+        <input class="form-control" type="number" min="1" max="3650" id="frecuencia_dias" name="frecuencia_dias" value="{{ datos.frecuencia_dias }}" required>
+        <div class="form-text">30 = mensual · 180 = semestral · 365 = anual</div>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Equipos a los que aplica</label>
+      <div class="row row-cols-2 row-cols-md-3 g-1">
+        {% for clave, texto in TIPOS_BIEN.items() %}
+        <div class="col"><div class="form-check">
+          <input class="form-check-input" type="checkbox" name="tipos_bien" value="{{ clave }}" id="t-{{ clave }}" {{ 'checked' if clave in datos.tipos_bien }}>
+          <label class="form-check-label small" for="t-{{ clave }}">{{ texto }}</label>
+        </div></div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="ubicacion_id">Ubicación</label>
+      <select class="form-select" id="ubicacion_id" name="ubicacion_id">
+        <option value="">Todas las ubicaciones</option>
+        {% for u in ubicaciones %}<option value="{{ u.id }}" {{ 'selected' if datos.ubicacion_id == u.id }}>{{ u.nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="mb-4">
+      <label class="form-label" for="instrucciones">Cómo hacerlo <span class="text-muted">(opcional)</span></label>
+      <textarea class="form-control" id="instrucciones" name="instrucciones" rows="5">{{ datos.instrucciones or '' }}</textarea>
+    </div>
+    <button class="btn btn-success" type="submit">Guardar</button>
+    <a class="btn btn-link" href="{{ url_for('preventivo.detalle', plan_id=plan.id) if plan else url_for('preventivo.lista') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

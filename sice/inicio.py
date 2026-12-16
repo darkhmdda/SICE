@@ -4,27 +4,23 @@ Reúne lo que necesita atención hoy (fase 3):
 * fallas pendientes (y las atrasadas),
 * préstamos vencidos o que vencen hoy,
 * equipos fuera de servicio,
+* mantenimiento preventivo que ya toca o toca pronto (fase 5),
 * y el resumen del inventario por estado y por ubicación.
 Cada bloque aparece solo si el usuario tiene permiso de verlo.
 """
 
 from __future__ import annotations
 
-from flask import Blueprint, g, render_template
+from flask import Blueprint, g, redirect, render_template, url_for
 
-from .acceso import login_requerido
+from .acceso import login_requerido, permiso_requerido
 from .db import get_db
 from .fallas import resumen_pendientes as resumen_fallas
 from .permisos import tiene_permiso
 from .prestamos import resumen_pendientes as resumen_prestamos
+from .preventivo import resumen_pendientes as resumen_preventivo
 
 bp = Blueprint("inicio", __name__)
-
-MODULOS_PROXIMOS = [
-    {"nombre": "Reportes y etiquetas QR", "icono": "file-earmark-bar-graph", "fase": 5,
-     "descripcion": "Exportar a Excel/PDF, etiquetas con QR, estadísticas y mantenimiento preventivo."},
-]
-
 
 def resumen_inventario() -> dict | None:
     if not tiene_permiso(g.usuario["rol"], "inventario.ver"):
@@ -63,8 +59,16 @@ def resumen_inventario() -> dict | None:
 def tablero():
     return render_template(
         "inicio.html", resumen=resumen_inventario(), fallas=resumen_fallas(),
-        prestamos=resumen_prestamos(), modulos=MODULOS_PROXIMOS,
+        prestamos=resumen_prestamos(), preventivo=resumen_preventivo(),
     )
+
+
+@bp.route("/e/<texto>")
+@permiso_requerido("inventario.ver")
+def etiqueta(texto: str):
+    """Dirección corta que lleva el código QR de las etiquetas: /e/EQ-00042 -> ficha del bien."""
+    from .reportes import ficha_desde_qr  # import aquí para evitar import circular
+    return redirect(url_for("inventario.ficha", bien_id=ficha_desde_qr(texto)))
 
 
 @bp.route("/salud")

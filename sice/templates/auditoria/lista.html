@@ -1,8 +1,11 @@
 {% extends "base.html" %}
-{% from "_macros.html" import paginacion %}
+{% from "_macros.html" import paginacion, menu_exportar %}
 {% block titulo %}Registro de cambios{% endblock %}
 {% block contenido %}
-<h1 class="h3">Registro de cambios</h1>
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
+  <h1 class="h3 mb-0">Registro de cambios</h1>
+  {{ menu_exportar('auditoria.exportar') }}
+</div>
 <p class="text-muted">Todo lo que se hace en el sistema queda aquí: quién, qué, cuándo y desde qué PC. No se puede modificar ni borrar.</p>
 
 {% if filtros.entidad %}

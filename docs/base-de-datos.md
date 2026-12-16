@@ -26,6 +26,7 @@ SQLite, un solo archivo (`sice.db`) en la [carpeta de datos](arquitectura.md#car
 | 0002 | `0002_inventario.sql` | 0.2.0 | Tablas `ubicaciones`, `bienes` y `movimientos`; triggers de no borrado, baja definitiva e historial inmutable |
 | 0003 | `0003_fallas_y_mantenimiento.sql` | 0.3.0 | Tablas `fallas`, `fallas_seguimiento` y `mantenimientos`; triggers de no borrado e inmutabilidad |
 | 0004 | `0004_prestamos.sql` | 0.4.0 | Tablas `prestamos` y `prestamo_bienes`; índice único de préstamo pendiente; triggers de no borrado y cierre definitivo |
+| 0005 | `0005_mantenimiento_preventivo.sql` | 0.6.0 | Tabla `planes_mantenimiento` con dos planes iniciales (antivirus y limpieza); índice `mantenimientos(bien_id, tipo, fecha)`; trigger de no borrado |
 
 ## Tablas actuales
 
@@ -203,6 +204,23 @@ Triggers `seguimiento_no_modificar` y `seguimiento_no_borrar`.
 - Índice único parcial `ux_prestamo_bien_pendiente (bien_id) WHERE pendiente = 1`: un bien no puede estar en dos préstamos sin devolver.
 - CHECK: una devolución con fecha exige la condición y `pendiente = 0`.
 - Triggers `prestamo_bienes_no_borrar` y `prestamo_bienes_devolucion_fija`.
+
+### `planes_mantenimiento` (0005)
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | |
+| `nombre` | TEXT | «Actualizar antivirus» |
+| `tipo_mantenimiento` | TEXT | Clave de `TIPOS_MANTENIMIENTO`; validada en el código |
+| `frecuencia_dias` | INTEGER CHECK 1–3650 | Cada cuántos días toca |
+| `tipos_bien` | TEXT | Claves de `TIPOS_BIEN` separadas por comas (`pc,laptop`) |
+| `ubicacion_id` | → ubicaciones | NULL = todas |
+| `instrucciones` | TEXT | Pasos a seguir |
+| `activo` | 0/1 | Los planes se desactivan, no se borran (trigger `planes_mantenimiento_no_borrar`) |
+| `creado_en`, `actualizado_en` | TEXT | |
+
+- **La fecha del último servicio no se guarda en el plan.** Se calcula con el último `mantenimientos.fecha` del mismo tipo para cada equipo ([decisión 0013](decisiones/0013-preventivo-calculado.md)). El índice `ix_mantenimientos_bien_tipo (bien_id, tipo, fecha)` hace rápida esa consulta.
+- La migración crea dos planes iniciales: antivirus cada 30 días y limpieza cada 180, ambos para computadoras.
 
 ## Fuera de la base
 

@@ -20,3 +20,10 @@ body { background-color: #f5f6f8; }
 .navbar-sice .nav-link .badge { font-size: .7rem; vertical-align: text-top; }
 .tarjeta-indicador { color: inherit; transition: box-shadow .15s; }
 .tarjeta-indicador:hover { box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .08); }
+
+/* El menú se queda fijo arriba al bajar (sticky-top); una sombra lo separa del contenido. */
+.navbar-sice.sticky-top { box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+
+/* Barras horizontales de las estadísticas (sin librerías de gráficas). */
+.barra-estadistica { height: .55rem; background-color: #e7efe9; border-radius: .3rem; overflow: hidden; }
+.barra-estadistica > div { height: 100%; background-color: var(--sice-verde); }

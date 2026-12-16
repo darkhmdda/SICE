@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_macros.html" import menu_exportar %}
+{% block titulo %}Mantenimiento preventivo{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Mantenimiento</h1>
+  <div class="d-flex flex-wrap gap-2">
+    {{ menu_exportar('preventivo.exportar') }}
+    {% if tiene_permiso(g.usuario.rol, 'mantenimiento.planear') %}
+    <a class="btn btn-success" href="{{ url_for('preventivo.nuevo') }}"><i class="bi bi-plus-lg"></i> Nuevo plan</a>
+    {% endif %}
+  </div>
+</div>
+{% include "mantenimiento/_pestanas.html" %}
+
+<p class="text-muted small">Cada plan repite un servicio cada cierto número de días. La fecha del último servicio de cada equipo se toma de los
+  servicios registrados, así que basta con registrar el servicio como siempre (uno o todo un laboratorio) para que el calendario se actualice.
+  «Próximo» = en los siguientes {{ DIAS_AVISO }} días.</p>
+
+{% for r in resumenes %}
+<div class="card mb-3">
+  <div class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
+    <span><a class="fw-semibold" href="{{ url_for('preventivo.detalle', plan_id=r.plan.id) }}">{{ r.plan.nombre }}</a>
+      <span class="small text-muted">· {{ TIPOS_MANTENIMIENTO.get(r.plan.tipo_mantenimiento, r.plan.tipo_mantenimiento) }} cada {{ r.plan.frecuencia_dias }} días
+        · {{ r.plan.ubicacion_nombre or 'todas las ubicaciones' }}</span></span>
+    <span class="small">
+      {% if r.vencido %}<span class="badge text-bg-danger">{{ r.vencido }} toca{{ 'n' if r.vencido != 1 }} ya</span>{% endif %}
+      {% if r.proximo %}<span class="badge text-bg-warning">{{ r.proximo }} próximo{{ 's' if r.proximo != 1 }}</span>{% endif %}
+      <span class="badge text-bg-success">{{ r.al_dia }} al día</span>
+    </span>
+  </div>
+  {% if r.por_ubicacion %}
+  <div class="table-responsive">
+    <table class="table tabla-compacta align-middle mb-0">
+      <thead class="table-light"><tr><th>Ubicación</th><th class="text-end">Equipos</th><th class="text-end">Toca ya</th><th class="text-end">Próximos</th><th>Siguiente fecha</th><th></th></tr></thead>
+      <tbody>
+      {% for u in r.por_ubicacion %}
+        <tr>
+          <td>{{ u.ubicacion_nombre }}{% if u.nunca %} <span class="small text-muted">({{ u.nunca }} sin registro)</span>{% endif %}</td>
+          <td class="text-end">{{ u.total }}</td>
+          <td class="text-end">{% if u.vencido %}<span class="badge text-bg-danger">{{ u.vencido }}</span>{% else %}0{% endif %}</td>
+          <td class="text-end">{% if u.proximo %}<span class="badge text-bg-warning">{{ u.proximo }}</span>{% else %}0{% endif %}</td>
+          <td class="text-nowrap">{{ 'Ya' if u.proxima <= hoy else u.proxima.strftime('%d/%m/%Y') }}</td>
+          <td class="text-end">{% if (u.vencido or u.proximo) and tiene_permiso(g.usuario.rol, 'mantenimiento.registrar') %}
+            <a class="btn btn-sm btn-outline-success py-0" href="{{ url_for('mantenimiento.nuevo', ubicacion=u.ubicacion_id, tipo=r.plan.tipo_mantenimiento, plan=r.plan.id) }}">Registrar</a>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body small text-muted">Ningún equipo en uso cumple con este plan.</div>
+  {% endif %}
+</div>
+{% else %}
+<div class="alert alert-info">No hay planes activos.{% if tiene_permiso(g.usuario.rol, 'mantenimiento.planear') %} <a href="{{ url_for('preventivo.nuevo') }}">Crea el primero</a>.{% endif %}</div>
+{% endfor %}
+
+<div class="card mb-3">
+  <div class="card-header bg-white fw-semibold"><i class="bi bi-calendar3"></i> Calendario: próximos {{ DIAS_CALENDARIO }} días</div>
+  {% if calendario %}
+  <ul class="list-group list-group-flush">
+    {% for dia in calendario %}
+    <li class="list-group-item small d-flex gap-3">
+      <span class="text-nowrap fw-semibold" style="min-width: 8.5rem">{{ dia.fecha.strftime('%d/%m/%Y') }}<div class="fw-normal text-muted">en {{ dia.dias }} día{{ 's' if dia.dias != 1 }}</div></span>
+      <span>{% for tarea in dia.tareas %}<div>{{ tarea.plan.nombre }} · {{ tarea.ubicacion_nombre }} ({{ tarea.equipos }} equipo{{ 's' if tarea.equipos != 1 }})</div>{% endfor %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="card-body small text-muted">Nada programado en ese periodo (lo que ya toca aparece arriba).</div>
+  {% endif %}
+</div>
+
+{% if inactivos %}
+<h2 class="h6 text-muted">Planes desactivados</h2>
+<ul class="small">
+  {% for p in inactivos %}<li><a href="{{ url_for('preventivo.detalle', plan_id=p.id) }}">{{ p.nombre }}</a></li>{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

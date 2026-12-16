@@ -1,13 +1,34 @@
 {% extends "base.html" %}
-{% from "_macros.html" import paginacion, badge_falla, badge_prioridad %}
+{% from "_macros.html" import paginacion, badge_falla, badge_prioridad, menu_exportar %}
 {% block titulo %}Fallas{% endblock %}
 {% block contenido %}
 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">Reportes de falla</h1>
-  {% if tiene_permiso(g.usuario.rol, 'fallas.reportar') %}
-  <a class="btn btn-danger" href="{{ url_for('fallas.nueva') }}"><i class="bi bi-exclamation-triangle"></i> Reportar falla</a>
-  {% endif %}
+  <div class="d-flex gap-2">
+    {{ menu_exportar('fallas.exportar') }}
+    {% if tiene_permiso(g.usuario.rol, 'fallas.reportar') %}
+    <a class="btn btn-danger" href="{{ url_for('fallas.nueva') }}"><i class="bi bi-exclamation-triangle"></i> Reportar falla</a>
+    {% endif %}
+  </div>
 </div>
+
+{% if sin_reporte %}
+<div class="alert alert-warning">
+  <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle"></i> {{ sin_reporte | length }} equipo{{ 's' if sin_reporte | length != 1 }} marcado{{ 's' if sin_reporte | length != 1 }} con falla sin reporte</div>
+  <div class="small mb-2">Están «Con falla» o «Fuera de servicio» en el inventario, pero nadie ha reportado la falla, así que no aparecen en esta lista. Repórtala para darle seguimiento, o cambia su estado en la ficha si ya funciona.</div>
+  <ul class="list-unstyled small mb-0">
+    {% for b in sin_reporte %}
+    <li class="d-flex flex-wrap gap-2 align-items-center py-1 border-top">
+      <a class="text-nowrap" href="{{ url_for('inventario.ficha', bien_id=b.id) }}">{{ b.id | folio }}</a>
+      <span>{{ TIPOS_BIEN.get(b.tipo, b.tipo) }} {{ b.marca or '' }} {{ b.modelo or '' }} · {{ b.ubicacion_nombre }}</span>
+      <span class="badge text-bg-{{ COLOR_ESTADO[b.estado] }}">{{ ESTADOS[b.estado] }}</span>
+      {% if b.observaciones %}<span class="text-muted">{{ b.observaciones | truncate(70) }}</span>{% endif %}
+      {% if tiene_permiso(g.usuario.rol, 'fallas.reportar') %}<a class="btn btn-sm btn-outline-danger ms-auto py-0" href="{{ url_for('fallas.nueva', bien=b.id) }}">Reportar</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
 
 <form class="row g-2 align-items-end mb-3" method="get">
   <div class="col-lg-3">
@@ -60,14 +81,14 @@
       {% for f in fallas %}
         <tr>
           <td class="text-nowrap"><a href="{{ url_for('fallas.detalle', falla_id=f.id) }}">{{ f.folio }}</a></td>
-          <td>{{ badge_prioridad(f.prioridad) }}</td>
+          <td class="text-nowrap">{{ badge_prioridad(f.prioridad) }}</td>
           <td class="text-nowrap"><a href="{{ url_for('inventario.ficha', bien_id=f.bien_id) }}">{{ f.bien_id | folio }}</a> <span class="small text-muted">{{ TIPOS_BIEN.get(f.bien_tipo, '') }}</span></td>
           <td>{{ f.ubicacion_nombre }}</td>
           <td class="small">{{ TIPOS_FALLA.get(f.tipo, f.tipo) }}</td>
           <td class="small">{{ f.descripcion | truncate(70) }}</td>
           <td class="small">{{ f.reportado_por }}{% if f.grupo %} · {{ f.grupo }}{% endif %}</td>
           <td class="text-end text-nowrap">{{ f.dias }}{% if f.atrasada %} <span class="badge text-bg-danger">atrasada</span>{% endif %}</td>
-          <td>{{ badge_falla(f.estado) }}</td>
+          <td class="text-nowrap">{{ badge_falla(f.estado) }}</td>
         </tr>
       {% else %}
         <tr><td colspan="9" class="text-center text-muted py-4">{{ 'No hay fallas pendientes.' if filtros.estado == 'pendientes' else 'No hay fallas con esos filtros.' }}</td></tr>

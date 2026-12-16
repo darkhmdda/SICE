@@ -78,6 +78,9 @@ jobs:
           $ico = Invoke-WebRequest http://127.0.0.1:5066/favicon.ico -UseBasicParsing
           if ($ico.StatusCode -ne 200) { throw "No se sirvió el ícono" }
           if (-not (Test-Path "$env:ProgramData\SICE\sice.db")) { throw "No se creó la base en ProgramData" }
+          # Reportes en PDF/Excel y etiquetas con QR: comprueba que el .exe trae fpdf2 y qrcode.
+          python empaquetado/probar_exe.py http://127.0.0.1:5066
+          if ($LASTEXITCODE -ne 0) { throw "Los reportes no funcionan en SICE.exe" }
           # Un segundo SICE.exe detecta el primero y termina sin arrancar otro servidor.
           $segundo = Start-Process -FilePath $exe -ArgumentList '--segundo-plano','--puerto','5066' -Wait -PassThru
           if ($segundo.ExitCode -ne 0) { throw "El segundo SICE.exe no terminó bien ($($segundo.ExitCode))" }

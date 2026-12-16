@@ -35,6 +35,8 @@ PERMISOS = {
     "fallas.reportar": "Reportar fallas y agregar notas de seguimiento",
     "fallas.atender": "Atender, resolver, cancelar, reabrir y cambiar la prioridad de fallas",
     "mantenimiento.registrar": "Registrar servicios de mantenimiento",
+    "mantenimiento.planear": "Crear, editar y desactivar los planes de mantenimiento preventivo",
+    "inventario.etiquetas": "Imprimir etiquetas con código QR",
     "prestamos.ver": "Consultar los préstamos y sus vales",
     "prestamos.gestionar": "Registrar préstamos, devoluciones, cambios de fecha y cancelaciones",
     "respaldos.gestionar": "Hacer, descargar y restaurar respaldos; configurar la red local",

@@ -30,13 +30,15 @@ Las vistas piden **permisos**, no roles. La tabla de verdad está en `sice/permi
 | `fallas.reportar` | Reportar fallas y agregar notas | ✅ | ✅ | ✅ |
 | `fallas.atender` | Atender, resolver, cancelar, reabrir y cambiar prioridad | ✅ | — | — |
 | `mantenimiento.registrar` | Registrar servicios de mantenimiento | ✅ | — | — |
+| `mantenimiento.planear` | Crear, editar y desactivar planes de mantenimiento preventivo | ✅ | — | — |
+| `inventario.etiquetas` | Imprimir etiquetas con código QR | ✅ | — | — |
 | `prestamos.ver` | Consultar los préstamos y sus vales | ✅ | ✅ | — |
 | `prestamos.gestionar` | Registrar préstamos, devoluciones, prórrogas y cancelaciones | ✅ | ✅ | — |
 | `respaldos.gestionar` | Hacer, descargar y restaurar respaldos; configurar la red local | ✅ | — | — |
 
 > Que la oficina solo consulte el inventario y que solo el administrador atienda las fallas son **supuestos**: si en el plantel es distinto, basta con ajustar `PERMISOS_POR_ROL` en `sice/permisos.py`.
 
-Permisos planeados: `reportes.ver` (fase 5).
+Los reportes no tienen un permiso propio: cada exportación pide el permiso de ver su módulo (`inventario.ver`, `fallas.ver`, `prestamos.ver`, `auditoria.ver`).
 
 ## Flujos
 

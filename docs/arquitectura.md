@@ -31,10 +31,12 @@
 | Interfaz | Jinja2 + Bootstrap 5.3.9 + Bootstrap Icons 1.13.2 | — | Ligera, sin compilar JS ([0008](decisiones/0008-paginas-en-servidor.md)) |
 | Pruebas | pytest | 9.2.0 | Estándar de Python |
 | Excel | openpyxl | 3.1.5 | Importación y plantilla (fase 1); exportación (fase 5) |
+| PDF | fpdf2 | 2.8.5 | Reportes en PDF (fase 5) |
+| Código QR | qrcode | 8.2 | Etiquetas (fase 5), generadas como SVG |
 | Empaquetado | PyInstaller | 6.22.3 | `.exe` para Windows ([empaquetado](empaquetado.md)) |
-| Ícono junto al reloj | pystray + Pillow | 0.19.5 / 12.3.0 | Solo en Windows ([0011](decisiones/0011-instalacion-windows.md)) |
+| Ícono junto al reloj | pystray | 0.19.5 | Solo en Windows ([0011](decisiones/0011-instalacion-windows.md)) |
+| Imágenes | Pillow | 12.3.0 | La usan fpdf2 y el ícono junto al reloj |
 | Instalador | Inno Setup | 6 | [empaquetado](empaquetado.md) |
-| Planeado | fpdf2, qrcode | — | Fase 5 |
 
 ## Estructura de carpetas
 

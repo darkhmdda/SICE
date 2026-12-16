@@ -36,5 +36,4 @@ db.commit()  # el cambio y su registro se guardan juntos
 
 ## Pendiente
 
-- Exportar el registro a Excel (fase 5).
 - Ver el historial de un registro concreto desde su ficha (por ejemplo, la de un equipo en la fase 1).

@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_estado %}
+{% from "reportes/_barras.html" import tabla_barras %}
+{% block titulo %}Reportes
+{# ---- Equipos que no cumplen los requisitos (problema 19) ---- #}
+<div class="card mb-4" id="requisitos">
+  <div class="card-header bg-white fw-semibold">Computadoras que no cumplen los requisitos de un programa</div>
+  <div class="card-body">
+    <form class="row g-2 align-items-end" method="get" action="#requisitos">
+      {% if anio is not none %}<input type="hidden" name="anio" value="{{ anio }}">{% else %}<input type="hidden" name="anio" value="todos">{% endif %}
+      <div class="col-6 col-md-3"><label class="form-label small" for="ram">RAM mínima (GB)</label>
+        <input class="form-control form-control-sm" type="number" step="any" min="0" id="ram" name="ram" value="{{ requisitos.ram | numero }}" placeholder="Ej. 8"></div>
+      <div class="col-6 col-md-3"><label class="form-label small" for="disco">Disco mínimo (GB)</label>
+        <input class="form-control form-control-sm" type="number" step="any" min="0" id="disco" name="disco" value="{{ requisitos.disco | numero }}" placeholder="Ej. 256"></div>
+      <div class="col-md-2"><button class="btn btn-sm btn-primary w-100" type="submit">Revisar</button></div>
+      <div class="col-md-4 small text-muted">Escribe lo que pide el programa de la carrera. Las que no tienen el dato capturado también aparecen.</div>
+    </form>
+  </div>
+  {% if requisitos.ram or requisitos.disco %}
+  {% if no_cumplen %}
+  <div class="table-responsive"><table class="table tabla-compacta mb-0 align-middle">
+    <thead class="table-light"><tr><th>Folio</th><th>Equipo</th><th>Ubicación</th><th>Procesador</th><th class="text-end">RAM</th><th class="text-end">Disco</th><th>Por qué</th></tr></thead>
+    <tbody>
+    {% for b in no_cumplen %}
+      <tr><td class="text-nowrap"><a href="{{ url_for('inventario.ficha', bien_id=b.id) }}">{{ b.id | folio }}</a></td>
+        <td>{{ TIPOS_BIEN.get(b.tipo, b.tipo) }} {{ b.marca or '' }} {{ b.modelo or '' }}</td><td>{{ b.ubicacion }}</td>
+        <td class="small">{{ b.procesador or '' }}</td><td class="text-end">{{ b.ram_gb | numero }}</td><td class="text-end">{{ b.disco_gb | numero }}</td>
+        <td class="small text-danger">{{ b.motivos | join(', ') }}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  <div class="card-footer bg-white small text-muted">{{ no_cumplen | length }} computadora{{ 's' if no_cumplen | length != 1 }} por revisar.</div>
+  {% else %}
+  <div class="card-footer bg-white small"><i class="bi bi-check-circle text-success"></i> Todas las computadoras cumplen.</div>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Reportes y estadísticas</h1>
+  {% if tiene_permiso(g.usuario.rol, 'inventario.etiquetas') %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('reportes.etiquetas') }}"><i class="bi bi-qr-code"></i> Etiquetas con código QR</a>
+  {% endif %}
+</div>
+
+{# ---- Reportes para descargar ---- #}
+<div class="card mb-4">
+  <div class="card-header bg-white fw-semibold"><i class="bi bi-download"></i> Reportes para descargar</div>
+  <div class="card-body">
+    <p class="small text-muted">Excel para seguir trabajando los datos; PDF para imprimir o enviar. Cada lista del sistema tiene también su botón «Exportar» con los filtros que elijas.</p>
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <form class="border rounded p-3 h-100" method="get" action="{{ url_for('inventario.exportar', formato='pdf') }}" id="form-inventario">
+          <div class="fw-semibold mb-2">Inventario por ubicación</div>
+          <select class="form-select form-select-sm mb-2" name="ubicacion" aria-label="Ubicación">
+            <option value="">Todas las ubicaciones</option>
+            {% for u in ubicaciones %}<option value="{{ u.id }}">{{ u.nombre }}</option>{% endfor %}
+          </select>
+          <div class="small text-muted mb-2">El PDF de una sola ubicación lleva renglones para firmar la entrega.</div>
+          <button class="btn btn-sm btn-outline-danger" type="submit" formaction="{{ url_for('inventario.exportar', formato='pdf') }}"><i class="bi bi-file-earmark-pdf"></i> PDF</button>
+          <button class="btn btn-sm btn-outline-success" type="submit" formaction="{{ url_for('inventario.exportar', formato='xlsx') }}"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+        </form>
+      </div>
+      <div class="col-lg-6">
+        <div class="border rounded p-3 h-100">
+          <ul class="list-unstyled small mb-0">
+            {% set enlaces = [] %}
+            {% if tiene_permiso(g.usuario.rol, 'fallas.ver') %}{% set _ = enlaces.append(('Fallas pendientes', 'fallas.exportar', {'estado': 'pendientes'})) %}{% endif %}
+            {% if tiene_permiso(g.usuario.rol, 'prestamos.ver') %}{% set _ = enlaces.append(('Préstamos vencidos', 'prestamos.exportar', {'estado': 'vencidos'})) %}{% set _ = enlaces.append(('Préstamos sin devolver', 'prestamos.exportar', {'estado': 'pendientes'})) %}{% endif %}
+            {% set _ = enlaces.append(('Mantenimiento preventivo pendiente', 'preventivo.exportar', {})) %}
+            {% set _ = enlaces.append(('Equipos fuera de servicio', 'inventario.exportar', {'estado': 'fuera_de_servicio'})) %}
+            {% for texto, endpoint, args in enlaces %}
+            <li class="d-flex justify-content-between align-items-center py-1{{ ' border-top' if not loop.first }}">
+              <span>{{ texto }}</span>
+              <span class="text-nowrap">
+                <a class="btn btn-sm btn-link py-0" href="{{ url_for(endpoint, formato='pdf', **args) }}">PDF</a>
+                <a class="btn btn-sm btn-link py-0" href="{{ url_for(endpoint, formato='xlsx', **args) }}">Excel</a>
+              </span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ---- Estadísticas de fallas ---- #}
+{% if fallas %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
+  <h2 class="h5 mb-0">Fallas {{ 'de ' ~ anio if anio else '(todos los años)' }} <span class="text-muted fw-normal">· {{ fallas.total }} reporte{{ 's' if fallas.total != 1 }}</span></h2>
+  <form method="get" class="d-flex gap-2 align-items-center">
+    <label class="small" for="anio">Año</label>
+    <select class="form-select form-select-sm" id="anio" name="anio" onchange="this.form.submit()">
+      {% for a in anios %}<option value="{{ a }}" {{ 'selected' if anio == a }}>{{ a }}</option>{% endfor %}
+      <option value="todos" {{ 'selected' if anio is none }}>Todos</option>
+    </select>
+  </form>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header bg-white fw-semibold">Por tipo de falla</div>
+    {{ tabla_barras(fallas.por_tipo, TIPOS_FALLA, 'No hay fallas en este periodo.') }}</div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header bg-white fw-semibold">Por causa <span class="small fw-normal text-muted">(la de las resueltas; la probable en las pendientes)</span></div>
+    {{ tabla_barras(fallas.por_causa, CAUSAS_FALLA, 'No hay fallas en este periodo.', 'Sin causa registrada') }}</div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header bg-white fw-semibold">Por ubicación</div>
+    {{ tabla_barras(fallas.por_ubicacion, none, 'No hay fallas en este periodo.') }}</div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header bg-white fw-semibold">Equipos con más fallas</div>
+    {% if fallas.mas_fallas %}
+    <table class="table tabla-compacta mb-0 align-middle"><tbody>
+      {% for b in fallas.mas_fallas %}
+      <tr><td class="text-nowrap"><a href="{{ url_for('inventario.ficha', bien_id=b.id) }}">{{ b.id | folio }}</a></td>
+          <td class="small">{{ TIPOS_BIEN.get(b.tipo, b.tipo) }} {{ b.marca or '' }} · {{ b.ubicacion }}</td>
+          <td class="text-nowrap">{{ badge_estado(b.estado) }}</td>
+          <td class="text-end text-nowrap">{{ b.total }} fallas</td></tr>
+      {% endfor %}
+    </tbody></table>
+    {% else %}<div class="card-body small text-muted">Ningún equipo tiene más de una falla en este periodo.</div>{% endif %}
+    {% if fallas.atencion %}
+    <div class="card-footer bg-white small text-muted">Días promedio para resolver:
+      {% for a in fallas.atencion %}prioridad {{ PRIORIDADES[a.clave] | lower }} {{ a.dias }} ({{ a.total }}){{ ' · ' if not loop.last }}{% endfor %}</div>
+    {% endif %}
+  </div></div>
+</div>
+{% endif %}
+
+{# ---- Equipos ---- #}
+<h2 class="h5 mb-2">Equipos <span class="text-muted fw-normal">· {{ equipos.vigentes }} vigentes</span></h2>
+<div class="row g-3 mb-4">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header bg-white fw-semibold">Antigüedad (desde la fecha de adquisición)</div>
+    {{ tabla_barras(equipos.antiguedad, none, 'No hay equipos.') }}</div></div>
+  <div class="col-lg-6"><div class="card h-100">
+    <div class="card-header bg-white d-flex justify-content-between"><span class="fw-semibold">Fuera de servicio ({{ equipos.fuera_de_servicio | length }})</span>
+      <a class="small" href="{{ url_for('inventario.lista', estado='fuera_de_servicio') }}">Ver en el inventario</a></div>
+    {% if equipos.fuera_de_servicio %}
+    <ul class="list-group list-group-flush">
+      {% for b in equipos.fuera_de_servicio[:12] %}
+      <li class="list-group-item small d-flex justify-content-between"><span><a href="{{ url_for('inventario.ficha', bien_id=b.id) }}">{{ b.id | folio }}</a> {{ TIPOS_BIEN.get(b.tipo, b.tipo) }} {{ b.marca or '' }} · {{ b.ubicacion }}</span>
+        <span class="text-muted text-nowrap">desde {{ b.actualizado_en | fecha(false) }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<div class="card-body small text-muted"><i class="bi bi-check-circle text-success"></i> Ninguno.</div>{% endif %}
+  </div></div>
+  <div class="col-12"><div class="card">
+    <div class="card-header bg-white fw-semibold">Equipos más viejos <span class="small fw-normal text-muted">(candidatos a reemplazo)</span></div>
+    {% if equipos.mas_viejos %}
+    <div class="table-responsive"><table class="table tabla-compacta mb-0 align-middle">
+      <thead class="table-light"><tr><th>Folio</th><th>Equipo</th><th>Ubicación</th><th>Adquisición</th><th class="text-end">Años</th><th>Estado</th></tr></thead>
+      <tbody>
+      {% for b in equipos.mas_viejos %}
+      <tr><td class="text-nowrap"><a href="{{ url_for('inventario.ficha', bien_id=b.id) }}">{{ b.id | folio }}</a></td>
+          <td>{{ TIPOS_BIEN.get(b.tipo, b.tipo) }} {{ b.marca or '' }} {{ b.modelo or '' }}</td><td>{{ b.ubicacion }}</td>
+          <td class="text-nowrap">{{ b.fecha_adquisicion | fecha }}</td><td class="text-end">{{ b.anios }}</td>
+          <td class="text-nowrap">{{ badge_estado(b.estado) }}</td></tr>
+      {% endfor %}
+      </tbody></table></div>
+    {% else %}<div class="card-body small text-muted">Ningún equipo tiene fecha de adquisición. Captúrala en «Editar» o en el Excel de importación.</div>{% endif %}
+  </div></div>
+</div>
+
+{# ---- Equipos que no cumplen los requisitos (problema 19) ---- #}
+<div class="card mb-4" id="requisitos">
+  <div class="card-header bg-white fw-semibold">Computadoras que no cumplen los requisitos de un programa</div>
+  <div class="card-body">
+    <form class="row g-2 align-items-end" method="get" action="#requisitos">
+      {% if anio is not none %}<input type="hidden" name="anio" value="{{ anio }}">{% else %}<input type="hidden" name="anio" value="todos">{% endif %}
+      <div class="col-6 col-md-3"><label class="form-label small" for="ram">RAM mínima (GB)</label>
+        <input class="form-control form-control-sm" type="number" step="any" min="0" id="ram" name="ram" value="{{ requisitos.ram | numero }}" placeholder="Ej. 8"></div>
+      <div class="col-6 col-md-3"><label class="form-label small" for="disco">Disco mínimo (GB)</label>
+        <input class="form-control form-control-sm" type="number" step="any" min="0" id="disco" name="disco" value="{{ requisitos.disco | numero }}" placeholder="Ej. 256"></div>
+      <div class="col-md-2"><button class="btn btn-sm btn-primary w-100" type="submit">Revisar</button></div>
+      <div class="col-md-4 small text-muted">Escribe lo que pide el programa de la carrera. Las que no tienen el dato capturado también aparecen.</div>
+    </form>
+  </div>
+  {% if requisitos.ram or requisitos.disco %}
+  {% if no_cumplen %}
+  <div class="table-responsive"><table class="table tabla-compacta mb-0 align-middle">
+    <thead class="table-light"><tr><th>Folio</th><th>Equipo</th><th>Ubicación</th><th>Procesador</th><th class="text-end">RAM</th><th class="text-end">Disco</th><th>Por qué</th></tr></thead>
+    <tbody>
+    {% for b in no_cumplen %}
+      <tr><td class="text-nowrap"><a href="{{ url_for('inventario.ficha', bien_id=b.id) }}">{{ b.id | folio }}</a></td>
+        <td>{{ TIPOS_BIEN.get(b.tipo, b.tipo) }} {{ b.marca or '' }} {{ b.modelo or '' }}</td><td>{{ b.ubicacion }}</td>
+        <td class="small">{{ b.procesador or '' }}</td><td class="text-end">{{ b.ram_gb | numero }}</td><td class="text-end">{{ b.disco_gb | numero }}</td>
+        <td class="small text-danger">{{ b.motivos | join(', ') }}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  <div class="card-footer bg-white small text-muted">{{ no_cumplen | length }} computadora{{ 's' if no_cumplen | length != 1 }} por revisar.</div>
+  {% else %}
+  <div class="card-footer bg-white small"><i class="bi bi-check-circle text-success"></i> Todas las computadoras cumplen.</div>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

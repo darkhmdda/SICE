@@ -34,7 +34,7 @@ from .catalogos import (
 )
 from .db import get_db
 from .ubicaciones import ubicaciones_activas
-from .utiles import ahora, fecha_valida, paginar, texto_o_nulo
+from .utiles import ahora, fecha_valida, formato_fecha, paginar, texto_o_nulo
 
 bp = Blueprint("inventario", __name__, url_prefix="/inventario")
 
@@ -271,14 +271,13 @@ def _desasignar(bien, motivo: str) -> None:
 # Vistas
 # ---------------------------------------------------------------------------
 
-@bp.route("/")
-@permiso_requerido("inventario.ver")
-def lista():
+def filtros_de_lista(args) -> tuple[dict, str, list]:
+    """Filtros de la lista del inventario -> (filtros, WHERE, parámetros). Los usa también la exportación."""
     filtros = {
-        "q": request.args.get("q", "").strip(),
-        "tipo": request.args.get("tipo", ""),
-        "estado": request.args.get("estado", ""),
-        "ubicacion": request.args.get("ubicacion", type=int),
+        "q": args.get("q", "").strip(),
+        "tipo": args.get("tipo", ""),
+        "estado": args.get("estado", ""),
+        "ubicacion": args.get("ubicacion", type=int),
     }
     condiciones, parametros = [], []
     if filtros["q"]:
@@ -309,18 +308,23 @@ def lista():
         condiciones.append("b.ubicacion_id = ?")
         parametros.append(filtros["ubicacion"])
     where = ("WHERE " + " AND ".join(condiciones)) if condiciones else ""
+    return filtros, where, parametros
 
+
+_SQL_LISTA = f"""SELECT b.*, u.nombre AS ubicacion_nombre, {_SQL_PRESTADO} AS prestado
+                 FROM bienes b JOIN ubicaciones u ON u.id = b.ubicacion_id"""
+_ORDEN_LISTA = "ORDER BY u.nombre COLLATE NOCASE, b.tipo, b.id"
+
+
+@bp.route("/")
+@permiso_requerido("inventario.ver")
+def lista():
+    filtros, where, parametros = filtros_de_lista(request.args)
     db = get_db()
     total = db.execute(f"SELECT COUNT(*) FROM bienes b {where}", parametros).fetchone()[0]
     pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=int), POR_PAGINA)
-    bienes = db.execute(
-        f"""SELECT b.*, u.nombre AS ubicacion_nombre, {_SQL_PRESTADO} AS prestado
-            FROM bienes b JOIN ubicaciones u ON u.id = b.ubicacion_id
-            {where}
-            ORDER BY u.nombre COLLATE NOCASE, b.tipo, b.id
-            LIMIT ? OFFSET ?""",
-        [*parametros, POR_PAGINA, desplazamiento],
-    ).fetchall()
+    bienes = db.execute(f"{_SQL_LISTA} {where} {_ORDEN_LISTA} LIMIT ? OFFSET ?",
+                        [*parametros, POR_PAGINA, desplazamiento]).fetchall()
     todas_ubicaciones = db.execute(
         "SELECT id, nombre FROM ubicaciones ORDER BY activo DESC, nombre COLLATE NOCASE"
     ).fetchall()
@@ -328,6 +332,67 @@ def lista():
         "inventario/lista.html", bienes=bienes, filtros=filtros, ubicaciones=todas_ubicaciones,
         pagina=pagina, paginas=paginas, total=total,
     )
+
+
+@bp.route("/exportar/<formato>")
+@permiso_requerido("inventario.ver")
+def exportar(formato: str):
+    """La lista con los mismos filtros, en Excel o PDF (fase 5)."""
+    from . import exportar as exp  # import aquí: el módulo de exportación solo se carga al usarlo
+    from .preventivo import ultimo_antivirus
+
+    filtros, where, parametros = filtros_de_lista(request.args)
+    db = get_db()
+    bienes = db.execute(f"{_SQL_LISTA} {where} {_ORDEN_LISTA}", parametros).fetchall()
+    antivirus = ultimo_antivirus()
+    columnas = [
+        exp.Columna("Folio", lambda b: folio(b["id"]), 10),
+        exp.Columna("No. oficial", lambda b: b["numero_inventario_oficial"], 14),
+        exp.Columna("Tipo", lambda b: TIPOS_BIEN.get(b["tipo"], b["tipo"]), 18),
+        exp.Columna("Marca", lambda b: b["marca"], 12),
+        exp.Columna("Modelo", lambda b: b["modelo"], 16),
+        exp.Columna("No. de serie", lambda b: b["numero_serie"], 16),
+        exp.Columna("Descripción", lambda b: b["descripcion"], 30, pdf=False),
+        exp.Columna("Ubicación", lambda b: b["ubicacion_nombre"], 18, pdf=not filtros["ubicacion"]),
+        exp.Columna("Pertenece a", lambda b: folio(b["asignado_a_id"]) if b["asignado_a_id"] else "", 11, pdf=False),
+        exp.Columna("Responsable", lambda b: b["responsable_resguardo"], 18),
+        exp.Columna("Estado", lambda b: ESTADOS[b["estado"]] + (" (prestado)" if b["prestado"] else ""), 13),
+        exp.Columna("Adquisición", lambda b: formato_fecha(b["fecha_adquisicion"]), 11, pdf=False),
+        exp.Columna("Procesador", lambda b: b["procesador"], 16, pdf=False),
+        exp.Columna("RAM (GB)", lambda b: b["ram_gb"], 9, pdf=False),
+        exp.Columna("Disco (GB)", lambda b: b["disco_gb"], 9, pdf=False),
+        exp.Columna("Sistema operativo", lambda b: b["sistema_operativo"], 16, pdf=False),
+        exp.Columna("Último antivirus", lambda b: formato_fecha(antivirus.get(b["id"])), 11, pdf=False),
+        exp.Columna("Observaciones", lambda b: b["observaciones"], 30, pdf=False),
+        exp.Columna("Fecha de baja", lambda b: formato_fecha(b["fecha_baja"]), 11, pdf=False),
+        exp.Columna("Motivo de baja", lambda b: MOTIVOS_BAJA.get(b["motivo_baja"], b["motivo_baja"]), 16, pdf=False),
+    ]
+    detalle, firmas = _descripcion_filtros(filtros), None
+    if filtros["ubicacion"]:
+        # Inventario de un laboratorio impreso: lleva firmas de entrega y recepción.
+        firmas = ["Entrega (encargado del inventario)", "Recibe (responsable de la ubicación)"]
+    return exp.respuesta(formato, "inventario", "Inventario de equipos", columnas, bienes,
+                         detalle=detalle, firmas=firmas)
+
+
+def _descripcion_filtros(filtros: dict) -> str:
+    partes = []
+    if filtros["ubicacion"]:
+        fila = get_db().execute("SELECT nombre FROM ubicaciones WHERE id = ?", (filtros["ubicacion"],)).fetchone()
+        partes.append(fila["nombre"] if fila else "")
+    if filtros["tipo"] in TIPOS_BIEN:
+        partes.append(TIPOS_BIEN[filtros["tipo"]])
+    if filtros["estado"] in ESTADOS:
+        partes.append(ESTADOS[filtros["estado"]])
+    elif filtros["estado"] == "prestados":
+        partes.append("Prestados")
+    elif filtros["estado"] == "todos":
+        partes.append("Incluye bajas")
+    else:
+        partes.append("Vigentes (sin bajas)")
+    if filtros["q"]:
+        partes.append(f"Búsqueda: «{filtros['q']}»")
+    return " · ".join(p for p in partes if p)
 
 
 @bp.route("/nuevo", methods=["GET", "POST"])
@@ -413,10 +478,14 @@ def ficha(bien_id: int):
     from .prestamos import con_calculos as calculos_prestamo  # import aquí para evitar import circular
     prestamos = [calculos_prestamo(p) for p in prestamos]
     prestado = next((p for p in prestamos if p["pendiente"]), None)
+    from .preventivo import preventivo_de_bien  # import aquí para evitar import circular
     return render_template(
         "inventario/ficha.html", bien=bien, perifericos=perifericos, equipo=equipo,
         movimientos=movimientos, ubicaciones=ubicaciones_activas(), fallas=fallas, mantenimientos=mantenimientos,
-        prestamos=prestamos, prestado=prestado,
+        prestamos=prestamos, prestado=prestado, preventivo=preventivo_de_bien(bien),
+        # Marcado con falla pero sin reporte pendiente (p. ej. importado así desde Excel).
+        falla_sin_reporte=bien["estado"] in ("con_falla", "fuera_de_servicio")
+        and not any(f["estado"] in ("abierta", "en_proceso") for f in fallas),
     )
 
 

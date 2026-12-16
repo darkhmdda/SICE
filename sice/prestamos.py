@@ -36,7 +36,7 @@ from .catalogos import (
 )
 from .db import get_db
 from .permisos import tiene_permiso
-from .utiles import FORMATO_BD, ahora, paginar, texto_o_nulo
+from .utiles import FORMATO_BD, ahora, formato_fecha, paginar, texto_o_nulo
 
 bp = Blueprint("prestamos", __name__, url_prefix="/prestamos")
 
@@ -187,12 +187,11 @@ def resumen_pendientes() -> dict | None:
 # Vistas
 # ---------------------------------------------------------------------------
 
-@bp.route("/")
-@permiso_requerido("prestamos.ver")
-def lista():
+def filtros_de_lista(args) -> tuple[dict, str, list, str]:
+    """Filtros de la lista -> (filtros, WHERE, parámetros, ORDER BY). Los usa también la exportación."""
     filtros = {
-        "estado": request.args.get("estado", "pendientes"),
-        "q": request.args.get("q", "").strip(),
+        "estado": args.get("estado", "pendientes"),
+        "q": args.get("q", "").strip(),
     }
     if filtros["estado"] not in FILTROS_ESTADO:
         filtros["estado"] = "pendientes"
@@ -220,28 +219,69 @@ def lista():
     where = ("WHERE " + " AND ".join(condiciones)) if condiciones else ""
     orden = ("p.fecha_compromiso, p.id" if filtros["estado"] in ("pendientes", "vencidos")
              else "p.fecha_salida DESC, p.id DESC")
+    return filtros, where, parametros, orden
 
-    db = get_db()
-    total = db.execute(f"SELECT COUNT(*) FROM prestamos p {where}", parametros).fetchone()[0]
-    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=int), POR_PAGINA)
-    filas = db.execute(
-        f"""SELECT p.*,
-                   (SELECT GROUP_CONCAT(pb.bien_id) FROM prestamo_bienes pb WHERE pb.prestamo_id = p.id) AS bienes,
-                   (SELECT COUNT(*) FROM prestamo_bienes pb WHERE pb.prestamo_id = p.id AND pb.pendiente = 1) AS pendientes
-            FROM prestamos p {where}
-            ORDER BY {orden}
-            LIMIT ? OFFSET ?""",
-        [*parametros, POR_PAGINA, desplazamiento],
-    ).fetchall()
+
+_SQL_LISTA = """SELECT p.*,
+       (SELECT GROUP_CONCAT(pb.bien_id) FROM prestamo_bienes pb WHERE pb.prestamo_id = p.id) AS bienes,
+       (SELECT COUNT(*) FROM prestamo_bienes pb WHERE pb.prestamo_id = p.id AND pb.pendiente = 1) AS pendientes
+FROM prestamos p"""
+
+
+def _con_folios(filas) -> list[dict]:
     prestamos = []
     for fila in filas:
         prestamo = con_calculos(fila)
         prestamo["folios_bienes"] = [folio(int(x)) for x in (fila["bienes"] or "").split(",") if x]
         prestamos.append(prestamo)
+    return prestamos
+
+
+@bp.route("/")
+@permiso_requerido("prestamos.ver")
+def lista():
+    filtros, where, parametros, orden = filtros_de_lista(request.args)
+    db = get_db()
+    total = db.execute(f"SELECT COUNT(*) FROM prestamos p {where}", parametros).fetchone()[0]
+    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=int), POR_PAGINA)
+    filas = db.execute(f"{_SQL_LISTA} {where} ORDER BY {orden} LIMIT ? OFFSET ?",
+                       [*parametros, POR_PAGINA, desplazamiento]).fetchall()
     return render_template(
-        "prestamos/lista.html", prestamos=prestamos, filtros=filtros, total=total,
+        "prestamos/lista.html", prestamos=_con_folios(filas), filtros=filtros, total=total,
         pagina=pagina, paginas=paginas, FILTROS_ESTADO=FILTROS_ESTADO,
     )
+
+
+@bp.route("/exportar/<formato>")
+@permiso_requerido("prestamos.ver")
+def exportar(formato: str):
+    """La lista con los mismos filtros, en Excel o PDF (fase 5)."""
+    from . import exportar as exp  # import aquí: el módulo de exportación solo se carga al usarlo
+
+    filtros, where, parametros, orden = filtros_de_lista(request.args)
+    prestamos = _con_folios(get_db().execute(f"{_SQL_LISTA} {where} ORDER BY {orden}", parametros).fetchall())
+
+    def estado(p):
+        if p["vencido"]:
+            return "Vencido"
+        return "Vence hoy" if p["vence_hoy"] else ESTADOS_PRESTAMO[p["estado"]]
+
+    columnas = [
+        exp.Columna("Folio", lambda p: p["folio"], 12),
+        exp.Columna("Solicitante", lambda p: p["solicitante"], 20),
+        exp.Columna("Área / grupo", lambda p: p["area"], 14),
+        exp.Columna("Teléfono", lambda p: p["contacto"], 12, pdf=False),
+        exp.Columna("Equipos", lambda p: ", ".join(p["folios_bienes"]), 22),
+        exp.Columna("Sin devolver", lambda p: p["pendientes"], 8, pdf=False),
+        exp.Columna("Salida", lambda p: formato_fecha(p["fecha_salida"]), 13),
+        exp.Columna("Debe regresar", lambda p: formato_fecha(p["fecha_compromiso"]), 13),
+        exp.Columna("Estado", estado, 10),
+        exp.Columna("Cierre", lambda p: formato_fecha(p["fecha_cierre"]), 13, pdf=False),
+        exp.Columna("Motivo", lambda p: p["motivo"], 24, pdf=False),
+        exp.Columna("Observaciones", lambda p: p["observaciones"], 24, pdf=False),
+    ]
+    detalle = FILTROS_ESTADO[filtros["estado"]] + (f" · Búsqueda: «{filtros['q']}»" if filtros["q"] else "")
+    return exp.respuesta(formato, "prestamos", "Préstamos de equipo", columnas, prestamos, detalle=detalle)
 
 
 @bp.route("/nuevo", methods=["GET", "POST"])
