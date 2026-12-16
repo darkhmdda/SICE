@@ -13,15 +13,14 @@ NOMBRES_ROLES = {
     "docente": "Docente",
 }
 
-# Roles que se pueden asignar desde la pantalla de usuarios. «docente» ya existe
-# en la base de datos, pero se habilita en la fase 2, cuando pueda reportar fallas.
-ROLES_ASIGNABLES = ("admin", "oficina")
+# Roles que se pueden asignar desde la pantalla de usuarios.
+ROLES_ASIGNABLES = ("admin", "oficina", "docente")
 
 # Permisos de cada rol. «*» significa «todos los permisos».
 PERMISOS_POR_ROL: dict[str, set[str]] = {
     "admin": {"*"},
-    "oficina": {"inventario.ver"},
-    "docente": set(),
+    "oficina": {"inventario.ver", "fallas.ver", "fallas.reportar"},
+    "docente": {"inventario.ver", "fallas.ver", "fallas.reportar"},
 }
 
 # Catálogo de permisos existentes (sirve para documentar y validar).
@@ -32,6 +31,10 @@ PERMISOS = {
     "inventario.editar": "Dar de alta, editar, trasladar, cambiar estado y dar de baja bienes",
     "inventario.importar": "Importar bienes desde Excel",
     "ubicaciones.gestionar": "Crear, editar y desactivar ubicaciones",
+    "fallas.ver": "Consultar los reportes de falla y su seguimiento",
+    "fallas.reportar": "Reportar fallas y agregar notas de seguimiento",
+    "fallas.atender": "Atender, resolver, cancelar, reabrir y cambiar la prioridad de fallas",
+    "mantenimiento.registrar": "Registrar servicios de mantenimiento",
 }
 
 

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block titulo %}Registrar mantenimiento{% endblock %}
+{% block contenido %}
+<nav class="small mb-2"><a href="{{ url_for('mantenimiento.lista') }}">Mantenimiento</a> / Registrar</nav>
+<h1 class="h3 mb-3">Registrar mantenimiento</h1>
+
+<ul class="nav nav-tabs mb-0">
+  <li class="nav-item"><a class="nav-link {{ 'active' if not ubicacion_id }}" href="{{ url_for('mantenimiento.nuevo') }}">Un equipo</a></li>
+  <li class="nav-item dropdown">
+    <a class="nav-link dropdown-toggle {{ 'active' if ubicacion_id }}" data-bs-toggle="dropdown" href="#">Varios equipos de una ubicación</a>
+    <ul class="dropdown-menu">
+      {% for u in ubicaciones %}<li><a class="dropdown-item {{ 'active' if ubicacion_id == u.id }}" href="{{ url_for('mantenimiento.nuevo', ubicacion=u.id) }}">{{ u.nombre }}</a></li>{% endfor %}
+    </ul>
+  </li>
+</ul>
+
+<form method="post" class="card shadow-sm border-top-0 rounded-top-0" style="max-width: 900px">
+  {{ campo_csrf() }}
+  {% if ubicacion_id %}<input type="hidden" name="ubicacion" value="{{ ubicacion_id }}">{% endif %}
+  <div class="card-body p-4">
+    {% if ubicacion_id %}
+      <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <label class="form-label mb-0">Equipos ({{ bienes_ubicacion | length }})</label>
+          <span class="small">
+            <a href="#" onclick="document.querySelectorAll('.chk-bien').forEach(c => c.checked = true); return false;">Marcar todos</a> ·
+            <a href="#" onclick="document.querySelectorAll('.chk-bien').forEach(c => c.checked = false); return false;">Ninguno</a>
+          </span>
+        </div>
+        <div class="border rounded p-2" style="max-height: 320px; overflow-y: auto">
+          {% for b in bienes_ubicacion %}
+          <div class="form-check">
+            <input class="form-check-input chk-bien" type="checkbox" name="bien_ids" value="{{ b.id }}" id="b{{ b.id }}" {{ 'checked' if b.id in seleccionados }}>
+            <label class="form-check-label small" for="b{{ b.id }}">{{ b.id | folio }} · {{ TIPOS_BIEN.get(b.tipo, b.tipo) }} {{ b.marca or '' }} {{ b.modelo or '' }}{% if b.descripcion %} — {{ b.descripcion }}{% endif %}</label>
+          </div>
+          {% else %}
+          <p class="text-muted small mb-0">Esta ubicación no tiene equipos vigentes.</p>
+          {% endfor %}
+        </div>
+        <div class="form-text">Las computadoras vienen marcadas. Se registra un servicio por cada equipo marcado.</div>
+      </div>
+    {% else %}
+      <div class="mb-3">
+        <label class="form-label" for="bien">Equipo</label>
+        <input class="form-control" id="bien" name="bien" list="lista-bienes" value="{{ datos.bien }}" required
+               placeholder="Escribe el folio (EQ-…), la marca o la descripción">
+        <datalist id="lista-bienes">
+          {% for b in bienes %}
+          <option value="{{ b.id | folio }} · {{ TIPOS_BIEN.get(b.tipo, b.tipo) }} {{ b.marca or '' }} {{ b.modelo or '' }}{% if b.descripcion %} — {{ b.descripcion }}{% endif %} ({{ b.ubicacion }})"></option>
+          {% endfor %}
+        </datalist>
+      </div>
+    {% endif %}
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label" for="tipo">Servicio</label>
+        <select class="form-select" id="tipo" name="tipo" required>
+          <option value="">Elige…</option>
+          {% for clave, texto in TIPOS_MANTENIMIENTO.items() %}<option value="{{ clave }}" {{ 'selected' if datos.tipo == clave }}>{{ texto }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="fecha">Fecha</label>
+        <input class="form-control" type="date" id="fecha" name="fecha" value="{{ datos.fecha }}" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="realizado_por">Realizó</label>
+        <input class="form-control" id="realizado_por" name="realizado_por" value="{{ datos.realizado_por }}">
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="form-label" for="descripcion">Descripción <span class="text-muted">(opcional)</span></label>
+      <textarea class="form-control" id="descripcion" name="descripcion" rows="2" placeholder="Ej. «Se instaló Office 2019 y se limpió el disco»">{{ datos.descripcion }}</textarea>
+    </div>
+    <div class="form-text mb-3">Un mantenimiento registrado no se puede modificar ni borrar. Revisa los datos antes de guardar.</div>
+    <button class="btn btn-success" type="submit">Registrar</button>
+    <a class="btn btn-link" href="{{ url_for('mantenimiento.lista') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

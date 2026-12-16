@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_falla, badge_prioridad, badge_estado %}
+{% block titulo %}{{ falla.folio }}{% endblock %}
+{% block contenido %}
+{% set puede_atender = tiene_permiso(g.usuario.rol, 'fallas.atender') %}
+{% set pendiente = falla.estado in ('abierta', 'en_proceso') %}
+<nav class="small mb-2"><a href="{{ url_for('fallas.lista') }}">Fallas</a> / {{ falla.folio }}</nav>
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ falla.folio }} · {{ TIPOS_FALLA.get(falla.tipo, falla.tipo) }}</h1>
+    <div class="text-muted">
+      <a href="{{ url_for('inventario.ficha', bien_id=falla.bien_id) }}">{{ falla.bien_id | folio }}</a>
+      {{ TIPOS_BIEN.get(falla.bien_tipo, '') }} {{ falla.marca or '' }} {{ falla.modelo or '' }}{% if falla.bien_descripcion %} — {{ falla.bien_descripcion }}{% endif %}
+      · {{ falla.ubicacion_nombre }} · equipo {{ badge_estado(falla.bien_estado) }}
+    </div>
+  </div>
+  <div class="d-flex gap-2 align-items-center fs-5">
+    {{ badge_prioridad(falla.prioridad) }} {{ badge_falla(falla.estado) }}
+    {% if falla.atrasada %}<span class="badge text-bg-danger">atrasada</span>{% endif %}
+  </div>
+</div>
+
+{% if otras_pendientes %}
+<div class="alert alert-warning py-2">Este equipo tiene otras {{ otras_pendientes }} falla(s) pendiente(s).
+  <a href="{{ url_for('fallas.lista', q=falla.bien_id | folio) }}">Verlas</a></div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Reporte</div>
+      <div class="card-body">
+        <p class="mb-3" style="white-space: pre-line">{{ falla.descripcion }}</p>
+        <dl class="row mb-0 small">
+          <dt class="col-sm-4">Reportó</dt><dd class="col-sm-8">{{ falla.reportado_por }}{% if falla.grupo %} · grupo {{ falla.grupo }}{% endif %}</dd>
+          <dt class="col-sm-4">Fecha</dt><dd class="col-sm-8">{{ falla.fecha_reporte | fecha }} ({{ falla.dias }} día{{ 's' if falla.dias != 1 }}{{ ' abierta' if pendiente }})</dd>
+          <dt class="col-sm-4">Causa</dt><dd class="col-sm-8">{{ CAUSAS_FALLA.get(falla.causa, '—') if falla.causa else '—' }}{% if falla.causa and pendiente %} <span class="text-muted">(probable)</span>{% endif %}</dd>
+          {% if falla.atendida_por_nombre %}<dt class="col-sm-4">Atiende</dt><dd class="col-sm-8">{{ falla.atendida_por_nombre }} desde {{ falla.fecha_atencion | fecha }}</dd>{% endif %}
+          {% if falla.solucion %}<dt class="col-sm-4">Solución</dt><dd class="col-sm-8">{{ falla.solucion }}</dd>{% endif %}
+          {% if falla.fecha_cierre %}<dt class="col-sm-4">Cerrada</dt><dd class="col-sm-8">{{ falla.fecha_cierre | fecha }} por {{ falla.cerrada_por_nombre or '—' }}</dd>{% endif %}
+        </dl>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header bg-white d-flex justify-content-between">
+        <span class="fw-semibold">Seguimiento</span>
+        {% if tiene_permiso(g.usuario.rol, 'auditoria.ver') %}
+        <a class="small" href="{{ url_for('auditoria.lista', entidad='fallas', entidad_id=falla.id) }}">Ver registro de cambios</a>
+        {% endif %}
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for s in seguimiento %}
+        <li class="list-group-item small">
+          <div class="d-flex justify-content-between">
+            <strong>{{ TIPOS_SEGUIMIENTO[s.tipo] }}</strong><span class="text-muted">{{ s.fecha | fecha }} · {{ s.usuario_nombre or '—' }}</span>
+          </div>
+          {% if s.nota %}<div style="white-space: pre-line">{{ s.nota }}</div>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% if tiene_permiso(g.usuario.rol, 'fallas.reportar') %}
+      <form class="card-footer bg-white" method="post" action="{{ url_for('fallas.nota', falla_id=falla.id) }}">
+        {{ campo_csrf() }}
+        <div class="input-group input-group-sm">
+          <input class="form-control" name="nota" placeholder="Agregar nota (ej. «sigue sin encender», «se pidió la pieza»)" required>
+          <button class="btn btn-outline-secondary" type="submit">Agregar</button>
+        </div>
+      </form>
+      {% endif %}
+    </div>
+
+    {% if mantenimientos %}
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Mantenimiento registrado</div>
+      <ul class="list-group list-group-flush">
+        {% for m in mantenimientos %}
+        <li class="list-group-item small"><strong>{{ TIPOS_MANTENIMIENTO.get(m.tipo, m.tipo) }}</strong> · {{ m.fecha | fecha }} · {{ m.realizado_por or '' }}<div>{{ m.descripcion or '' }}</div></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if puede_atender %}
+  <div class="col-lg-5">
+    {% if pendiente %}
+      {% if falla.estado == 'abierta' %}
+      <form class="card card-body mb-3" method="post" action="{{ url_for('fallas.atender', falla_id=falla.id) }}">
+        {{ campo_csrf() }}
+        <h2 class="h6"><i class="bi bi-person-gear"></i> Atender</h2>
+        <input class="form-control form-control-sm mb-2" name="nota" placeholder="Nota (opcional)">
+        <button class="btn btn-primary btn-sm" type="submit">Marcar «en proceso» a mi cargo</button>
+      </form>
+      {% endif %}
+
+      <form class="card mb-3 border-success" method="post" action="{{ url_for('fallas.resolver', falla_id=falla.id) }}">
+        {{ campo_csrf() }}
+        <div class="card-header bg-white fw-semibold text-success"><i class="bi bi-check2-circle"></i> Resolver</div>
+        <div class="card-body">
+          <label class="form-label small" for="solucion">¿Qué se hizo?</label>
+          <textarea class="form-control form-control-sm mb-2" id="solucion" name="solucion" rows="2" required></textarea>
+          <label class="form-label small" for="causa">Causa</label>
+          <select class="form-select form-select-sm mb-2" id="causa" name="causa" required>
+            <option value="">Elige…</option>
+            {% for clave, texto in CAUSAS_FALLA.items() %}<option value="{{ clave }}" {{ 'selected' if falla.causa == clave }}>{{ texto }}</option>{% endfor %}
+          </select>
+          <label class="form-label small" for="estado_equipo">¿Cómo quedó el equipo?</label>
+          <select class="form-select form-select-sm mb-2" id="estado_equipo" name="estado_equipo">
+            {% for e in ESTADOS_OPERATIVOS %}<option value="{{ e }}" {{ 'selected' if e == ('con_falla' if otras_pendientes else 'funciona') }}>{{ ESTADOS[e] }}</option>{% endfor %}
+          </select>
+          {% if otras_pendientes %}<div class="form-text mb-2">Tiene otras fallas pendientes: por eso se sugiere «Con falla».</div>{% endif %}
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="registrar_mantenimiento" name="registrar_mantenimiento" value="1" checked>
+            <label class="form-check-label small" for="registrar_mantenimiento">Registrar también como mantenimiento del equipo</label>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-7">
+              <select class="form-select form-select-sm" name="tipo_mantenimiento" aria-label="Tipo de servicio">
+                {% for clave, texto in TIPOS_MANTENIMIENTO.items() %}<option value="{{ clave }}" {{ 'selected' if clave == 'reparacion' }}>{{ texto }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-5"><input class="form-control form-control-sm" type="date" name="fecha_mantenimiento" value="{{ hoy }}" max="{{ hoy }}" aria-label="Fecha del servicio"></div>
+          </div>
+          <input class="form-control form-control-sm mb-2" name="realizado_por" value="{{ g.usuario.nombre }}" aria-label="Realizado por">
+          <button class="btn btn-success btn-sm" type="submit">Resolver</button>
+        </div>
+      </form>
+
+      <form class="card card-body mb-3" method="post" action="{{ url_for('fallas.prioridad', falla_id=falla.id) }}">
+        {{ campo_csrf() }}
+        <h2 class="h6"><i class="bi bi-flag"></i> Prioridad</h2>
+        <div class="input-group input-group-sm">
+          <select class="form-select" name="prioridad" aria-label="Prioridad">
+            {% for clave, texto in PRIORIDADES.items() %}<option value="{{ clave }}" {{ 'selected' if falla.prioridad == clave }}>{{ texto }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-outline-secondary" type="submit">Cambiar</button>
+        </div>
+      </form>
+
+      <form class="card card-body mb-3" method="post" action="{{ url_for('fallas.cancelar', falla_id=falla.id) }}">
+        {{ campo_csrf() }}
+        <h2 class="h6 text-muted"><i class="bi bi-x-circle"></i> Cancelar</h2>
+        <input class="form-control form-control-sm mb-2" name="motivo" required placeholder="Motivo (duplicada, no era falla…)">
+        <select class="form-select form-select-sm mb-2" name="estado_equipo" aria-label="Estado del equipo">
+          <option value="">No cambiar el estado del equipo</option>
+          {% for e in ESTADOS_OPERATIVOS %}<option value="{{ e }}">Dejar el equipo: {{ ESTADOS[e] }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-outline-secondary btn-sm" type="submit">Cancelar falla</button>
+      </form>
+    {% else %}
+      <form class="card card-body mb-3" method="post" action="{{ url_for('fallas.reabrir', falla_id=falla.id) }}">
+        {{ campo_csrf() }}
+        <h2 class="h6"><i class="bi bi-arrow-counterclockwise"></i> Reabrir</h2>
+        <input class="form-control form-control-sm mb-2" name="motivo" required placeholder="Motivo (ej. volvió a fallar)">
+        <button class="btn btn-outline-danger btn-sm" type="submit">Reabrir falla</button>
+      </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -15,12 +15,13 @@ from pathlib import Path
 
 from flask import Flask, render_template
 
-from . import auditoria, auth, csrf, db, importacion, inicio, inventario, ubicaciones, usuarios
-from .catalogos import COLOR_ESTADO, ESTADOS, folio
+from . import auditoria, auth, csrf, db, fallas, importacion, inicio, inventario, mantenimiento, ubicaciones, usuarios
+from . import catalogos
+from .catalogos import folio
 from .permisos import NOMBRES_ROLES, tiene_permiso
 from .utiles import formato_fecha, formato_numero
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 
 def _directorio_datos(app: Flask) -> Path:
@@ -94,6 +95,8 @@ def create_app(config_prueba: dict | None = None) -> Flask:
     app.register_blueprint(ubicaciones.bp)
     app.register_blueprint(inventario.bp)
     app.register_blueprint(importacion.bp)
+    app.register_blueprint(fallas.bp)
+    app.register_blueprint(mantenimiento.bp)
 
     # Utilidades disponibles en todas las plantillas.
     app.jinja_env.filters["fecha"] = formato_fecha
@@ -102,8 +105,12 @@ def create_app(config_prueba: dict | None = None) -> Flask:
     app.jinja_env.globals.update(
         tiene_permiso=tiene_permiso,
         NOMBRES_ROLES=NOMBRES_ROLES,
-        ESTADOS=ESTADOS,
-        COLOR_ESTADO=COLOR_ESTADO,
+        # Catálogos como variables globales: así también los ven las macros de _macros.html
+        # (las macros importadas no reciben las variables de contexto).
+        **{nombre: getattr(catalogos, nombre) for nombre in (
+            "ESTADOS", "COLOR_ESTADO", "TIPOS_FALLA", "CAUSAS_FALLA", "PRIORIDADES", "COLOR_PRIORIDAD",
+            "ESTADOS_FALLA", "COLOR_ESTADO_FALLA", "TIPOS_SEGUIMIENTO", "TIPOS_MANTENIMIENTO", "DIAS_ATRASO",
+        )},
         version=__version__,
     )
 

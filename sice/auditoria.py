@@ -39,6 +39,14 @@ ACCIONES = {
     "bien.cambiar_estado": "Cambio de estado de bien",
     "bien.baja": "Baja de bien",
     "inventario.importar": "Importación desde Excel",
+    "falla.reportar": "Reporte de falla",
+    "falla.atender": "Falla en atención",
+    "falla.nota": "Nota en una falla",
+    "falla.prioridad": "Cambio de prioridad de falla",
+    "falla.resolver": "Falla resuelta",
+    "falla.cancelar": "Falla cancelada",
+    "falla.reabrir": "Falla reabierta",
+    "mantenimiento.registrar": "Mantenimiento registrado",
 }
 
 POR_PAGINA = 50

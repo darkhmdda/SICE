@@ -88,3 +88,91 @@ def id_desde_folio(texto: str) -> int | None:
     """«EQ-00042», «eq42» o «EQ-42» -> 42. Devuelve None si no es un folio."""
     coincidencia = _PATRON_FOLIO.match(texto or "")
     return int(coincidencia.group(1)) if coincidencia else None
+
+
+# --- Fallas (fase 2) -------------------------------------------------------
+
+TIPOS_FALLA = {
+    "no_enciende": "No enciende",
+    "lento": "Lento / se traba",
+    "virus": "Virus o programas extraños",
+    "software": "Falta un programa o no abre",
+    "hardware": "Pieza dañada (disco, fuente, memoria…)",
+    "periferico": "Monitor, teclado, mouse u otro periférico",
+    "red": "Red / internet",
+    "imagen_audio": "Imagen o audio (proyector, bocinas)",
+    "configuracion": "Configuración cambiada",
+    "otro": "Otro",
+}
+
+# Causa de la falla: probable al reportarla, obligatoria al resolverla.
+# Sirve para las estadísticas de la fase 5 (problemas 13, 14, 17 y 21).
+CAUSAS_FALLA = {
+    "desgaste": "Desgaste / antigüedad",
+    "electrica": "Problema eléctrico (voltaje, apagón)",
+    "mal_uso": "Mal uso",
+    "virus": "Virus (USB u otro medio)",
+    "software": "Falla de software o actualización",
+    "defecto": "Defecto de fábrica",
+    "desconocida": "Desconocida",
+    "otra": "Otra",
+}
+
+PRIORIDADES = {"alta": "Alta", "media": "Media", "baja": "Baja"}
+COLOR_PRIORIDAD = {"alta": "danger", "media": "warning", "baja": "secondary"}
+# Orden para la lista de pendientes (alta primero).
+ORDEN_PRIORIDAD = {"alta": 0, "media": 1, "baja": 2}
+
+ESTADOS_FALLA = {
+    "abierta": "Abierta",
+    "en_proceso": "En proceso",
+    "resuelta": "Resuelta",
+    "cancelada": "Cancelada",
+}
+COLOR_ESTADO_FALLA = {"abierta": "danger", "en_proceso": "primary", "resuelta": "success", "cancelada": "secondary"}
+ESTADOS_PENDIENTES = ("abierta", "en_proceso")
+
+TIPOS_SEGUIMIENTO = {
+    "reporte": "Reporte",
+    "atencion": "En atención",
+    "nota": "Nota",
+    "prioridad": "Cambio de prioridad",
+    "resolucion": "Resuelta",
+    "cancelacion": "Cancelada",
+    "reapertura": "Reabierta",
+}
+
+# Días sin cerrar a partir de los cuales una falla se marca como atrasada.
+DIAS_ATRASO = {"alta": 2, "media": 7, "baja": 15}
+
+# Gravedad de los estados de un bien: un reporte nunca «mejora» el estado.
+GRAVEDAD_ESTADO = {"funciona": 0, "con_falla": 1, "fuera_de_servicio": 2}
+
+
+# --- Mantenimiento (fase 2) ------------------------------------------------
+
+TIPOS_MANTENIMIENTO = {
+    "limpieza": "Limpieza (física)",
+    "formateo": "Formateo / reinstalación del sistema",
+    "instalacion_software": "Instalación de programas",
+    "antivirus": "Actualización de antivirus",
+    "reparacion": "Reparación",
+    "cambio_pieza": "Cambio de pieza",
+    "configuracion": "Configuración / optimización",
+    "revision": "Revisión general",
+    "otro": "Otro",
+}
+
+
+def folio_falla(anio: int, numero: int) -> str:
+    """Folio de una falla: F-2027-0001."""
+    return f"F-{anio}-{numero:04d}"
+
+
+_PATRON_FOLIO_FALLA = re.compile(r"^\s*F-?(\d{4})-?0*(\d+)\s*$", re.IGNORECASE)
+
+
+def partes_folio_falla(texto: str) -> tuple[int, int] | None:
+    """«F-2027-0003» o «f2027-3» -> (2027, 3)."""
+    coincidencia = _PATRON_FOLIO_FALLA.match(texto or "")
+    return (int(coincidencia.group(1)), int(coincidencia.group(2))) if coincidencia else None

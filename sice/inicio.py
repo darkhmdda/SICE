@@ -10,15 +10,12 @@ from flask import Blueprint, g, render_template
 
 from .acceso import login_requerido
 from .db import get_db
+from .fallas import resumen_pendientes
 from .permisos import tiene_permiso
 
 bp = Blueprint("inicio", __name__)
 
 MODULOS_PROXIMOS = [
-    {"nombre": "Reportes de falla", "icono": "exclamation-triangle", "fase": 2,
-     "descripcion": "Folio, prioridad, causa y estado de cada falla; lista de pendientes."},
-    {"nombre": "Mantenimiento", "icono": "tools", "fase": 2,
-     "descripcion": "Historial de servicios de cada equipo."},
     {"nombre": "Préstamos", "icono": "box-arrow-up-right", "fase": 3,
      "descripcion": "Quién se lleva qué y cuándo lo regresa; alertas de vencidos."},
     {"nombre": "Reportes y etiquetas QR", "icono": "file-earmark-bar-graph", "fase": 5,
@@ -48,4 +45,4 @@ def tablero():
                    ORDER BY u.nombre COLLATE NOCASE"""
             ).fetchall(),
         }
-    return render_template("inicio.html", resumen=resumen, modulos=MODULOS_PROXIMOS)
+    return render_template("inicio.html", resumen=resumen, fallas=resumen_pendientes(), modulos=MODULOS_PROXIMOS)

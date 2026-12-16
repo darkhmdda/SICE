@@ -16,6 +16,14 @@
 </div>
 {% endmacro %}
 
+{% macro badge_falla(estado) %}
+<span class="badge text-bg-{{ COLOR_ESTADO_FALLA[estado] }}">{{ ESTADOS_FALLA[estado] }}</span>
+{% endmacro %}
+
+{% macro badge_prioridad(prioridad) %}
+<span class="badge text-bg-{{ COLOR_PRIORIDAD[prioridad] }}">{{ PRIORIDADES[prioridad] }}</span>
+{% endmacro %}
+
 {% macro badge_estado(estado) %}
 <span class="badge text-bg-{{ COLOR_ESTADO[estado] }}">{{ ESTADOS[estado] }}</span>
 {% endmacro %}

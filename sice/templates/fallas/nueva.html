@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block titulo %}Reportar falla{% endblock %}
+{% block contenido %}
+<nav class="small mb-2"><a href="{{ url_for('fallas.lista') }}">Fallas</a> / Reportar</nav>
+<h1 class="h3 mb-3">Reportar falla</h1>
+<form method="post" class="card shadow-sm" style="max-width: 820px">
+  {{ campo_csrf() }}
+  <div class="card-body p-4">
+    <div class="mb-3">
+      <label class="form-label" for="bien">Equipo</label>
+      <input class="form-control" id="bien" name="bien" list="lista-bienes" value="{{ datos.bien }}" required autofocus
+             placeholder="Escribe el folio (EQ-…), la marca, la descripción o el laboratorio">
+      <datalist id="lista-bienes">
+        {% for b in bienes %}
+        <option value="{{ b.id | folio }} · {{ TIPOS_BIEN.get(b.tipo, b.tipo) }} {{ b.marca or '' }} {{ b.modelo or '' }}{% if b.descripcion %} — {{ b.descripcion }}{% endif %} ({{ b.ubicacion }})"></option>
+        {% endfor %}
+      </datalist>
+      <div class="form-text">El folio está en la etiqueta del equipo o en su ficha del inventario.</div>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label" for="tipo">¿Qué pasa?</label>
+        <select class="form-select" id="tipo" name="tipo" required>
+          <option value="">Elige…</option>
+          {% for clave, texto in TIPOS_FALLA.items() %}<option value="{{ clave }}" {{ 'selected' if datos.tipo == clave }}>{{ texto }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="estado_equipo">¿Se puede usar el equipo?</label>
+        <select class="form-select" id="estado_equipo" name="estado_equipo">
+          <option value="con_falla" {{ 'selected' if datos.estado_equipo == 'con_falla' }}>Sí, pero con problemas</option>
+          <option value="fuera_de_servicio" {{ 'selected' if datos.estado_equipo == 'fuera_de_servicio' }}>No, está fuera de servicio</option>
+        </select>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="descripcion">Descripción</label>
+      <textarea class="form-control" id="descripcion" name="descripcion" rows="3" required
+                placeholder="Qué se observó, desde cuándo, qué mensaje aparece…">{{ datos.descripcion }}</textarea>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-5">
+        <label class="form-label" for="reportado_por">¿Quién vio la falla?</label>
+        <input class="form-control" id="reportado_por" name="reportado_por" value="{{ datos.reportado_por }}" required>
+        <div class="form-text">Docente, alumno o personal que la detectó.</div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="grupo">Grupo <span class="text-muted">(opcional)</span></label>
+        <input class="form-control" id="grupo" name="grupo" value="{{ datos.grupo }}" placeholder="Ej. 3°A">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="prioridad">Prioridad</label>
+        <select class="form-select" id="prioridad" name="prioridad">
+          {% for clave, texto in PRIORIDADES.items() %}<option value="{{ clave }}" {{ 'selected' if datos.prioridad == clave }}>{{ texto }}</option>{% endfor %}
+        </select>
+        <div class="form-text">Alta: impide dar clase. Baja: puede esperar.</div>
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="form-label" for="causa">Causa probable <span class="text-muted">(opcional)</span></label>
+      <select class="form-select" id="causa" name="causa">
+        <option value="">No se sabe</option>
+        {% for clave, texto in CAUSAS_FALLA.items() %}<option value="{{ clave }}" {{ 'selected' if datos.causa == clave }}>{{ texto }}</option>{% endfor %}
+      </select>
+      <div class="form-text">Por ejemplo «Mal uso» si alguien instaló juegos o maltrató el equipo, o «Problema eléctrico» tras un apagón.</div>
+    </div>
+    <button class="btn btn-danger" type="submit">Reportar</button>
+    <a class="btn btn-link" href="{{ url_for('fallas.lista') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

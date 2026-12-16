@@ -3,6 +3,43 @@
 {% block contenido %}
 <h1 class="h3 mb-3">Hola, {{ g.usuario.nombre }}</h1>
 
+{% if fallas %}
+{% from "_macros.html" import badge_prioridad, badge_falla %}
+<div class="card mb-4 {{ 'border-danger' if fallas.atrasadas }}">
+  <div class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
+    <span class="fw-semibold"><i class="bi bi-exclamation-triangle"></i> Fallas pendientes: {{ fallas.total }}</span>
+    <span class="small">
+      {% for p, n in fallas.por_prioridad.items() if n %}{{ badge_prioridad(p) }} {{ n }}&nbsp;&nbsp;{% endfor %}
+      {% if fallas.atrasadas %}<span class="badge text-bg-danger">{{ fallas.atrasadas }} atrasada{{ 's' if fallas.atrasadas != 1 }}</span>{% endif %}
+    </span>
+    <span>
+      {% if tiene_permiso(g.usuario.rol, 'fallas.reportar') %}<a class="btn btn-sm btn-danger" href="{{ url_for('fallas.nueva') }}">Reportar falla</a>{% endif %}
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('fallas.lista') }}">Ver todas</a>
+    </span>
+  </div>
+  {% if fallas.primeras %}
+  <div class="table-responsive">
+    <table class="table tabla-compacta mb-0 align-middle">
+      <tbody>
+      {% for f in fallas.primeras %}
+        <tr>
+          <td class="text-nowrap"><a href="{{ url_for('fallas.detalle', falla_id=f.id) }}">{{ f.folio }}</a></td>
+          <td>{{ badge_prioridad(f.prioridad) }}</td>
+          <td class="small">{{ f.bien_id | folio }} · {{ f.ubicacion_nombre }}</td>
+          <td class="small">{{ TIPOS_FALLA.get(f.tipo, f.tipo) }}</td>
+          <td class="small text-end text-nowrap">{{ f.dias }} día{{ 's' if f.dias != 1 }}{% if f.atrasada %} <span class="badge text-bg-danger">atrasada</span>{% endif %}</td>
+          <td>{{ badge_falla(f.estado) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-muted small">No hay fallas pendientes.</div>
+  {% endif %}
+</div>
+{% endif %}
+
 {% if resumen %}
 <div class="row g-3 mb-4">
   <div class="col-6 col-lg-3">

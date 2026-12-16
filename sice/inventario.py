@@ -242,6 +242,22 @@ def trasladar(bien, destino_id: int, responsable: str | None, observaciones: str
     return len(movidos)
 
 
+def cambiar_estado_bien(bien, nuevo_estado: str, observaciones: str | None) -> bool:
+    """Cambia el estado operativo de un bien con su movimiento y auditoría. No hace commit.
+
+    Devuelve False (sin hacer nada) si el estado es el mismo o si el bien está dado de baja.
+    La usan la ficha («Cambiar estado») y los reportes de falla.
+    """
+    if bien["estado"] in (nuevo_estado, "dado_de_baja") or nuevo_estado not in ESTADOS_OPERATIVOS:
+        return False
+    get_db().execute("UPDATE bienes SET estado = ?, actualizado_en = ? WHERE id = ?",
+                     (nuevo_estado, ahora(), bien["id"]))
+    _movimiento(bien["id"], "cambio_estado", estado_anterior=bien["estado"], estado_nuevo=nuevo_estado,
+                observaciones=observaciones)
+    registrar("bien.cambiar_estado", "bienes", bien["id"], {"estado": [bien["estado"], nuevo_estado]})
+    return True
+
+
 def _desasignar(bien, motivo: str) -> None:
     get_db().execute("UPDATE bienes SET asignado_a_id = NULL, actualizado_en = ? WHERE id = ?", (ahora(), bien["id"]))
     _movimiento(bien["id"], "asignacion", asignado_anterior_id=bien["asignado_a_id"], observaciones=motivo)
@@ -372,9 +388,20 @@ def ficha(bien_id: int):
            ORDER BY m.id DESC""",
         (bien_id,),
     ).fetchall()
+    fallas = db.execute(
+        """SELECT * FROM fallas WHERE bien_id = ?
+           ORDER BY estado IN ('resuelta', 'cancelada'), id DESC""",
+        (bien_id,),
+    ).fetchall()
+    mantenimientos = db.execute(
+        """SELECT m.*, f.anio AS falla_anio, f.numero AS falla_numero
+           FROM mantenimientos m LEFT JOIN fallas f ON f.id = m.falla_id
+           WHERE m.bien_id = ? ORDER BY m.fecha DESC, m.id DESC""",
+        (bien_id,),
+    ).fetchall()
     return render_template(
         "inventario/ficha.html", bien=bien, perifericos=perifericos, equipo=equipo,
-        movimientos=movimientos, ubicaciones=ubicaciones_activas(),
+        movimientos=movimientos, ubicaciones=ubicaciones_activas(), fallas=fallas, mantenimientos=mantenimientos,
     )
 
 
@@ -469,12 +496,8 @@ def cambiar_estado(bien_id: int):
     elif nuevo_estado == bien["estado"]:
         flash("El bien ya tiene ese estado.", "info")
     else:
-        db = get_db()
-        db.execute("UPDATE bienes SET estado = ?, actualizado_en = ? WHERE id = ?", (nuevo_estado, ahora(), bien_id))
-        _movimiento(bien_id, "cambio_estado", estado_anterior=bien["estado"], estado_nuevo=nuevo_estado,
-                    observaciones=texto_o_nulo(request.form.get("observaciones")))
-        registrar("bien.cambiar_estado", "bienes", bien_id, {"estado": [bien["estado"], nuevo_estado]})
-        db.commit()
+        cambiar_estado_bien(bien, nuevo_estado, texto_o_nulo(request.form.get("observaciones")))
+        get_db().commit()
         flash(f"Estado actualizado a «{ESTADOS[nuevo_estado]}».", "success")
     return redirect(url_for("inventario.ficha", bien_id=bien_id))
 
@@ -501,6 +524,9 @@ def dar_de_baja(bien_id: int):
 
     db = get_db()
     texto_motivo = MOTIVOS_BAJA[motivo] + (f": {detalle}" if detalle else "")
+    # Las fallas pendientes del bien se cancelan: ya no se van a atender.
+    from .fallas import cancelar_pendientes_por_baja  # import aquí para evitar import circular
+    canceladas = cancelar_pendientes_por_baja(bien_id)
     # Los periféricos de una PC dada de baja quedan libres.
     for periferico in db.execute(
         "SELECT * FROM bienes WHERE asignado_a_id = ? AND estado != 'dado_de_baja'", (bien_id,)
@@ -518,7 +544,8 @@ def dar_de_baja(bien_id: int):
               {"estado": [bien["estado"], "dado_de_baja"], "motivo_baja": [None, texto_motivo],
                "fecha_baja": [None, fecha_baja]})
     db.commit()
-    flash(f"{folio(bien_id)} dado de baja. Su historial se conserva.", "success")
+    flash(f"{folio(bien_id)} dado de baja. Su historial se conserva."
+          + (f" Se cancelaron {canceladas} falla(s) pendiente(s)." if canceladas else ""), "success")
     return redirect(url_for("inventario.ficha", bien_id=bien_id))
 
 
