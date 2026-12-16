@@ -20,6 +20,12 @@
       <div class="collapse navbar-collapse" id="menu">
         <ul class="navbar-nav me-auto">
           <li class="nav-item"><a class="nav-link" href="{{ url_for('inicio.tablero') }}">Inicio</a></li>
+          {% if tiene_permiso(g.usuario.rol, 'inventario.ver') %}
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('inventario.lista') }}">Inventario</a></li>
+          {% endif %}
+          {% if tiene_permiso(g.usuario.rol, 'ubicaciones.gestionar') %}
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('ubicaciones.lista') }}">Ubicaciones</a></li>
+          {% endif %}
           {% if tiene_permiso(g.usuario.rol, 'usuarios.gestionar') %}
           <li class="nav-item"><a class="nav-link" href="{{ url_for('usuarios.lista') }}">Usuarios</a></li>
           {% endif %}

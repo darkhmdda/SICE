@@ -24,5 +24,45 @@ def formato_fecha(valor: str | None, con_hora: bool = True) -> str:
     try:
         fecha = datetime.strptime(valor, FORMATO_BD)
     except ValueError:
-        return valor
+        try:
+            # Fechas sin hora (p. ej. fecha de adquisición): «2019-08-01» -> «01/08/2019»
+            return datetime.strptime(valor, "%Y-%m-%d").strftime("%d/%m/%Y")
+        except ValueError:
+            return valor
     return fecha.strftime("%d/%m/%Y %H:%M" if con_hora else "%d/%m/%Y")
+
+
+def paginar(total: int, pagina: int, por_pagina: int) -> tuple[int, int, int]:
+    """Devuelve (página válida, número de páginas, desplazamiento para OFFSET)."""
+    paginas = max(1, -(-total // por_pagina))
+    pagina = min(max(pagina, 1), paginas)
+    return pagina, paginas, (pagina - 1) * por_pagina
+
+
+def texto_o_nulo(valor) -> str | None:
+    """Quita espacios; una cadena vacía se guarda como NULL."""
+    if valor is None:
+        return None
+    valor = str(valor).strip()
+    return valor or None
+
+
+def fecha_valida(valor: str | None) -> bool:
+    """True si es una fecha AAAA-MM-DD real (o está vacía)."""
+    if not valor:
+        return True
+    try:
+        datetime.strptime(valor, "%Y-%m-%d")
+    except ValueError:
+        return False
+    return True
+
+
+def formato_numero(valor) -> str:
+    """8.0 -> «8», 0.5 -> «0.5», None -> «»."""
+    if valor is None or valor == "":
+        return ""
+    try:
+        return f"{float(valor):g}"
+    except (TypeError, ValueError):
+        return str(valor)

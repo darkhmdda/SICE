@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Ubicaciones{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Ubicaciones</h1>
+  <a class="btn btn-success" href="{{ url_for('ubicaciones.nueva') }}"><i class="bi bi-plus-lg"></i> Nueva ubicación</a>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover tabla-compacta align-middle mb-0">
+      <thead class="table-light"><tr><th>Nombre</th><th>Tipo</th><th>Descripción</th><th class="text-end">Bienes</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+      {% for u in ubicaciones %}
+        <tr class="{{ 'text-muted' if not u.activo }}">
+          <td><a href="{{ url_for('inventario.lista', ubicacion=u.id) }}">{{ u.nombre }}</a></td>
+          <td>{{ tipos[u.tipo] }}</td>
+          <td class="small">{{ u.descripcion or '' }}</td>
+          <td class="text-end">{{ u.bienes }}</td>
+          <td>{% if u.activo %}<span class="badge text-bg-success">Activa</span>{% else %}<span class="badge text-bg-secondary">Desactivada</span>{% endif %}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('ubicaciones.editar', ubicacion_id=u.id) }}"><i class="bi bi-pencil"></i> Editar</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">Aún no hay ubicaciones. Crea la primera, por ejemplo «Laboratorio 1».</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-muted mt-2">Las ubicaciones no se borran: se desactivan. Solo se puede desactivar una ubicación sin bienes.</p>
+{% endblock %}

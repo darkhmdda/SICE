@@ -13,13 +13,11 @@ La tabla de auditoría no se puede modificar ni borrar (triggers de la base).
 from __future__ import annotations
 
 import json
-from math import ceil
-
 from flask import Blueprint, g, has_request_context, render_template, request
 
 from .acceso import permiso_requerido
 from .db import get_db
-from .utiles import ahora
+from .utiles import ahora, paginar
 
 bp = Blueprint("auditoria", __name__, url_prefix="/auditoria")
 
@@ -33,6 +31,14 @@ ACCIONES = {
     "usuario.editar": "Edición de usuario",
     "usuario.restablecer_password": "Contraseña restablecida por el administrador",
     "usuario.cambiar_password": "Cambio de contraseña propia",
+    "ubicacion.crear": "Alta de ubicación",
+    "ubicacion.editar": "Edición de ubicación",
+    "bien.crear": "Alta de bien",
+    "bien.editar": "Edición de bien",
+    "bien.trasladar": "Traslado de bien",
+    "bien.cambiar_estado": "Cambio de estado de bien",
+    "bien.baja": "Baja de bien",
+    "inventario.importar": "Importación desde Excel",
 }
 
 POR_PAGINA = 50
@@ -91,6 +97,8 @@ def lista():
         "accion": request.args.get("accion", "").strip(),
         "desde": request.args.get("desde", "").strip(),
         "hasta": request.args.get("hasta", "").strip(),
+        "entidad": request.args.get("entidad", "").strip(),
+        "entidad_id": request.args.get("entidad_id", type=int),
     }
     condiciones, parametros = [], []
     if filtros["usuario"]:
@@ -105,15 +113,21 @@ def lista():
     if filtros["hasta"]:
         condiciones.append("fecha <= ?")
         parametros.append(filtros["hasta"] + " 23:59:59")
+    if filtros["entidad"]:
+        # Historial técnico de un registro concreto (p. ej. desde la ficha de un bien).
+        condiciones.append("entidad = ?")
+        parametros.append(filtros["entidad"])
+        if filtros["entidad_id"]:
+            condiciones.append("entidad_id = ?")
+            parametros.append(filtros["entidad_id"])
     where = ("WHERE " + " AND ".join(condiciones)) if condiciones else ""
 
     db = get_db()
     total = db.execute(f"SELECT COUNT(*) FROM auditoria {where}", parametros).fetchone()[0]
-    paginas = max(1, ceil(total / POR_PAGINA))
-    pagina = min(max(request.args.get("pagina", 1, type=int), 1), paginas)
+    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=int), POR_PAGINA)
     registros = db.execute(
         f"SELECT * FROM auditoria {where} ORDER BY id DESC LIMIT ? OFFSET ?",
-        [*parametros, POR_PAGINA, (pagina - 1) * POR_PAGINA],
+        [*parametros, POR_PAGINA, desplazamiento],
     ).fetchall()
 
     filas = []

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Nueva ubicación' if nueva else 'Editar ubicación' }}{% endblock %}
+{% block contenido %}
+<div class="card shadow-sm" style="max-width: 600px">
+  <div class="card-body p-4">
+    <h1 class="h4 mb-3">{{ 'Nueva ubicación' if nueva else 'Editar ubicación' }}</h1>
+    <form method="post">
+      {{ campo_csrf() }}
+      <div class="mb-3">
+        <label class="form-label" for="nombre">Nombre</label>
+        <input class="form-control" id="nombre" name="nombre" value="{{ datos.nombre }}" required autofocus maxlength="80">
+        <div class="form-text">Como se le conoce en el plantel: «Laboratorio 1», «Dirección», «Bodega».</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="tipo">Tipo</label>
+        <select class="form-select" id="tipo" name="tipo">
+          {% for clave, texto in tipos.items() %}<option value="{{ clave }}" {{ 'selected' if datos.tipo == clave }}>{{ texto }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="descripcion">Descripción <span class="text-muted">(opcional)</span></label>
+        <input class="form-control" id="descripcion" name="descripcion" value="{{ datos.descripcion or '' }}">
+      </div>
+      {% if nueva %}<input type="hidden" name="activo" value="1">{% else %}
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="activo" name="activo" value="1" {{ 'checked' if datos.activo }}>
+        <label class="form-check-label" for="activo">Activa</label>
+      </div>
+      {% endif %}
+      <button class="btn btn-success" type="submit">Guardar</button>
+      <a class="btn btn-link" href="{{ url_for('ubicaciones.lista') }}">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,10 +1,20 @@
 {% extends "base.html" %}
+{% from "_macros.html" import paginacion %}
 {% block titulo %}Registro de cambios{% endblock %}
 {% block contenido %}
 <h1 class="h3">Registro de cambios</h1>
 <p class="text-muted">Todo lo que se hace en el sistema queda aquí: quién, qué, cuándo y desde qué PC. No se puede modificar ni borrar.</p>
 
+{% if filtros.entidad %}
+<div class="alert alert-info py-2">
+  Mostrando solo los cambios de <strong>{{ filtros.entidad }}{% if filtros.entidad_id %} #{{ filtros.entidad_id }}{% endif %}</strong>.
+  <a href="{{ url_for('auditoria.lista') }}">Ver todos</a>
+</div>
+{% endif %}
+
 <form class="row g-2 align-items-end mb-3" method="get">
+  {% if filtros.entidad %}<input type="hidden" name="entidad" value="{{ filtros.entidad }}">{% endif %}
+  {% if filtros.entidad_id %}<input type="hidden" name="entidad_id" value="{{ filtros.entidad_id }}">{% endif %}
   <div class="col-sm-6 col-lg-3">
     <label class="form-label small" for="usuario">Usuario</label>
     <input class="form-control form-control-sm" id="usuario" name="usuario" value="{{ filtros.usuario }}">
@@ -44,13 +54,17 @@
           <td class="text-nowrap">{{ f.fecha | fecha }}</td>
           <td>{{ f.usuario_nombre or '—' }}</td>
           <td>{{ f.accion_texto }}</td>
-          <td class="text-nowrap">{% if f.entidad %}{{ f.entidad }} #{{ f.entidad_id or '—' }}{% endif %}</td>
+          <td class="text-nowrap">
+            {% if f.entidad == 'bienes' and f.entidad_id %}
+              <a href="{{ url_for('inventario.ficha', bien_id=f.entidad_id) }}">{{ f.entidad_id | folio }}</a>
+            {% elif f.entidad %}{{ f.entidad }} #{{ f.entidad_id or '—' }}{% endif %}
+          </td>
           <td>
             {% if f.detalle %}
             <ul class="detalle-cambios">
               {% for campo, valor in f.detalle.items() %}
                 {% if valor is sequence and valor is not string and valor | length == 2 %}
-                <li><strong>{{ campo }}:</strong> {{ valor[0] if valor[0] is not none else '—' }} → {{ valor[1] }}</li>
+                <li><strong>{{ campo }}:</strong> {{ valor[0] if valor[0] is not none else '—' }} → {{ valor[1] if valor[1] is not none else '—' }}</li>
                 {% else %}
                 <li><strong>{{ campo }}:</strong> {{ valor }}</li>
                 {% endif %}
@@ -67,16 +81,5 @@
     </table>
   </div>
 </div>
-
-<div class="d-flex justify-content-between align-items-center mt-2 small">
-  <span class="text-muted">{{ total }} registro{{ 's' if total != 1 }}</span>
-  {% if paginas > 1 %}
-  <nav><ul class="pagination pagination-sm mb-0">
-    {% set args = request.args.to_dict() %}
-    {% if pagina > 1 %}{% set _ = args.update(pagina=pagina - 1) %}<li class="page-item"><a class="page-link" href="{{ url_for('auditoria.lista', **args) }}">Anterior</a></li>{% endif %}
-    <li class="page-item disabled"><span class="page-link">Página {{ pagina }} de {{ paginas }}</span></li>
-    {% if pagina < paginas %}{% set _ = args.update(pagina=pagina + 1) %}<li class="page-item"><a class="page-link" href="{{ url_for('auditoria.lista', **args) }}">Siguiente</a></li>{% endif %}
-  </ul></nav>
-  {% endif %}
-</div>
+{{ paginacion('auditoria.lista', pagina, paginas, total) }}
 {% endblock %}

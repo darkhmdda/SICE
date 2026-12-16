@@ -1,0 +1,21 @@
+{# Macros reutilizables. Uso: {% from "_macros.html" import paginacion, badge_estado %} #}
+
+{% macro paginacion(endpoint, pagina, paginas, total, etiqueta='registro') %}
+<div class="d-flex justify-content-between align-items-center mt-2 small">
+  <span class="text-muted">{{ total }} {{ etiqueta }}{{ 's' if total != 1 }}</span>
+  {% if paginas > 1 %}
+  {% set args = request.args.to_dict() %}
+  <nav><ul class="pagination pagination-sm mb-0">
+    {% if pagina > 1 %}{% set _ = args.update(pagina=pagina - 1) %}
+    <li class="page-item"><a class="page-link" href="{{ url_for(endpoint, **args) }}">Anterior</a></li>{% endif %}
+    <li class="page-item disabled"><span class="page-link">Página {{ pagina }} de {{ paginas }}</span></li>
+    {% if pagina < paginas %}{% set _ = args.update(pagina=pagina + 1) %}
+    <li class="page-item"><a class="page-link" href="{{ url_for(endpoint, **args) }}">Siguiente</a></li>{% endif %}
+  </ul></nav>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro badge_estado(estado) %}
+<span class="badge text-bg-{{ COLOR_ESTADO[estado] }}">{{ ESTADOS[estado] }}</span>
+{% endmacro %}

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_estado %}
+{% block titulo %}{{ bien.id | folio }}{% endblock %}
+{% block contenido %}
+{% set puede_editar = tiene_permiso(g.usuario.rol, 'inventario.editar') and bien.estado != 'dado_de_baja' %}
+<nav class="small mb-2"><a href="{{ url_for('inventario.lista') }}">Inventario</a> / {{ bien.id | folio }}</nav>
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ bien.id | folio }} · {{ TIPOS_BIEN.get(bien.tipo, bien.tipo) }}</h1>
+    <div class="text-muted">{{ bien.marca or '' }} {{ bien.modelo or '' }}{% if bien.descripcion %} — {{ bien.descripcion }}{% endif %}</div>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <span class="fs-5">{{ badge_estado(bien.estado) }}</span>
+    {% if puede_editar %}
+    <a class="btn btn-outline-primary" href="{{ url_for('inventario.editar', bien_id=bien.id) }}"><i class="bi bi-pencil"></i> Editar</a>
+    <a class="btn btn-outline-success" href="{{ url_for('inventario.nuevo', copiar=bien.id) }}" title="Nuevo bien con los mismos datos"><i class="bi bi-copy"></i> Duplicar</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if bien.estado == 'dado_de_baja' %}
+<div class="alert alert-secondary">Dado de baja el {{ bien.fecha_baja | fecha }}. Motivo: {{ bien.motivo_baja }}.</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Datos</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-5">Ubicación</dt><dd class="col-sm-7">{{ bien.ubicacion_nombre }}</dd>
+          <dt class="col-sm-5">No. inventario oficial</dt><dd class="col-sm-7">{{ bien.numero_inventario_oficial or '—' }}</dd>
+          <dt class="col-sm-5">No. de serie</dt><dd class="col-sm-7">{{ bien.numero_serie or '—' }}</dd>
+          <dt class="col-sm-5">Responsable del resguardo</dt><dd class="col-sm-7">{{ bien.responsable_resguardo or '—' }}</dd>
+          <dt class="col-sm-5">Fecha de adquisición</dt><dd class="col-sm-7">{{ bien.fecha_adquisicion | fecha or '—' }}</dd>
+          {% if equipo %}
+          <dt class="col-sm-5">Pertenece a</dt>
+          <dd class="col-sm-7"><a href="{{ url_for('inventario.ficha', bien_id=equipo.id) }}">{{ equipo.id | folio }}</a> {{ TIPOS_BIEN[equipo.tipo] }} {{ equipo.marca or '' }} {{ equipo.modelo or '' }}</dd>
+          {% endif %}
+          {% if bien.tipo in TIPOS_CON_ESPECIFICACIONES %}
+          <dt class="col-sm-5">Procesador</dt><dd class="col-sm-7">{{ bien.procesador or '—' }}</dd>
+          <dt class="col-sm-5">RAM</dt><dd class="col-sm-7">{{ (bien.ram_gb | numero ~ ' GB') if bien.ram_gb else '—' }}</dd>
+          <dt class="col-sm-5">Disco</dt><dd class="col-sm-7">{{ (bien.disco_gb | numero ~ ' GB') if bien.disco_gb else '—' }}</dd>
+          <dt class="col-sm-5">Sistema operativo</dt><dd class="col-sm-7">{{ bien.sistema_operativo or '—' }}</dd>
+          {% endif %}
+          <dt class="col-sm-5">Observaciones</dt><dd class="col-sm-7">{{ bien.observaciones or '—' }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    {% if bien.tipo in TIPOS_CON_PERIFERICOS %}
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Periféricos asignados</div>
+      <ul class="list-group list-group-flush">
+        {% for p in perifericos %}
+        <li class="list-group-item d-flex justify-content-between">
+          <span><a href="{{ url_for('inventario.ficha', bien_id=p.id) }}">{{ p.id | folio }}</a> {{ TIPOS_BIEN.get(p.tipo, p.tipo) }} {{ p.marca or '' }} {{ p.modelo or '' }}</span>
+          {{ badge_estado(p.estado) }}
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted small">Sin periféricos. Se asignan desde la ficha de cada periférico («Editar» → «Pertenece a una computadora»).</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <div class="card mb-3">
+      <div class="card-header bg-white d-flex justify-content-between">
+        <span class="fw-semibold">Historial</span>
+        {% if tiene_permiso(g.usuario.rol, 'auditoria.ver') %}
+        <a class="small" href="{{ url_for('auditoria.lista', entidad='bienes', entidad_id=bien.id) }}">Ver registro de cambios</a>
+        {% endif %}
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for m in movimientos %}
+        <li class="list-group-item small">
+          <div class="d-flex justify-content-between">
+            <strong>{{ TIPOS_MOVIMIENTO[m.tipo] }}</strong>
+            <span class="text-muted">{{ m.fecha | fecha }}</span>
+          </div>
+          {% if m.tipo == 'alta' %}En {{ m.destino_nombre }}, {{ ESTADOS[m.estado_nuevo] | lower }}.
+          {% elif m.tipo == 'traslado' %}{{ m.origen_nombre }} → {{ m.destino_nombre }}.
+          {% elif m.tipo in ('cambio_estado', 'baja') %}{{ ESTADOS[m.estado_anterior] }} → {{ ESTADOS[m.estado_nuevo] }}.
+          {% elif m.tipo == 'asignacion' %}
+            {% if m.asignado_nuevo_id %}Asignado a {{ m.asignado_nuevo_id | folio }}{% if m.asignado_anterior_id %} (antes {{ m.asignado_anterior_id | folio }}){% endif %}.
+            {% else %}Ya no pertenece a {{ m.asignado_anterior_id | folio }}.{% endif %}
+          {% endif %}
+          {% if m.responsable %}Responsable: {{ m.responsable }}.{% endif %}
+          {% if m.observaciones %}<div class="text-muted">{{ m.observaciones }}</div>{% endif %}
+          <div class="text-muted">Capturó: {{ m.usuario_nombre or '—' }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  {% if puede_editar %}
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold"><i class="bi bi-arrow-left-right"></i> Trasladar</div>
+      <form class="card-body" method="post" action="{{ url_for('inventario.accion_trasladar', bien_id=bien.id) }}">
+        {{ campo_csrf() }}
+        <select class="form-select mb-2" name="ubicacion_id" required aria-label="Destino">
+          <option value="">Nueva ubicación…</option>
+          {% for u in ubicaciones if u.id != bien.ubicacion_id %}<option value="{{ u.id }}">{{ u.nombre }}</option>{% endfor %}
+        </select>
+        <input class="form-control mb-2" name="responsable" placeholder="Quién lo mueve o lo recibe (opcional)">
+        <input class="form-control mb-2" name="observaciones" placeholder="Observaciones (opcional)">
+        {% if bien.tipo in TIPOS_CON_PERIFERICOS and perifericos %}<div class="form-text mb-2">Sus {{ perifericos | length }} periférico(s) se trasladan con él.</div>{% endif %}
+        {% if equipo %}<div class="form-text mb-2">Dejará de pertenecer a {{ equipo.id | folio }}.</div>{% endif %}
+        <button class="btn btn-primary btn-sm" type="submit">Trasladar</button>
+      </form>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold"><i class="bi bi-activity"></i> Cambiar estado</div>
+      <form class="card-body" method="post" action="{{ url_for('inventario.cambiar_estado', bien_id=bien.id) }}">
+        {{ campo_csrf() }}
+        <select class="form-select mb-2" name="estado" aria-label="Nuevo estado">
+          {% for e in ESTADOS_OPERATIVOS %}<option value="{{ e }}" {{ 'selected' if bien.estado == e }}>{{ ESTADOS[e] }}</option>{% endfor %}
+        </select>
+        <input class="form-control mb-2" name="observaciones" placeholder="¿Qué pasó? (opcional)">
+        <button class="btn btn-primary btn-sm" type="submit">Guardar estado</button>
+      </form>
+    </div>
+
+    <div class="card border-danger mb-3">
+      <div class="card-header bg-white fw-semibold text-danger"><i class="bi bi-archive"></i> Dar de baja</div>
+      <form class="card-body" method="post" action="{{ url_for('inventario.dar_de_baja', bien_id=bien.id) }}"
+            onsubmit="return confirm('La baja es definitiva. ¿Dar de baja {{ bien.id | folio }}?');">
+        {{ campo_csrf() }}
+        <select class="form-select mb-2" name="motivo" required aria-label="Motivo">
+          <option value="">Motivo…</option>
+          {% for clave, texto in MOTIVOS_BAJA.items() %}<option value="{{ clave }}">{{ texto }}</option>{% endfor %}
+        </select>
+        <label class="form-label small mb-1" for="fecha_baja">Fecha de baja</label>
+        <input class="form-control mb-2" type="date" id="fecha_baja" name="fecha_baja">
+        <input class="form-control mb-2" name="responsable" placeholder="Quién autoriza (opcional)">
+        <input class="form-control mb-2" name="observaciones" placeholder="Detalle (obligatorio si el motivo es «Otro»)">
+        <div class="form-text mb-2">No se borra nada: el bien y su historial se conservan.</div>
+        <button class="btn btn-outline-danger btn-sm" type="submit">Dar de baja</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

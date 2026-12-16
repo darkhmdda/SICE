@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_estado %}
+{% block titulo %}Vista previa de importación{% endblock %}
+{% block contenido %}
+<nav class="small mb-2"><a href="{{ url_for('inventario.lista') }}">Inventario</a> / <a href="{{ url_for('importacion.subir') }}">Importar</a> / Vista previa</nav>
+<h1 class="h3">Vista previa: {{ nombre_archivo }}</h1>
+
+{% for error in resultado.errores_generales %}
+<div class="alert alert-danger">{{ error }}</div>
+{% endfor %}
+
+{% if resultado.filas %}
+<div class="row g-3 mb-3">
+  <div class="col-sm-4"><div class="card card-body"><div class="small text-muted">Filas leídas</div><div class="fs-4">{{ resultado.filas | length }}</div></div></div>
+  <div class="col-sm-4"><div class="card card-body"><div class="small text-muted">Filas con errores</div><div class="fs-4 {{ 'text-danger' if filas_con_error }}">{{ filas_con_error }}</div></div></div>
+  <div class="col-sm-4"><div class="card card-body"><div class="small text-muted">Ubicaciones nuevas</div><div class="fs-4">{{ resultado.ubicaciones_nuevas | length }}</div></div></div>
+</div>
+
+{% if resultado.ubicaciones_nuevas %}
+<div class="alert alert-info">
+  <strong>Se crearán estas ubicaciones:</strong>
+  {% for u in resultado.ubicaciones_nuevas %}{{ u.nombre }} <span class="text-muted">({{ tipos_ubicacion[u.tipo] | lower }})</span>{{ ', ' if not loop.last }}{% endfor %}.
+  Después puedes corregir su tipo en «Ubicaciones».
+</div>
+{% endif %}
+{% if resultado.ignoradas %}
+<p class="small text-muted">Columnas ignoradas (no se reconocieron): {{ resultado.ignoradas | join(', ') }}.</p>
+{% endif %}
+
+{% if hay_errores %}
+<div class="alert alert-danger">
+  Corrige las filas marcadas en tu Excel y vuelve a subirlo. <strong>No se importó nada.</strong>
+  <a class="alert-link" href="{{ url_for('importacion.subir') }}">Subir de nuevo</a>
+</div>
+{% else %}
+<form method="post" action="{{ url_for('importacion.confirmar') }}" class="mb-3"
+      onsubmit="this.querySelector('button').disabled = true;">
+  {{ campo_csrf() }}
+  <input type="hidden" name="token" value="{{ token }}">
+  <input type="hidden" name="nombre_archivo" value="{{ nombre_archivo }}">
+  <button class="btn btn-success" type="submit"><i class="bi bi-check2-circle"></i> Importar {{ resultado.filas | length }} bienes</button>
+  <a class="btn btn-link" href="{{ url_for('importacion.subir') }}">Cancelar</a>
+</form>
+{% endif %}
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table tabla-compacta align-top mb-0 small">
+      <thead class="table-light">
+        <tr><th>Fila</th><th>Tipo</th><th>Ubicación</th><th>No. oficial</th><th>Marca / modelo</th><th>Descripción</th><th>Estado</th><th>Errores</th></tr>
+      </thead>
+      <tbody>
+      {% for f in resultado.filas %}
+        <tr class="{{ 'table-danger' if f.errores }}">
+          <td>{{ f.numero }}</td>
+          <td>{{ TIPOS_BIEN.get(f.datos.tipo, '') }}</td>
+          <td>{{ f.datos.ubicacion_texto or '' }}</td>
+          <td>{{ f.datos.numero_inventario_oficial or '' }}</td>
+          <td>{{ f.datos.marca or '' }} {{ f.datos.modelo or '' }}</td>
+          <td>{{ f.datos.descripcion or '' }}</td>
+          <td>{% if f.datos.estado %}{{ badge_estado(f.datos.estado) }}{% endif %}</td>
+          <td class="text-danger">{{ f.errores | join(' ') }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

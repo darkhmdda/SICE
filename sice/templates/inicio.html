@@ -1,16 +1,61 @@
 {% extends "base.html" %}
 {% block titulo %}Inicio{% endblock %}
 {% block contenido %}
-<h1 class="h3 mb-1">Hola, {{ g.usuario.nombre }}</h1>
-<p class="text-muted mb-4">Aquí aparecerán los pendientes del día (fallas abiertas, préstamos vencidos) conforme se construyan los módulos.</p>
+<h1 class="h3 mb-3">Hola, {{ g.usuario.nombre }}</h1>
+
+{% if resumen %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <a class="card text-decoration-none h-100" href="{{ url_for('inventario.lista') }}">
+      <div class="card-body"><div class="small text-muted">Bienes vigentes</div><div class="fs-3 fw-semibold">{{ resumen.vigentes }}</div></div>
+    </a>
+  </div>
+  {% for estado in ['con_falla', 'fuera_de_servicio', 'dado_de_baja'] %}
+  <div class="col-6 col-lg-3">
+    <a class="card text-decoration-none h-100 border-{{ COLOR_ESTADO[estado] }}" href="{{ url_for('inventario.lista', estado=estado) }}">
+      <div class="card-body"><div class="small text-muted">{{ ESTADOS[estado] }}</div>
+        <div class="fs-3 fw-semibold text-{{ COLOR_ESTADO[estado] if estado != 'dado_de_baja' else 'body' }}">{{ resumen.por_estado.get(estado, 0) }}</div></div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+{% if resumen.por_ubicacion %}
+<div class="card mb-4">
+  <div class="card-header bg-white fw-semibold">Por ubicación</div>
+  <div class="table-responsive">
+    <table class="table tabla-compacta mb-0 align-middle">
+      <thead class="table-light"><tr><th>Ubicación</th><th class="text-end">Bienes</th><th class="text-end">Con falla o fuera de servicio</th></tr></thead>
+      <tbody>
+      {% for u in resumen.por_ubicacion %}
+        <tr>
+          <td><a href="{{ url_for('inventario.lista', ubicacion=u.id) }}">{{ u.nombre }}</a></td>
+          <td class="text-end">{{ u.total }}</td>
+          <td class="text-end">{% if u.con_problema %}<span class="badge text-bg-warning">{{ u.con_problema }}</span>{% else %}0{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% elif tiene_permiso(g.usuario.rol, 'ubicaciones.gestionar') %}
+<div class="alert alert-info">
+  <strong>Primer paso:</strong> registra las ubicaciones (laboratorios, oficinas) en
+  <a href="{{ url_for('ubicaciones.lista') }}">Ubicaciones</a>, o
+  <a href="{{ url_for('importacion.subir') }}">importa el inventario desde Excel</a> y se crearán solas.
+</div>
+{% endif %}
+{% endif %}
+
+<h2 class="h6 text-muted">Próximamente</h2>
 <div class="row g-3">
   {% for modulo in modulos %}
-  <div class="col-md-6 col-lg-4">
+  <div class="col-md-6 col-lg-3">
     <div class="card h-100 modulo-proximo">
       <div class="card-body">
-        <h2 class="h6"><i class="bi bi-{{ modulo.icono }}"></i> {{ modulo.nombre }}</h2>
+        <h3 class="h6"><i class="bi bi-{{ modulo.icono }}"></i> {{ modulo.nombre }}</h3>
         <p class="small text-muted mb-2">{{ modulo.descripcion }}</p>
-        <span class="badge text-bg-secondary">Próximamente · Fase {{ modulo.fase }}</span>
+        <span class="badge text-bg-secondary">Fase {{ modulo.fase }}</span>
       </div>
     </div>
   </div>

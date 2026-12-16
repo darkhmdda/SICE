@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}Importar desde Excel{% endblock %}
+{% block contenido %}
+<nav class="small mb-2"><a href="{{ url_for('inventario.lista') }}">Inventario</a> / Importar</nav>
+<h1 class="h3">Importar inventario desde Excel</h1>
+<div class="row g-4">
+  <div class="col-lg-6">
+    <ol class="mb-4">
+      <li class="mb-2"><a class="btn btn-sm btn-outline-success" href="{{ url_for('importacion.plantilla') }}"><i class="bi bi-download"></i> Descarga la plantilla</a>
+        o usa tu propio Excel, con los títulos de columna parecidos.</li>
+      <li class="mb-2">Llena una fila por bien. Solo se lee la <strong>primera hoja</strong>.</li>
+      <li class="mb-2">Súbelo aquí: verás una <strong>vista previa</strong> con los errores, sin guardar nada.</li>
+      <li>Si todo está bien, confirma. Se importan <strong>todas las filas o ninguna</strong>.</li>
+    </ol>
+    <form class="card card-body" method="post" enctype="multipart/form-data">
+      {{ campo_csrf() }}
+      <label class="form-label" for="archivo">Archivo .xlsx (máximo 5 MB)</label>
+      <input class="form-control mb-3" type="file" id="archivo" name="archivo" accept=".xlsx" required>
+      <button class="btn btn-success" type="submit"><i class="bi bi-upload"></i> Revisar archivo</button>
+    </form>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header bg-white fw-semibold">Columnas que se reconocen</div>
+      <table class="table tabla-compacta mb-0 small">
+        <tbody>
+        {% for campo, nombre, obligatorio, ayuda in columnas %}
+          <tr><td class="text-nowrap"><strong>{{ nombre }}</strong>{% if obligatorio %} <span class="text-danger">*</span>{% endif %}</td><td class="text-muted">{{ ayuda }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div class="card-footer bg-white small text-muted">
+        También se reconocen títulos como «No. de inventario», «Serie», «Área», «Memoria», «Resguardante».
+        Los títulos pueden estar en cualquiera de las primeras 10 filas. Las columnas que no se reconocen se ignoran.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -20,7 +20,7 @@ ROLES_ASIGNABLES = ("admin", "oficina")
 # Permisos de cada rol. «*» significa «todos los permisos».
 PERMISOS_POR_ROL: dict[str, set[str]] = {
     "admin": {"*"},
-    "oficina": set(),
+    "oficina": {"inventario.ver"},
     "docente": set(),
 }
 
@@ -28,6 +28,10 @@ PERMISOS_POR_ROL: dict[str, set[str]] = {
 PERMISOS = {
     "usuarios.gestionar": "Crear, editar, desactivar usuarios y restablecer contraseñas",
     "auditoria.ver": "Consultar el registro de cambios",
+    "inventario.ver": "Consultar el inventario, la ficha y el historial de cada bien",
+    "inventario.editar": "Dar de alta, editar, trasladar, cambiar estado y dar de baja bienes",
+    "inventario.importar": "Importar bienes desde Excel",
+    "ubicaciones.gestionar": "Crear, editar y desactivar ubicaciones",
 }
 
 

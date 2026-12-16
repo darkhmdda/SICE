@@ -1,0 +1,62 @@
+# Revisión automática en cada push: pruebas en Windows y Linux, y prueba temprana del .exe.
+# Ver docs/empaquetado.md.
+name: Pruebas y ejecutable de Windows
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pruebas:
+    name: Pruebas (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, python: "3.10" }   # versión mínima soportada
+          - { os: windows-latest, python: "3.12" }
+          - { os: ubuntu-latest, python: "3.13" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  ejecutable:
+    name: Ejecutable de Windows
+    needs: pruebas
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python empaquetado/construir.py
+      - name: Arrancar el .exe y comprobar que responde
+        shell: pwsh
+        run: |
+          $proceso = Start-Process -FilePath dist\SICE\SICE.exe -ArgumentList '--port','5066' -PassThru
+          $listo = $false
+          for ($i = 0; $i -lt 30 -and -not $listo; $i++) {
+            Start-Sleep -Seconds 1
+            try { $r = Invoke-WebRequest http://127.0.0.1:5066/configuracion-inicial -UseBasicParsing; $listo = $true } catch {}
+          }
+          if (-not $listo) { throw "El ejecutable no respondió en 30 s" }
+          if ($r.Content -notmatch 'Bienvenido al SICE') { throw "La página inicial no es la esperada" }
+          $css = Invoke-WebRequest http://127.0.0.1:5066/static/vendor/bootstrap/css/bootstrap.min.css -UseBasicParsing
+          if ($css.StatusCode -ne 200) { throw "No se sirvió Bootstrap" }
+          if (-not (Test-Path dist\SICE\datos\sice.db)) { throw "No se creó la base de datos junto al .exe" }
+          Stop-Process -Id $proceso.Id
+          Write-Host "El ejecutable funciona en Windows."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SICE-windows-prueba
+          path: |
+            dist/SICE
+            !dist/SICE/datos
+          retention-days: 14

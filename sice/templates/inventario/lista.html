@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_macros.html" import paginacion, badge_estado %}
+{% block titulo %}Inventario{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Inventario</h1>
+  <div class="d-flex gap-2">
+    {% if tiene_permiso(g.usuario.rol, 'inventario.importar') %}
+    <a class="btn btn-outline-success" href="{{ url_for('importacion.subir') }}"><i class="bi bi-file-earmark-excel"></i> Importar desde Excel</a>
+    {% endif %}
+    {% if tiene_permiso(g.usuario.rol, 'inventario.editar') %}
+    <a class="btn btn-success" href="{{ url_for('inventario.nuevo', ubicacion=filtros.ubicacion) }}"><i class="bi bi-plus-lg"></i> Nuevo bien</a>
+    {% endif %}
+  </div>
+</div>
+
+<form class="row g-2 align-items-end mb-3" method="get">
+  <div class="col-lg-4">
+    <label class="form-label small" for="q">Buscar</label>
+    <input class="form-control form-control-sm" id="q" name="q" value="{{ filtros.q }}" placeholder="Folio, no. oficial, serie, marca, modelo, responsable…">
+  </div>
+  <div class="col-sm-4 col-lg-2">
+    <label class="form-label small" for="ubicacion">Ubicación</label>
+    <select class="form-select form-select-sm" id="ubicacion" name="ubicacion">
+      <option value="">Todas</option>
+      {% for u in ubicaciones %}<option value="{{ u.id }}" {{ 'selected' if filtros.ubicacion == u.id }}>{{ u.nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-4 col-lg-2">
+    <label class="form-label small" for="tipo">Tipo</label>
+    <select class="form-select form-select-sm" id="tipo" name="tipo">
+      <option value="">Todos</option>
+      {% for clave, texto in TIPOS_BIEN.items() %}<option value="{{ clave }}" {{ 'selected' if filtros.tipo == clave }}>{{ texto }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-4 col-lg-2">
+    <label class="form-label small" for="estado">Estado</label>
+    <select class="form-select form-select-sm" id="estado" name="estado">
+      <option value="">Vigentes (sin bajas)</option>
+      {% for clave, texto in ESTADOS.items() %}<option value="{{ clave }}" {{ 'selected' if filtros.estado == clave }}>{{ texto }}</option>{% endfor %}
+      <option value="todos" {{ 'selected' if filtros.estado == 'todos' }}>Todos (incluye bajas)</option>
+    </select>
+  </div>
+  <div class="col-lg-2">
+    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-search"></i> Buscar</button>
+    <a class="btn btn-sm btn-link" href="{{ url_for('inventario.lista') }}">Limpiar</a>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover tabla-compacta align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Folio</th><th>No. oficial</th><th>Tipo</th><th>Marca / modelo</th><th>Descripción</th><th>Ubicación</th><th>Estado</th></tr>
+      </thead>
+      <tbody>
+      {% for b in bienes %}
+        <tr>
+          <td class="text-nowrap"><a href="{{ url_for('inventario.ficha', bien_id=b.id) }}">{{ b.id | folio }}</a></td>
+          <td>{{ b.numero_inventario_oficial or '' }}</td>
+          <td>{{ TIPOS_BIEN.get(b.tipo, b.tipo) }}</td>
+          <td>{{ b.marca or '' }} {{ b.modelo or '' }}</td>
+          <td class="small">{{ b.descripcion or '' }}{% if b.asignado_a_id %} <span class="text-muted">· de {{ b.asignado_a_id | folio }}</span>{% endif %}</td>
+          <td>{{ b.ubicacion_nombre }}</td>
+          <td>{{ badge_estado(b.estado) }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No hay bienes con esos filtros.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ paginacion('inventario.lista', pagina, paginas, total, 'bien') }}
+{% endblock %}

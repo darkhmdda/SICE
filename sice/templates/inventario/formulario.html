@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Nuevo bien' if nuevo else 'Editar ' ~ (bien.id | folio) }}{% endblock %}
+{% block contenido %}
+{% macro campo(nombre, etiqueta, valor, ayuda='', tipo='text', extra='') %}
+  <label class="form-label" for="{{ nombre }}">{{ etiqueta }}</label>
+  <input class="form-control" id="{{ nombre }}" name="{{ nombre }}" type="{{ tipo }}" value="{{ valor if valor is not none else '' }}" {{ extra }}>
+  {% if ayuda %}<div class="form-text">{{ ayuda }}</div>{% endif %}
+{% endmacro %}
+
+<h1 class="h3 mb-3">{{ 'Nuevo bien' if nuevo else 'Editar ' ~ (bien.id | folio) }}</h1>
+{% if copiando %}
+<div class="alert alert-info py-2">Datos copiados de {{ copiando | folio }}. Captura el número oficial y la serie de este equipo.</div>
+{% endif %}
+{% if nuevo and not ubicaciones %}
+<div class="alert alert-warning">Primero registra al menos una <a href="{{ url_for('ubicaciones.nueva') }}">ubicación</a>.</div>
+{% else %}
+<form method="post" class="card shadow-sm">
+  {{ campo_csrf() }}
+  <div class="card-body p-4">
+    <h2 class="h6 text-muted mb-3">Identificación</h2>
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <label class="form-label" for="tipo">Tipo</label>
+        <select class="form-select" id="tipo" name="tipo">
+          {% for clave, texto in TIPOS_BIEN.items() %}<option value="{{ clave }}" {{ 'selected' if datos.tipo == clave }}>{{ texto }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">{{ campo('numero_inventario_oficial', 'No. de inventario oficial', datos.numero_inventario_oficial, 'Como aparece en el resguardo. Opcional, no se repite.') }}</div>
+      <div class="col-md-4">{{ campo('numero_serie', 'No. de serie', datos.numero_serie) }}</div>
+      <div class="col-md-4">{{ campo('marca', 'Marca', datos.marca) }}</div>
+      <div class="col-md-4">{{ campo('modelo', 'Modelo', datos.modelo) }}</div>
+      <div class="col-md-4">{{ campo('fecha_adquisicion', 'Fecha de adquisición', datos.fecha_adquisicion, 'Si no se sabe el día, pon el 1 de enero del año.', 'date') }}</div>
+      <div class="col-md-8">{{ campo('descripcion', 'Descripción', datos.descripcion, 'Ej. «PC lugar 5», «Proyector del aula 3».') }}</div>
+      <div class="col-md-4">{{ campo('responsable_resguardo', 'Responsable del resguardo', datos.responsable_resguardo, 'Persona que firma el resguardo.') }}</div>
+    </div>
+
+    {% if nuevo %}
+    <h2 class="h6 text-muted mb-3">Ubicación y estado</h2>
+    <div class="row g-3 mb-4">
+      <div class="col-md-6" id="bloque-ubicacion">
+        <label class="form-label" for="ubicacion_id">Ubicación</label>
+        <select class="form-select" id="ubicacion_id" name="ubicacion_id">
+          <option value="">Elige…</option>
+          {% for u in ubicaciones %}<option value="{{ u.id }}" {{ 'selected' if datos.ubicacion_id == u.id }}>{{ u.nombre }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="estado">Estado</label>
+        <select class="form-select" id="estado" name="estado">
+          {% for e in ESTADOS_OPERATIVOS %}<option value="{{ e }}" {{ 'selected' if datos.estado == e }}>{{ ESTADOS[e] }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    {% else %}
+    <p class="small text-muted">La ubicación y el estado se cambian desde la ficha (<em>Trasladar</em>, <em>Cambiar estado</em>), para que quede en el historial.</p>
+    {% endif %}
+
+    <div id="bloque-asignacion" class="mb-4">
+      <h2 class="h6 text-muted mb-3">Pertenece a una computadora</h2>
+      <select class="form-select" id="asignado_a_id" name="asignado_a_id">
+        <option value="">— No está asignado —</option>
+        {% for e in equipos %}
+        <option value="{{ e.id }}" {{ 'selected' if datos.asignado_a_id == e.id }}>{{ e.id | folio }} · {{ TIPOS_BIEN[e.tipo] }} {{ e.marca or '' }} {{ e.modelo or '' }}{% if e.numero_inventario_oficial %} ({{ e.numero_inventario_oficial }}){% endif %} — {{ e.ubicacion_nombre }}</option>
+        {% endfor %}
+      </select>
+      <div class="form-text">Para monitores, teclados, mouse, etc. Se ubica donde esté esa computadora y se traslada con ella.</div>
+    </div>
+
+    <div id="bloque-especificaciones">
+      <h2 class="h6 text-muted mb-3">Especificaciones técnicas</h2>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">{{ campo('procesador', 'Procesador', datos.procesador, 'Ej. Intel Core i5-8400') }}</div>
+        <div class="col-md-3">{{ campo('ram_gb', 'RAM (GB)', datos.ram_gb | numero, '', 'text', 'inputmode="decimal"') }}</div>
+        <div class="col-md-3">{{ campo('disco_gb', 'Disco (GB)', datos.disco_gb | numero, '', 'text', 'inputmode="decimal"') }}</div>
+        <div class="col-md-6">{{ campo('sistema_operativo', 'Sistema operativo', datos.sistema_operativo, 'Ej. Windows 10 Pro') }}</div>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <label class="form-label" for="observaciones">Observaciones</label>
+      <textarea class="form-control" id="observaciones" name="observaciones" rows="2">{{ datos.observaciones or '' }}</textarea>
+    </div>
+
+    <button class="btn btn-success" type="submit">Guardar</button>
+    {% if nuevo %}<button class="btn btn-outline-success" type="submit" name="otro" value="1">Guardar y capturar otro igual</button>{% endif %}
+    <a class="btn btn-link" href="{{ url_for('inventario.lista') if nuevo else url_for('inventario.ficha', bien_id=bien.id) }}">Cancelar</a>
+  </div>
+</form>
+{% endif %}
+
+<script>
+  // Muestra solo los bloques que aplican al tipo elegido. Sin librerías externas.
+  (function () {
+    var conEspecificaciones = {{ TIPOS_CON_ESPECIFICACIONES | list | tojson }};
+    var conPerifericos = {{ TIPOS_CON_PERIFERICOS | list | tojson }};
+    var tipo = document.getElementById('tipo');
+    var asignado = document.getElementById('asignado_a_id');
+    var bloqueUbicacion = document.getElementById('bloque-ubicacion');
+    function actualizar() {
+      if (!tipo) return;
+      var esPc = conPerifericos.indexOf(tipo.value) !== -1;
+      document.getElementById('bloque-especificaciones').hidden = conEspecificaciones.indexOf(tipo.value) === -1;
+      document.getElementById('bloque-asignacion').hidden = esPc;
+      if (esPc && asignado) asignado.value = '';
+      if (bloqueUbicacion) bloqueUbicacion.hidden = !esPc && asignado && asignado.value !== '';
+    }
+    if (tipo) tipo.addEventListener('change', actualizar);
+    if (asignado) asignado.addEventListener('change', actualizar);
+    actualizar();
+  })();
+</script>
+{% endblock %}

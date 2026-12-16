@@ -9,27 +9,36 @@ from __future__ import annotations
 
 import os
 import secrets
+import sys
 from datetime import timedelta
 from pathlib import Path
 
 from flask import Flask, render_template
 
-from . import auditoria, auth, csrf, db, inicio, usuarios
+from . import auditoria, auth, csrf, db, importacion, inicio, inventario, ubicaciones, usuarios
+from .catalogos import COLOR_ESTADO, ESTADOS, folio
 from .permisos import NOMBRES_ROLES, tiene_permiso
-from .utiles import formato_fecha
+from .utiles import formato_fecha, formato_numero
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 
 def _directorio_datos(app: Flask) -> Path:
     """Carpeta donde viven la base de datos, la clave secreta y los respaldos.
 
-    Se puede cambiar con la variable de entorno SICE_DATA_DIR (lo usará el
-    instalador de Windows en la fase 4). Por defecto es la carpeta «instance/»
-    del proyecto, que está excluida del repositorio.
+    Orden de prioridad:
+      1. Variable de entorno SICE_DATA_DIR (pruebas; instalador en la fase 4).
+      2. Si corre como ejecutable (.exe): carpeta «datos/» junto al ejecutable.
+      3. En desarrollo: carpeta «instance/» del proyecto (excluida del repositorio).
     """
-    ruta = os.environ.get("SICE_DATA_DIR") or app.instance_path
-    return Path(ruta)
+    if os.environ.get("SICE_DATA_DIR"):
+        return Path(os.environ["SICE_DATA_DIR"])
+    if getattr(sys, "frozen", False):
+        # Ejecutable de PyInstaller: los datos van junto al .exe, en «datos/».
+        # Provisional para la prueba temprana; en la fase 4 el instalador fijará
+        # SICE_DATA_DIR (C:\ProgramData\SICE).
+        return Path(sys.executable).parent / "datos"
+    return Path(app.instance_path)
 
 
 def _clave_secreta(directorio: Path) -> str:
@@ -62,6 +71,8 @@ def create_app(config_prueba: dict | None = None) -> Flask:
         # La sesión dura una jornada; después hay que volver a iniciar sesión.
         PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
         CSRF_HABILITADO=True,
+        # Tamaño máximo de un archivo subido (importación de Excel).
+        MAX_CONTENT_LENGTH=5 * 1024 * 1024,
         VERSION=__version__,
     )
     if config_prueba:
@@ -80,12 +91,19 @@ def create_app(config_prueba: dict | None = None) -> Flask:
     app.register_blueprint(inicio.bp)
     app.register_blueprint(usuarios.bp)
     app.register_blueprint(auditoria.bp)
+    app.register_blueprint(ubicaciones.bp)
+    app.register_blueprint(inventario.bp)
+    app.register_blueprint(importacion.bp)
 
     # Utilidades disponibles en todas las plantillas.
     app.jinja_env.filters["fecha"] = formato_fecha
+    app.jinja_env.filters["folio"] = folio
+    app.jinja_env.filters["numero"] = formato_numero
     app.jinja_env.globals.update(
         tiene_permiso=tiene_permiso,
         NOMBRES_ROLES=NOMBRES_ROLES,
+        ESTADOS=ESTADOS,
+        COLOR_ESTADO=COLOR_ESTADO,
         version=__version__,
     )
 
@@ -99,6 +117,7 @@ def _registrar_errores(app: Flask) -> None:
         400: ("Solicitud no válida", "La solicitud no se pudo procesar. Si enviaste un formulario, vuelve a cargar la página e inténtalo de nuevo."),
         403: ("Sin permiso", "Tu usuario no tiene permiso para ver esta página."),
         404: ("No encontrado", "La página que buscas no existe."),
+        413: ("Archivo muy grande", "El archivo pesa más de 5 MB. Divídelo en varios archivos."),
         500: ("Error interno", "Ocurrió un error inesperado. El problema quedó registrado; avisa al administrador."),
     }
 
