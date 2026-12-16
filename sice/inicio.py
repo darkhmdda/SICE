@@ -5,6 +5,7 @@ Reúne lo que necesita atención hoy (fase 3):
 * préstamos vencidos o que vencen hoy,
 * equipos fuera de servicio,
 * mantenimiento preventivo que ya toca o toca pronto (fase 5),
+* laboratorios reservados hoy, consumibles por agotarse y licencias por vencer (fase 6),
 * y el resumen del inventario por estado y por ubicación.
 Cada bloque aparece solo si el usuario tiene permiso de verlo.
 """
@@ -19,6 +20,8 @@ from .fallas import resumen_pendientes as resumen_fallas
 from .permisos import tiene_permiso
 from .prestamos import resumen_pendientes as resumen_prestamos
 from .preventivo import resumen_pendientes as resumen_preventivo
+from .consumibles import resumen_bajos as resumen_consumibles
+from .laboratorio import reservaciones_de_hoy
 
 bp = Blueprint("inicio", __name__)
 
@@ -60,7 +63,15 @@ def tablero():
     return render_template(
         "inicio.html", resumen=resumen_inventario(), fallas=resumen_fallas(),
         prestamos=resumen_prestamos(), preventivo=resumen_preventivo(),
+        reservaciones=reservaciones_de_hoy(), consumibles=resumen_consumibles(), licencias=_avisos_licencias(),
     )
+
+
+def _avisos_licencias():
+    if not tiene_permiso(g.usuario["rol"], "inventario.ver"):
+        return None
+    from .software import avisos_licencias
+    return avisos_licencias()
 
 
 @bp.route("/e/<texto>")

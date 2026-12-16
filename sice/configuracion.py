@@ -9,6 +9,7 @@ la base de datos (y sobrevive a una restauración de respaldo):
 
     [respaldos]
     copia_en =       ; carpeta adicional (USB, otro disco) donde también se copia cada respaldo
+    copia_nube =     ; carpeta sincronizada con la nube (OneDrive, Google Drive…), fase 6
     conservar = 30   ; respaldos automáticos que se conservan
 
 El instalador crea este archivo (decisión 0011). Si no existe, se usan los valores por omisión.
@@ -24,7 +25,7 @@ CONSERVAR_PREDETERMINADO = 30
 
 _VALORES = {
     "servidor": {"red": "0", "puerto": str(PUERTO_PREDETERMINADO)},
-    "respaldos": {"copia_en": "", "conservar": str(CONSERVAR_PREDETERMINADO)},
+    "respaldos": {"copia_en": "", "copia_nube": "", "conservar": str(CONSERVAR_PREDETERMINADO)},
 }
 
 
@@ -44,17 +45,19 @@ def leer(directorio: str | Path) -> dict:
         "red": ini.get("servidor", "red").strip() in ("1", "si", "sí", "true"),
         "puerto": _entero(ini.get("servidor", "puerto"), PUERTO_PREDETERMINADO, 1024, 65535),
         "copia_en": ini.get("respaldos", "copia_en").strip(),
+        "copia_nube": ini.get("respaldos", "copia_nube").strip(),
         "conservar": _entero(ini.get("respaldos", "conservar"), CONSERVAR_PREDETERMINADO, 3, 365),
     }
 
 
 def guardar(directorio: str | Path, **cambios) -> dict:
-    """Actualiza solo las claves indicadas (red, puerto, copia_en, conservar)."""
+    """Actualiza solo las claves indicadas (red, puerto, copia_en, copia_nube, conservar)."""
     actual = leer(directorio)
     actual.update({k: v for k, v in cambios.items() if k in actual})
     ini = configparser.ConfigParser()
     ini["servidor"] = {"red": "1" if actual["red"] else "0", "puerto": str(actual["puerto"])}
-    ini["respaldos"] = {"copia_en": actual["copia_en"], "conservar": str(actual["conservar"])}
+    ini["respaldos"] = {"copia_en": actual["copia_en"], "copia_nube": actual["copia_nube"],
+                        "conservar": str(actual["conservar"])}
     with open(archivo(directorio), "w", encoding="utf-8") as salida:
         salida.write("; Configuración del SICE en esta PC. Ver docs/modulos/respaldos-y-red.md\n")
         ini.write(salida)

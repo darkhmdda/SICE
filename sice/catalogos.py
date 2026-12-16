@@ -234,3 +234,33 @@ COLOR_ESTADO_PREVENTIVO = {"vencido": "danger", "proximo": "warning", "al_dia": 
 
 # Solo reciben servicio preventivo los equipos en uso (no los fuera de servicio ni las bajas).
 ESTADOS_CON_PREVENTIVO = ("funciona", "con_falla")
+
+
+# ---------------------------------------------------------------------------
+# Extras (fase 6)
+# ---------------------------------------------------------------------------
+
+TIPOS_LICENCIA = {
+    "libre": "Software libre",
+    "gratuita": "Gratuita",
+    "educativa": "Licencia educativa",
+    "comercial": "Comercial (de pago)",
+}
+
+# Días antes del vencimiento de una licencia en que se avisa.
+DIAS_AVISO_LICENCIA = 30
+
+ESTADOS_RESERVACION = {"activa": "Activa", "cancelada": "Cancelada"}
+
+# Horario del plantel para la vista semanal de reservaciones (supuesto: pendientes-validacion).
+HORA_APERTURA = "07:00"
+HORA_CIERRE = "21:00"
+
+TIPOS_MOVIMIENTO_CONSUMIBLE = {
+    "entrada": "Entrada (compra o donación)",
+    "salida": "Salida (se entregó o se usó)",
+    "ajuste": "Ajuste (conteo físico)",
+}
+
+# Sugerencias para la unidad de un consumible (se puede escribir otra).
+UNIDADES_CONSUMIBLE = ("pieza", "caja", "paquete", "cartucho", "rollo", "litro", "metro", "juego")

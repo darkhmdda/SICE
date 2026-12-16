@@ -58,6 +58,17 @@ ACCIONES = {
     "plan.editar": "Edición de plan de mantenimiento preventivo",
     "plan.activar": "Plan de mantenimiento reactivado",
     "plan.desactivar": "Plan de mantenimiento desactivado",
+    "software.crear": "Alta de software",
+    "software.editar": "Edición de software",
+    "software.instalar": "Software instalado en un equipo",
+    "software.desinstalar": "Software desinstalado de un equipo",
+    "reservacion.crear": "Reservación de laboratorio",
+    "reservacion.cancelar": "Reservación cancelada",
+    "bitacora.registrar": "Uso de laboratorio registrado",
+    "bitacora.editar": "Corrección de la bitácora",
+    "consumible.crear": "Alta de consumible",
+    "consumible.editar": "Edición de consumible",
+    "consumible.movimiento": "Movimiento de consumible",
 }
 
 POR_PAGINA = 50

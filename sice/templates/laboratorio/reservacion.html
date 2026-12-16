@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}Reservación{% endblock %}
+{% block contenido %}
+<nav class="small mb-2"><a href="{{ url_for('laboratorio.semana', ubicacion=r.ubicacion_id, semana=r.fecha) }}">Laboratorios</a> / Reservación</nav>
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <h1 class="h3 mb-0">{{ r.ubicacion_nombre }} · {{ r.fecha | fecha }}</h1>
+  <span class="badge text-bg-{{ 'success' if r.estado == 'activa' else 'secondary' }}">{{ ESTADOS_RESERVACION[r.estado] }}</span>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card mb-3">
+      <dl class="card-body row mb-0">
+        <dt class="col-4">Horario</dt><dd class="col-8">{{ r.hora_inicio }} a {{ r.hora_fin }}</dd>
+        <dt class="col-4">Grupo</dt><dd class="col-8">{{ r.grupo }}</dd>
+        <dt class="col-4">Responsable</dt><dd class="col-8">{{ r.responsable }}</dd>
+        <dt class="col-4">Práctica</dt><dd class="col-8">{{ r.motivo or '—' }}</dd>
+        <dt class="col-4">Capturó</dt><dd class="col-8">{{ r.usuario_nombre or '—' }} · {{ r.creado_en | fecha }}</dd>
+        {% if r.estado == 'cancelada' %}<dt class="col-4">Se canceló</dt><dd class="col-8">{{ r.motivo_cancelacion }}</dd>{% endif %}
+      </dl>
+    </div>
+    {% if r.estado == 'activa' %}
+    {% if r.bitacora_id %}
+    <a class="btn btn-outline-primary" href="{{ url_for('laboratorio.ver_bitacora', registro_id=r.bitacora_id) }}"><i class="bi bi-journal-check"></i> Ver su registro en la bitácora</a>
+    {% elif r.fecha <= hoy %}
+    <a class="btn btn-success" href="{{ url_for('laboratorio.nueva_bitacora', reservacion=r.id) }}"><i class="bi bi-journal-plus"></i> Registrar el uso en la bitácora</a>
+    {% endif %}
+    {% endif %}
+  </div>
+  {% if puede_cancelar %}
+  <div class="col-lg-6">
+    <div class="card border-danger">
+      <div class="card-header bg-white text-danger fw-semibold">Cancelar reservación</div>
+      <form class="card-body" method="post" action="{{ url_for('laboratorio.cancelar', reservacion_id=r.id) }}">
+        {{ campo_csrf() }}
+        <label class="form-label small" for="motivo_cancelacion">Motivo</label>
+        <input class="form-control mb-2" id="motivo_cancelacion" name="motivo_cancelacion" required maxlength="200">
+        <button class="btn btn-outline-danger" type="submit">Cancelar reservación</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

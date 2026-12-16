@@ -1,0 +1,2 @@
+{% if c.bajo %}<span class="badge text-bg-{{ 'danger' if c.existencia == 0 else 'warning' }}">{{ 'Agotado' if c.existencia == 0 else 'Por agotarse' }}</span>{% endif %}
+{% if not c.activo %}<span class="badge text-bg-secondary">Desactivado</span>{% endif %}

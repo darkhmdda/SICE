@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block titulo %}{{ programa.nombre }}{% endblock %}
+{% block contenido %}
+{% set p = programa %}
+{% set gestiona = tiene_permiso(g.usuario.rol, 'software.gestionar') %}
+<nav class="small mb-2"><a href="{{ url_for('software.lista') }}">Software</a> / {{ p.nombre }}</nav>
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">{{ p.nombre }} {% if p.version %}<span class="text-muted fs-5">{{ p.version }}</span>{% endif %} {% include "software/_aviso.html" %}</h1>
+  {% if gestiona %}
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{{ url_for('software.editar', software_id=p.id) }}"><i class="bi bi-pencil"></i> Editar</a>
+    <form method="post" action="{{ url_for('software.cambiar_activo', software_id=p.id) }}">{{ campo_csrf() }}
+      <button class="btn btn-outline-secondary" type="submit">{{ 'Desactivar' if p.activo else 'Reactivar' }}</button></form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Licencia</div>
+      <dl class="card-body row mb-0 small">
+        <dt class="col-5">Tipo</dt><dd class="col-7">{{ TIPOS_LICENCIA.get(p.tipo_licencia, p.tipo_licencia) }}</dd>
+        <dt class="col-5">En uso</dt><dd class="col-7">{{ p.en_uso }} equipo{{ 's' if p.en_uso != 1 }}</dd>
+        <dt class="col-5">Licencias</dt><dd class="col-7">{{ p.licencias or 'Sin límite' }}</dd>
+        <dt class="col-5">Vence</dt><dd class="col-7">{{ p.vence | fecha or '—' }}</dd>
+        <dt class="col-5">No. / contrato</dt><dd class="col-7 text-break">{{ p.clave_o_contrato or '—' }}</dd>
+        {% if p.notas %}<dt class="col-12">Notas</dt><dd class="col-12" style="white-space: pre-line">{{ p.notas }}</dd>{% endif %}
+      </dl>
+    </div>
+
+    {% if gestiona and p.activo %}
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold"><i class="bi bi-download"></i> Registrar instalación</div>
+      <div class="card-body">
+        <form method="get" class="mb-2">
+          <label class="form-label small" for="ubicacion">Ubicación</label>
+          <select class="form-select form-select-sm" id="ubicacion" name="ubicacion" onchange="this.form.submit()">
+            <option value="">Elige…</option>
+            {% for u in ubicaciones %}<option value="{{ u.id }}" {{ 'selected' if ubicacion_id == u.id }}>{{ u.nombre }}</option>{% endfor %}
+          </select>
+          <noscript><button class="btn btn-sm btn-secondary mt-1">Ver equipos</button></noscript>
+        </form>
+        {% if ubicacion_id %}
+        {% if equipos %}
+        <form method="post" action="{{ url_for('software.instalar', software_id=p.id) }}">
+          {{ campo_csrf() }}
+          <input type="hidden" name="ubicacion_id" value="{{ ubicacion_id }}">
+          <div class="small mb-1"><a href="#" onclick="document.querySelectorAll('.marca-equipo:not(:disabled)').forEach(c => c.checked = true); return false">Marcar todos</a></div>
+          <div class="border rounded p-2 mb-2" style="max-height: 260px; overflow-y: auto">
+            {% for e in equipos %}
+            <div class="form-check small">
+              <input class="form-check-input marca-equipo" type="checkbox" name="bienes" value="{{ e.id }}" id="b{{ e.id }}" {{ 'disabled checked' if e.ya_tiene }}>
+              <label class="form-check-label" for="b{{ e.id }}">{{ e.id | folio }} {{ TIPOS_BIEN.get(e.tipo, e.tipo) }} {{ e.marca or '' }}{% if e.ya_tiene %} <span class="text-muted">(ya lo tiene)</span>{% endif %}</label>
+            </div>
+            {% endfor %}
+          </div>
+          <label class="form-label small" for="fecha">Fecha</label>
+          <input class="form-control form-control-sm mb-2" type="date" id="fecha" name="fecha" value="{{ hoy }}" max="{{ hoy }}">
+          <input class="form-control form-control-sm mb-2" name="observaciones" placeholder="Observaciones (opcional)">
+          <button class="btn btn-sm btn-success" type="submit">Registrar en los marcados</button>
+        </form>
+        {% else %}
+        <p class="small text-muted mb-0">No hay computadoras en esta ubicación.</p>
+        {% endif %}
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Instalado en ({{ vigentes | length }})</div>
+      {% if vigentes %}
+      <div class="table-responsive">
+        <table class="table tabla-compacta mb-0 align-middle">
+          <thead class="table-light"><tr><th>Equipo</th><th>Ubicación</th><th>Desde</th>{% if gestiona %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+          {% for i in vigentes %}
+            <tr>
+              <td class="text-nowrap"><a href="{{ url_for('inventario.ficha', bien_id=i.bien_id) }}">{{ i.bien_id | folio }}</a> <span class="small">{{ TIPOS_BIEN.get(i.tipo, i.tipo) }} {{ i.marca or '' }}</span>
+                {% if i.estado == 'dado_de_baja' %}<span class="badge text-bg-secondary">dado de baja</span>{% endif %}
+                {% if i.observaciones %}<div class="small text-muted">{{ i.observaciones }}</div>{% endif %}</td>
+              <td class="small">{{ i.ubicacion_nombre }}</td>
+              <td class="small text-nowrap">{{ i.fecha_instalacion | fecha }}</td>
+              {% if gestiona %}
+              <td class="text-end">
+                <form method="post" action="{{ url_for('software.desinstalar', instalacion_id=i.id) }}" onsubmit="return confirm('¿Registrar que se desinstaló de {{ i.bien_id | folio }}?')">
+                  {{ campo_csrf() }}<button class="btn btn-sm btn-outline-secondary" type="submit">Desinstalar</button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body small text-muted">No está registrado en ningún equipo.</div>
+      {% endif %}
+    </div>
+
+    {% if historial %}
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Historial de desinstalaciones</div>
+      <ul class="list-group list-group-flush">
+        {% for i in historial %}
+        <li class="list-group-item small"><a href="{{ url_for('inventario.ficha', bien_id=i.bien_id) }}">{{ i.bien_id | folio }}</a> · {{ i.ubicacion_nombre }} · del {{ i.fecha_instalacion | fecha }} al {{ i.fecha_desinstalacion | fecha }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

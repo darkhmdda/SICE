@@ -63,9 +63,15 @@ SICE/
 │   ├── importacion.py      # Importación desde Excel y plantilla
 │   ├── fallas.py           # Reportes de falla y su seguimiento
 │   ├── mantenimiento.py    # Servicios de mantenimiento
+│   ├── preventivo.py       # Planes y calendario de mantenimiento preventivo
 │   ├── prestamos.py        # Préstamos, devoluciones y vale
+│   ├── reportes.py         # Estadísticas, etiquetas con QR y dirección corta /e/<folio>
+│   ├── exportar.py         # Excel y PDF de cualquier lista
+│   ├── software.py         # Software y licencias por equipo
+│   ├── laboratorio.py      # Reservaciones y bitácora de uso de los laboratorios
+│   ├── consumibles.py      # Consumibles: existencias, movimientos y avisos
 │   ├── respaldos.py        # Respaldos automáticos y manuales, restauración
-│   ├── configuracion.py    # sice.ini (red, puerto, USB de respaldo)
+│   ├── configuracion.py    # sice.ini (red, puerto, USB y nube de respaldo)
 │   ├── red.py              # Direcciones de la PC, ¿ya corre el SICE?
 │   ├── escritorio.py       # SICE.exe: servidor en segundo plano + ícono junto al reloj
 │   ├── utiles.py           # Fechas y otras utilidades

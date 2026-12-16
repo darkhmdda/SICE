@@ -54,7 +54,7 @@ Documentación: [módulo de inventario](../modulos/inventario.md), [empaquetado]
 
 ## Pendiente o pospuesto
 
-- Probar el `.exe` en una PC real del plantel ([empaquetado](../empaquetado.md#probarlo-en-una-pc-del-plantel)).
+- Probar el `.exe` en una PC real del plantel ([empaquetado](../empaquetado.md#instalar-en-la-pc-del-plantel)).
 - Ajustar la importación cuando se tenga el formato real.
 - La importación no asigna periféricos a computadoras.
 - Exportar el inventario a Excel o PDF, etiquetas QR y reporte de especificaciones contra lo que pide cada carrera → fase 5.

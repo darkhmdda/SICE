@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar programa' if programa else 'Agregar programa' }}{% endblock %}
+{% block contenido %}
+<nav class="small mb-2"><a href="{{ url_for('software.lista') }}">Software</a> / {{ programa.nombre if programa else 'Agregar programa' }}</nav>
+<h1 class="h3 mb-3">{{ 'Editar programa' if programa else 'Agregar programa al catálogo' }}</h1>
+<form method="post" class="card shadow-sm" style="max-width: 760px">
+  {{ campo_csrf() }}
+  <div class="card-body p-4">
+    <div class="row g-3 mb-3">
+      <div class="col-md-8">
+        <label class="form-label" for="nombre">Programa</label>
+        <input class="form-control" id="nombre" name="nombre" value="{{ datos.nombre }}" required maxlength="80" placeholder="Ej. «Paquetería de oficina»">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="version">Versión <span class="text-muted">(opcional)</span></label>
+        <input class="form-control" id="version" name="version" value="{{ datos.version or '' }}" maxlength="30">
+      </div>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label" for="tipo_licencia">Tipo de licencia</label>
+        <select class="form-select" id="tipo_licencia" name="tipo_licencia" required>
+          <option value="">Elige…</option>
+          {% for clave, texto in TIPOS_LICENCIA.items() %}<option value="{{ clave }}" {{ 'selected' if datos.tipo_licencia == clave }}>{{ texto }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="licencias">Licencias</label>
+        <input class="form-control" type="number" min="1" id="licencias" name="licencias" value="{{ datos.licencias or '' }}">
+        <div class="form-text">Vacío = sin límite</div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="vence">Vence</label>
+        <input class="form-control" type="date" id="vence" name="vence" value="{{ datos.vence or '' }}">
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="clave_o_contrato">Número de licencia, contrato o factura <span class="text-muted">(opcional)</span></label>
+      <input class="form-control" id="clave_o_contrato" name="clave_o_contrato" value="{{ datos.clave_o_contrato or '' }}" maxlength="120">
+      <div class="form-text">No escribas aquí contraseñas: cualquiera que pueda ver el inventario lo puede leer.</div>
+    </div>
+    <div class="mb-4">
+      <label class="form-label" for="notas">Notas <span class="text-muted">(opcional)</span></label>
+      <textarea class="form-control" id="notas" name="notas" rows="3">{{ datos.notas or '' }}</textarea>
+    </div>
+    <button class="btn btn-success" type="submit">Guardar</button>
+    <a class="btn btn-link" href="{{ url_for('software.detalle', software_id=programa.id) if programa else url_for('software.lista') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

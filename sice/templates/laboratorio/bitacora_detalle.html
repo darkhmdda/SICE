@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_falla %}
+{% block titulo %}Bitácora {{ registro.fecha | fecha }}{% endblock %}
+{% block contenido %}
+<nav class="small mb-2"><a href="{{ url_for('laboratorio.bitacora') }}">Bitácora de uso</a> / {{ registro.fecha | fecha }}</nav>
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">{{ registro.ubicacion_nombre }} · {{ registro.fecha | fecha }}</h1>
+  {% if puede_editar %}<a class="btn btn-outline-primary" href="{{ url_for('laboratorio.editar_bitacora', registro_id=registro.id) }}"><i class="bi bi-pencil"></i> Corregir</a>{% endif %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card mb-3">
+      <dl class="card-body row mb-0">
+        <dt class="col-4">Horario</dt><dd class="col-8">{{ registro.hora_inicio }} a {{ registro.hora_fin or '(sin hora de salida)' }}</dd>
+        <dt class="col-4">Grupo</dt><dd class="col-8">{{ registro.grupo }}{% if registro.alumnos is not none %} · {{ registro.alumnos }} alumnos{% endif %}</dd>
+        <dt class="col-4">Responsable</dt><dd class="col-8">{{ registro.responsable }}</dd>
+        <dt class="col-4">Actividad</dt><dd class="col-8">{{ registro.actividad or '—' }}</dd>
+        <dt class="col-4">Incidencias</dt><dd class="col-8" style="white-space: pre-line">{{ registro.incidencias or 'Ninguna' }}</dd>
+        <dt class="col-4">Capturó</dt><dd class="col-8">{{ registro.usuario_nombre or '—' }} · {{ registro.creado_en | fecha }}</dd>
+        {% if registro.reservacion_id %}<dt class="col-4">Reservación</dt><dd class="col-8"><a href="{{ url_for('laboratorio.reservacion', reservacion_id=registro.reservacion_id) }}">Ver</a></dd>{% endif %}
+      </dl>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header bg-white fw-semibold d-flex justify-content-between">
+        <span>Fallas reportadas ese día en este lugar</span>
+        {% if tiene_permiso(g.usuario.rol, 'fallas.reportar') %}<a class="small fw-normal" href="{{ url_for('fallas.nueva') }}">Reportar falla</a>{% endif %}
+      </div>
+      {% if fallas %}
+      <ul class="list-group list-group-flush">
+        {% for f in fallas %}
+        <li class="list-group-item small d-flex justify-content-between gap-2">
+          <span>{% if tiene_permiso(g.usuario.rol, 'fallas.ver') %}<a href="{{ url_for('fallas.detalle', falla_id=f.id) }}">F-{{ f.anio }}-{{ '%04d' % f.numero }}</a>{% else %}F-{{ f.anio }}-{{ '%04d' % f.numero }}{% endif %}
+            · {{ f.bien_id | folio }} · {{ f.fecha_reporte[11:16] }}
+            <div class="text-muted">{{ f.descripcion | truncate(80) }}{% if f.grupo %} · grupo {{ f.grupo }}{% endif %}</div></span>
+          <span>{{ badge_falla(f.estado) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="card-body small text-muted">No se reportaron fallas ese día en {{ registro.ubicacion_nombre }}.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

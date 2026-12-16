@@ -479,10 +479,12 @@ def ficha(bien_id: int):
     prestamos = [calculos_prestamo(p) for p in prestamos]
     prestado = next((p for p in prestamos if p["pendiente"]), None)
     from .preventivo import preventivo_de_bien  # import aquí para evitar import circular
+    from .software import software_de_bien
     return render_template(
         "inventario/ficha.html", bien=bien, perifericos=perifericos, equipo=equipo,
         movimientos=movimientos, ubicaciones=ubicaciones_activas(), fallas=fallas, mantenimientos=mantenimientos,
         prestamos=prestamos, prestado=prestado, preventivo=preventivo_de_bien(bien),
+        software=software_de_bien(bien_id), es_computadora=bien["tipo"] in TIPOS_CON_ESPECIFICACIONES,
         # Marcado con falla pero sin reporte pendiente (p. ej. importado así desde Excel).
         falla_sin_reporte=bien["estado"] in ("con_falla", "fuera_de_servicio")
         and not any(f["estado"] in ("abierta", "en_proceso") for f in fallas),

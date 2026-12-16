@@ -12,7 +12,7 @@ Estados: ✅ terminada · 🚧 en curso · ⏳ pendiente
 | 3 | Préstamos y tablero de pendientes | 2 | ✅ v0.4.0 |
 | 4 | Instalador de Windows, red local y respaldos | 12 | ✅ v0.5.0 |
 | 5 | Reportes, etiquetas QR y prevención | 6, 14, 15, 17, 19, 21 | ✅ v0.6.0 |
-| 6 | Extras opcionales | 8, 11, 16, 20 | ⏳ |
+| 6 | Extras: software, laboratorios, consumibles y nube | 8, 11, 13, 16, 20 | ✅ v0.7.0 |
 
 Los números de problema se refieren a la tabla de [requerimientos](requerimientos.md#problemas-detectados).
 
@@ -108,11 +108,12 @@ Detalle: [fases/fase-4.md](fases/fase-4.md)
 - [x] Última actualización del antivirus por equipo y plan para actualizarlo por USB (problema 14).
 - [x] Correcciones de la prueba de la 0.5.0: ícono nítido en la barra de tareas, menú fijo arriba, tablas que no se parten y equipos importados con falla que no aparecían en Fallas.
 
-## Fase 6 · Extras opcionales ⏳
+## Fase 6 · Extras: software, laboratorios, consumibles y nube ✅
 
-Se priorizan según lo que se valide en el plantel.
-- Software instalado por equipo o laboratorio (problema 8).
-- Bitácora de uso del laboratorio por grupo y horario (problemas 11 y 13).
-- Reservación del laboratorio (problema 20).
-- Consumibles con existencia mínima y aviso (problema 16).
-- Respaldo a la nube si las oficinas tienen internet estable.
+- [x] Software y licencias por equipo o por laboratorio, con avisos de licencias de más y por vencer (problema 8).
+- [x] Bitácora de uso del laboratorio por grupo y horario, ligada a las fallas (problemas 11 y 13).
+- [x] Reservación del laboratorio con horario semanal, sin choques y repetición semanal (problema 20).
+- [x] Consumibles con existencia mínima, movimientos y aviso (problema 16).
+- [x] Respaldo a la nube mediante una carpeta sincronizada.
+
+Detalle: [fases/fase-6.md](fases/fase-6.md)

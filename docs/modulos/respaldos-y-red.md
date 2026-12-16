@@ -21,6 +21,9 @@ Página **Administración → Respaldos y red** (permiso `respaldos.gestionar`, 
 - Se guardan en `<carpeta de datos>\respaldos\sice-AAAAMMDD-HHMMSS-<tipo>.db`.
 - Se hacen con la API de respaldo de SQLite: la copia es consistente aunque alguien esté capturando en ese momento.
 - **Copia adicional** a una USB u otro disco: se configura la carpeta (por ejemplo `E:\Respaldos SICE`). Si no está conectada, el respaldo se hace igual en la PC y la página lo avisa.
+- **Copia a la nube** (fase 6, opcional): una segunda carpeta, dentro de la carpeta que sincroniza el programa de nube de la oficina. El SICE solo copia el archivo ahí; ese programa lo sube cuando hay internet. El SICE no se conecta a internet ni guarda contraseñas ([decisión 0014](../decisiones/0014-extras-de-la-fase-6.md)).
+  - Si la carpeta no existe al guardar la configuración, no se guarda. Si deja de existir después, el respaldo se hace igual y se avisa.
+- En la USB y en la carpeta de la nube también se conservan solo los N respaldos automáticos más recientes; los manuales no se borran.
 - **Descargar** cualquier respaldo desde el navegador.
 - **Restaurar:**
   1. Se elige un respaldo y se escribe `RESTAURAR` para confirmar.
@@ -48,6 +51,7 @@ puerto = 8090
 
 [respaldos]
 copia_en =       ; carpeta adicional (USB)
+copia_nube =     ; carpeta sincronizada con la nube (fase 6)
 conservar = 30   ; automáticos que se conservan
 ```
 

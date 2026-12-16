@@ -11,8 +11,8 @@ La información no debe depender de una sola persona: cada quien entra con su us
 | Rol | Clave | Para quién | Estado |
 |---|---|---|---|
 | Administrador | `admin` | El encargado del inventario | Activo |
-| Oficina | `oficina` | Personal administrativo | Activo: consulta el inventario, reporta fallas y registra préstamos |
-| Docente | `docente` | Docentes que reportan fallas | Activo desde la fase 2: consulta el inventario y reporta fallas |
+| Oficina | `oficina` | Personal administrativo | Activo: consulta el inventario, reporta fallas, registra préstamos, maneja consumibles y usa los laboratorios |
+| Docente | `docente` | Docentes que reportan fallas | Activo desde la fase 2: consulta el inventario, reporta fallas y, desde la fase 6, reserva laboratorios y llena la bitácora |
 
 ## Permisos
 
@@ -35,6 +35,11 @@ Las vistas piden **permisos**, no roles. La tabla de verdad está en `sice/permi
 | `prestamos.ver` | Consultar los préstamos y sus vales | ✅ | ✅ | — |
 | `prestamos.gestionar` | Registrar préstamos, devoluciones, prórrogas y cancelaciones | ✅ | ✅ | — |
 | `respaldos.gestionar` | Hacer, descargar y restaurar respaldos; configurar la red local | ✅ | — | — |
+| `software.gestionar` | Alta de programas y licencias; instalarlos y desinstalarlos de los equipos | ✅ | — | — |
+| `laboratorio.usar` | Ver el horario y la bitácora, reservar, registrar uso; cancelar y corregir lo propio | ✅ | ✅ | ✅ |
+| `laboratorio.administrar` | Cancelar o corregir reservaciones y registros de cualquier persona | ✅ | — | — |
+| `consumibles.ver` | Consultar los consumibles y sus existencias | ✅ | ✅ | — |
+| `consumibles.gestionar` | Alta de consumibles; entradas, salidas y conteos | ✅ | ✅ | — |
 
 > Que la oficina solo consulte el inventario y que solo el administrador atienda las fallas son **supuestos**: si en el plantel es distinto, basta con ajustar `PERMISOS_POR_ROL` en `sice/permisos.py`.
 

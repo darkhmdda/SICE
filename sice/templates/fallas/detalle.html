@@ -34,6 +34,7 @@
         <dl class="row mb-0 small">
           <dt class="col-sm-4">Reportó</dt><dd class="col-sm-8">{{ falla.reportado_por }}{% if falla.grupo %} · grupo {{ falla.grupo }}{% endif %}</dd>
           <dt class="col-sm-4">Fecha</dt><dd class="col-sm-8">{{ falla.fecha_reporte | fecha }} ({{ falla.dias }} día{{ 's' if falla.dias != 1 }}{{ ' abierta' if pendiente }})</dd>
+          {% if uso_laboratorio %}<dt class="col-sm-4">En el lugar</dt><dd class="col-sm-8">{% for b in uso_laboratorio %}{% if tiene_permiso(g.usuario.rol, 'laboratorio.usar') %}<a href="{{ url_for('laboratorio.ver_bitacora', registro_id=b.id) }}">grupo {{ b.grupo }}</a>{% else %}grupo {{ b.grupo }}{% endif %} con {{ b.responsable }} ({{ b.hora_inicio }}–{{ b.hora_fin or '…' }}){{ '; ' if not loop.last }}{% endfor %} <span class="text-muted">según la bitácora</span></dd>{% endif %}
           <dt class="col-sm-4">Causa</dt><dd class="col-sm-8">{{ CAUSAS_FALLA.get(falla.causa, '—') if falla.causa else '—' }}{% if falla.causa and pendiente %} <span class="text-muted">(probable)</span>{% endif %}</dd>
           {% if falla.atendida_por_nombre %}<dt class="col-sm-4">Atiende</dt><dd class="col-sm-8">{{ falla.atendida_por_nombre }} desde {{ falla.fecha_atencion | fecha }}</dd>{% endif %}
           {% if falla.solucion %}<dt class="col-sm-4">Solución</dt><dd class="col-sm-8">{{ falla.solucion }}</dd>{% endif %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar consumible' if consumible else 'Agregar consumible' }}{% endblock %}
+{% block contenido %}
+<nav class="small mb-2"><a href="{{ url_for('consumibles.lista') }}">Consumibles</a> / {{ consumible.nombre if consumible else 'Agregar' }}</nav>
+<h1 class="h3 mb-3">{{ 'Editar consumible' if consumible else 'Agregar consumible' }}</h1>
+<form method="post" class="card shadow-sm" style="max-width: 680px">
+  {{ campo_csrf() }}
+  <div class="card-body p-4">
+    <div class="mb-3">
+      <label class="form-label" for="nombre">Nombre</label>
+      <input class="form-control" id="nombre" name="nombre" value="{{ datos.nombre }}" required maxlength="80" placeholder="Ej. «Tóner de la impresora de Dirección»">
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-4">
+        <label class="form-label" for="unidad">Unidad</label>
+        <input class="form-control" id="unidad" name="unidad" value="{{ datos.unidad }}" list="unidades" required maxlength="20">
+        <datalist id="unidades">{% for u in UNIDADES %}<option value="{{ u }}">{% endfor %}</datalist>
+      </div>
+      {% if not consumible %}
+      <div class="col-md-4">
+        <label class="form-label" for="existencia">Hay ahora</label>
+        <input class="form-control" type="number" min="0" step="any" id="existencia" name="existencia" value="{{ datos.existencia | numero }}">
+      </div>
+      {% endif %}
+      <div class="col-md-4">
+        <label class="form-label" for="minimo">Avisar al llegar a</label>
+        <input class="form-control" type="number" min="0" step="any" id="minimo" name="minimo" value="{{ datos.minimo | numero }}">
+      </div>
+    </div>
+    {% if consumible %}<p class="small text-muted">La existencia ({{ consumible.existencia | numero }} {{ consumible.unidad }}) solo cambia con entradas, salidas o un ajuste por conteo.</p>{% endif %}
+    <div class="mb-4">
+      <label class="form-label" for="para_que">Para qué o para qué equipo <span class="text-muted">(opcional)</span></label>
+      <input class="form-control" id="para_que" name="para_que" value="{{ datos.para_que or '' }}" maxlength="120">
+    </div>
+    <button class="btn btn-success" type="submit">Guardar</button>
+    <a class="btn btn-link" href="{{ url_for('consumibles.detalle', consumible_id=consumible.id) if consumible else url_for('consumibles.lista') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

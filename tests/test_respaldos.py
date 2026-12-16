@@ -23,7 +23,7 @@ def contar_bienes(app):
 
 
 def test_configuracion_con_valores_por_omision_y_guardado(tmp_path):
-    assert configuracion.leer(tmp_path) == {"red": False, "puerto": 8090, "copia_en": "", "conservar": 30}
+    assert configuracion.leer(tmp_path) == {"red": False, "puerto": 8090, "copia_en": "", "copia_nube": "", "conservar": 30}
     configuracion.guardar(tmp_path, red=True, conservar=10)
     assert configuracion.leer(tmp_path)["red"] is True
     assert configuracion.leer(tmp_path)["conservar"] == 10
@@ -133,13 +133,17 @@ def test_respaldo_antes_de_migrar(tmp_path, monkeypatch):
     monkeypatch.setenv("SICE_DATA_DIR", str(tmp_path))
     app = create_app({"TESTING": True})
     con = conectar(app.config["DATABASE"])
-    # Simula una base de la versión anterior (sin la migración 0005).
-    con.executescript("DROP TABLE planes_mantenimiento; DROP INDEX ix_mantenimientos_bien_tipo; PRAGMA user_version = 4;")
+    # Simula una base de la versión anterior (sin la migración 0006).
+    con.executescript(
+        "DROP TABLE consumibles_movimientos; DROP TABLE consumibles; DROP TABLE bitacora_uso;"
+        " DROP TABLE reservaciones; DROP TABLE software_instalado; DROP TABLE software;"
+        " PRAGMA user_version = 5;"
+    )
     con.close()
     app = create_app({"TESTING": True})
-    assert [r["motivo"] for r in respaldos.listar(tmp_path)] == ["antes-de-migrar-0005"]
+    assert [r["motivo"] for r in respaldos.listar(tmp_path)] == ["antes-de-migrar-0006"]
     con = conectar(app.config["DATABASE"])
-    assert con.execute("PRAGMA user_version").fetchone()[0] >= 5
+    assert con.execute("PRAGMA user_version").fetchone()[0] >= 6
     con.close()
     # Arrancar otra vez no vuelve a respaldar.
     create_app({"TESTING": True})

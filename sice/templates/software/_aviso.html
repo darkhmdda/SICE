@@ -1,0 +1,5 @@
+{# Avisos de licencia de un programa (p): de más, vencida o por vencer. #}
+{% if p.excedidas %}<span class="badge text-bg-danger" title="Hay más instalaciones que licencias">{{ p.excedidas }} de más</span>{% endif %}
+{% if p.vencida %}<span class="badge text-bg-danger">Vencida</span>
+{% elif p.por_vencer %}<span class="badge text-bg-warning">{{ 'Vence hoy' if p.dias_para_vencer == 0 else 'Vence en ' ~ p.dias_para_vencer ~ ' d' }}</span>{% endif %}
+{% if not p.activo %}<span class="badge text-bg-secondary">Desactivado</span>{% endif %}

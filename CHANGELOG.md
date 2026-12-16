@@ -10,6 +10,34 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 _Nada todavía._
 
+## [0.7.0] – 2026-12-16 · Fase 6: software, laboratorios, consumibles y nube
+
+### Agregado
+- **Software y licencias** (menú Recursos):
+  - Catálogo de programas con tipo de licencia, cuántas se tienen, vencimiento y número de licencia o contrato.
+  - Registrar en qué computadoras está cada programa: en una o en todo un laboratorio a la vez; también desde la ficha del equipo («Software instalado»).
+  - Desinstalar guarda la fecha y deja el historial.
+  - Avisos de **licencias de más** y de **licencias por vencer** (30 días) o vencidas, también en el inicio.
+- **Laboratorios** (menú nuevo):
+  - **Reservaciones** con horario semanal de lunes a sábado. Dos reservaciones del mismo laboratorio nunca se enciman; un clic en un hueco libre lo aparta.
+  - **Repetir cada semana** para el horario del semestre (todo o nada si alguna semana choca).
+  - Cancelar con motivo: cada quien lo suyo y el administrador cualquiera.
+  - **Bitácora de uso**: grupo, horario, responsable, alumnos, actividad e incidencias; se llena desde la reservación con un botón.
+  - La **ficha de una falla dice qué grupo estaba** en el laboratorio a esa hora, y el registro de la bitácora muestra las fallas de ese día.
+  - «Laboratorios hoy» en el tablero de inicio.
+- **Consumibles** (menú Recursos):
+  - Existencia, unidad y mínimo, con entradas, salidas (nunca más de lo que hay) y ajustes por conteo físico.
+  - Aviso al llegar al mínimo en el inicio y con número amarillo en el menú.
+  - El PDF trae una columna para el conteo físico.
+- **Copia de cada respaldo a la nube:** una segunda carpeta, dentro de la que sincroniza el programa de nube de la oficina. El SICE sigue sin conectarse a internet.
+- Exportar a Excel y PDF el software, la bitácora y los consumibles.
+- **Migración 0006:** tablas `software`, `software_instalado`, `reservaciones`, `bitacora_uso`, `consumibles` y `consumibles_movimientos`.
+- Permisos `software.gestionar`, `laboratorio.usar`, `laboratorio.administrar`, `consumibles.ver` y `consumibles.gestionar`. Decisión 0014. 162 pruebas automáticas.
+
+### Cambiado
+- El menú tiene dos secciones más («Laboratorios» y «Recursos»). Se abre en una sola línea desde 1200 px de ancho; en pantallas más chicas se usa el botón ☰. Entre 1200 y 1399 px oculta los íconos para que todo quepa.
+- La tarjeta «Fallas por atender» del inicio ya no se estira hasta el alto de la columna de al lado.
+
 ## [0.6.0] – 2026-12-16 · Fase 5: reportes, etiquetas QR y mantenimiento preventivo
 
 ### Agregado

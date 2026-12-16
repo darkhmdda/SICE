@@ -111,6 +111,47 @@
     </div>
     {% endif %}
 
+    {% if es_computadora or software %}
+    {% set gestiona_software = tiene_permiso(g.usuario.rol, 'software.gestionar') %}
+    <div class="card mb-3" id="software">
+      <div class="card-header bg-white fw-semibold d-flex justify-content-between">
+        <span>Software instalado ({{ software | length }})</span>
+        <a class="small fw-normal" href="{{ url_for('software.lista') }}">Catálogo</a>
+      </div>
+      {% if software %}
+      <ul class="list-group list-group-flush">
+        {% for s in software %}
+        <li class="list-group-item small d-flex justify-content-between align-items-center gap-2">
+          <span><a href="{{ url_for('software.detalle', software_id=s.software_id) }}">{{ s.nombre }}</a> {{ s.version or '' }}
+            <span class="text-muted">· desde {{ s.fecha_instalacion | fecha }}</span></span>
+          {% if gestiona_software %}
+          <form method="post" action="{{ url_for('software.desinstalar', instalacion_id=s.id) }}" onsubmit="return confirm('¿Registrar que se desinstaló {{ s.nombre }}?')">
+            {{ campo_csrf() }}<input type="hidden" name="volver" value="ficha">
+            <button class="btn btn-sm btn-link p-0" type="submit">Desinstalar</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="card-body small text-muted py-2">Sin programas registrados.</div>
+      {% endif %}
+      {% if gestiona_software and bien.estado != 'dado_de_baja' %}
+      {% set opciones = programas_para_instalar() %}
+      {% if opciones %}
+      <form class="card-footer bg-white d-flex flex-wrap gap-2" method="post" action="{{ url_for('software.instalar_en_equipo', bien_id=bien.id) }}">
+        {{ campo_csrf() }}
+        <select class="form-select form-select-sm w-auto flex-grow-1" name="software_id" required aria-label="Programa">
+          <option value="">Agregar programa…</option>
+          {% for o in opciones %}<option value="{{ o.id }}">{{ o.nombre }} {{ o.version or '' }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm btn-outline-success" type="submit">Registrar</button>
+      </form>
+      {% endif %}
+      {% endif %}
+    </div>
+    {% endif %}
+
     <div class="card mb-3">
       <div class="card-header bg-white fw-semibold">Fallas ({{ fallas | length }})</div>
       <ul class="list-group list-group-flush">

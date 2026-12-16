@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Corregir registro' if registro else 'Registrar uso' }}{% endblock %}
+{% block contenido %}
+<nav class="small mb-2"><a href="{{ url_for('laboratorio.bitacora') }}">Bitácora de uso</a> / {{ 'Corregir registro' if registro else 'Registrar uso' }}</nav>
+<h1 class="h3 mb-3">{{ 'Corregir registro de la bitácora' if registro else 'Registrar uso del laboratorio' }}</h1>
+{% if reservacion %}<div class="alert alert-info small" style="max-width: 760px">Datos tomados de la reservación del {{ reservacion.fecha | fecha }}. Ajusta lo que haya cambiado.</div>{% endif %}
+<form method="post" class="card shadow-sm" style="max-width: 760px">
+  {{ campo_csrf() }}
+  {% if reservacion %}<input type="hidden" name="reservacion" value="{{ reservacion.id }}">{% endif %}
+  <div class="card-body p-4">
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label" for="ubicacion_id">Laboratorio</label>
+        <select class="form-select" id="ubicacion_id" name="ubicacion_id" required>
+          <option value="">Elige…</option>
+          {% for u in lugares %}<option value="{{ u.id }}" {{ 'selected' if datos.ubicacion_id == u.id }}>{{ u.nombre }}</option>{% endfor %}
+          {% if registro and registro.ubicacion_id not in lugares | map(attribute='id') | list %}<option value="{{ registro.ubicacion_id }}" selected>{{ registro.ubicacion_nombre }}</option>{% endif %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="fecha">Fecha</label>
+        <input class="form-control" type="date" id="fecha" name="fecha" value="{{ datos.fecha }}" max="{{ hoy }}" required>
+      </div>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3">
+        <label class="form-label" for="hora_inicio">Entrada</label>
+        <input class="form-control" type="time" id="hora_inicio" name="hora_inicio" value="{{ datos.hora_inicio }}" required>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label" for="hora_fin">Salida</label>
+        <input class="form-control" type="time" id="hora_fin" name="hora_fin" value="{{ datos.hora_fin or '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="grupo">Grupo</label>
+        <input class="form-control" id="grupo" name="grupo" value="{{ datos.grupo }}" required maxlength="40">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label" for="alumnos">Alumnos</label>
+        <input class="form-control" type="number" min="0" id="alumnos" name="alumnos" value="{{ datos.alumnos if datos.alumnos is not none else '' }}">
+      </div>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label" for="responsable">Responsable</label>
+        <input class="form-control" id="responsable" name="responsable" value="{{ datos.responsable }}" required maxlength="80">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="actividad">Actividad o práctica</label>
+        <input class="form-control" id="actividad" name="actividad" value="{{ datos.actividad or '' }}" maxlength="120">
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="form-label" for="incidencias">Incidencias <span class="text-muted">(opcional)</span></label>
+      <textarea class="form-control" id="incidencias" name="incidencias" rows="3" placeholder="Equipo maltratado, desconfigurado, faltante… Si un equipo quedó dañado, repórtalo también en Fallas.">{{ datos.incidencias or '' }}</textarea>
+    </div>
+    <button class="btn btn-success" type="submit">Guardar</button>
+    <a class="btn btn-link" href="{{ url_for('laboratorio.ver_bitacora', registro_id=registro.id) if registro else url_for('laboratorio.bitacora') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

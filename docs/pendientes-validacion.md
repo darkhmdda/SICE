@@ -33,6 +33,9 @@ Por ahora no es posible hacer las preguntas ni conseguir el Excel o formato real
 | Una falla se considera **atrasada** a los 2 (alta), 7 (media) o 15 (baja) días | Valores razonables para un plantel. | Se ajustan en `DIAS_ATRASO` (`sice/catalogos.py`). |
 | El **antivirus** se actualiza **cada 30 días** y la **limpieza física** cada **180**, en todas las computadoras | Frecuencias habituales sin internet en el laboratorio. | Se cambian desde Mantenimiento → Preventivo (editar el plan), sin tocar código. |
 | La **PC servidor conserva su IP** en la red | Las etiquetas con QR llevan esa dirección. | Pedir una IP fija o reservada en el módem; si cambia, el folio impreso sigue sirviendo para buscar el equipo. |
+| El plantel abre de **lunes a sábado, de 07:00 a 21:00**, y los laboratorios se reservan por **horas libres** (no por módulos fijos) | Cubre los dos turnos habituales. | Se ajustan `HORA_APERTURA` y `HORA_CIERRE` (`sice/catalogos.py`); si se usan módulos fijos, se cambia el formulario de reservar (la tabla guarda horas libres). |
+| Los **docentes** reservan, llenan la bitácora y ven el horario; la **oficina** además maneja los **consumibles** | Es quien suele recibir y entregar el material. | Se ajusta en `sice/permisos.py`. |
+| Hay un **programa de nube** que sincroniza una carpeta en la PC servidor (opcional) | El SICE no se conecta a internet. | Sin él, se usa solo la copia a USB (ya funciona así). |
 | Las etiquetas se imprimen en **papel adhesivo tamaño carta** y se recortan | No sabemos si hay hojas de etiquetas de un tamaño fijo. | Se agrega el tamaño exacto en `TAMANOS_ETIQUETA` y en el CSS de `reportes/etiquetas.html`. |
 
 ## Registro de respuestas

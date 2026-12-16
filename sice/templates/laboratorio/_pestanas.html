@@ -1,0 +1,5 @@
+{# Pestañas de la sección Laboratorios. #}
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><a class="nav-link{{ ' active' if request.endpoint in ('laboratorio.semana', 'laboratorio.reservar', 'laboratorio.reservacion') }}" href="{{ url_for('laboratorio.semana', ubicacion=ubicacion_id if ubicacion_id is defined else none) }}"><i class="bi bi-calendar-week"></i> Reservaciones</a></li>
+  <li class="nav-item"><a class="nav-link{{ ' active' if 'bitacora' in request.endpoint }}" href="{{ url_for('laboratorio.bitacora') }}"><i class="bi bi-journal-text"></i> Bitácora de uso</a></li>
+</ul>

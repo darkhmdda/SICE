@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macros.html" import paginacion, menu_exportar %}
+{% block titulo %}Bitácora de laboratorios{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Laboratorios</h1>
+  <div class="d-flex flex-wrap gap-2">
+    {{ menu_exportar('laboratorio.exportar_bitacora') }}
+    <a class="btn btn-success" href="{{ url_for('laboratorio.nueva_bitacora') }}"><i class="bi bi-journal-plus"></i> Registrar uso</a>
+  </div>
+</div>
+{% include "laboratorio/_pestanas.html" %}
+
+<form class="row g-2 align-items-end mb-3" method="get">
+  <div class="col-lg-3">
+    <label class="form-label small" for="q">Buscar</label>
+    <input class="form-control form-control-sm" id="q" name="q" value="{{ filtros.q }}" placeholder="Grupo, responsable, actividad…">
+  </div>
+  <div class="col-sm-6 col-lg-2">
+    <label class="form-label small" for="ubicacion">Laboratorio</label>
+    <select class="form-select form-select-sm" id="ubicacion" name="ubicacion">
+      <option value="">Todos</option>
+      {% for u in lugares %}<option value="{{ u.id }}" {{ 'selected' if filtros.ubicacion == u.id }}>{{ u.nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-lg-2"><label class="form-label small" for="desde">Desde</label><input class="form-control form-control-sm" type="date" id="desde" name="desde" value="{{ filtros.desde }}"></div>
+  <div class="col-6 col-lg-2"><label class="form-label small" for="hasta">Hasta</label><input class="form-control form-control-sm" type="date" id="hasta" name="hasta" value="{{ filtros.hasta }}"></div>
+  <div class="col-auto"><div class="form-check mb-1">
+    <input class="form-check-input" type="checkbox" id="incidencias" name="incidencias" value="1" {{ 'checked' if filtros.incidencias }}>
+    <label class="form-check-label small" for="incidencias">Solo con incidencias</label></div></div>
+  <div class="col-auto"><button class="btn btn-sm btn-primary" type="submit">Filtrar</button></div>
+</form>
+
+{% if registros %}
+<div class="table-responsive card">
+  <table class="table tabla-compacta mb-0 align-middle">
+    <thead class="table-light"><tr><th>Fecha</th><th>Horario</th><th>Laboratorio</th><th>Grupo</th><th>Responsable</th><th>Actividad</th><th>Incidencias</th></tr></thead>
+    <tbody>
+    {% for b in registros %}
+      <tr>
+        <td class="text-nowrap"><a href="{{ url_for('laboratorio.ver_bitacora', registro_id=b.id) }}">{{ b.fecha | fecha }}</a></td>
+        <td class="small text-nowrap">{{ b.hora_inicio }}–{{ b.hora_fin or '…' }}</td>
+        <td class="small">{{ b.ubicacion_nombre }}</td>
+        <td class="text-nowrap">{{ b.grupo }}</td>
+        <td class="small">{{ b.responsable }}</td>
+        <td class="small">{{ b.actividad or '' }}</td>
+        <td class="small">{% if b.incidencias %}<span class="text-danger"><i class="bi bi-exclamation-circle"></i> {{ b.incidencias | truncate(60) }}</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ paginacion('laboratorio.bitacora', pagina, paginas, total) }}
+{% else %}
+<div class="alert alert-info">No hay registros{{ ' con esos filtros' if request.args }}. Cada vez que un grupo use un laboratorio, regístralo aquí: así se sabe quién estaba cuando algo se descompuso.</div>
+{% endif %}
+{% endblock %}

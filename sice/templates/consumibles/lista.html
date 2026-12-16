@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import menu_exportar %}
+{% block titulo %}Consumibles{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Consumibles</h1>
+  <div class="d-flex flex-wrap gap-2">
+    {{ menu_exportar('consumibles.exportar') }}
+    {% if tiene_permiso(g.usuario.rol, 'consumibles.gestionar') %}
+    <a class="btn btn-success" href="{{ url_for('consumibles.nuevo') }}"><i class="bi bi-plus-lg"></i> Agregar consumible</a>
+    {% endif %}
+  </div>
+</div>
+
+<form class="row g-2 align-items-end mb-3" method="get">
+  <div class="col-md-5">
+    <label class="form-label small" for="q">Buscar</label>
+    <input class="form-control form-control-sm" id="q" name="q" value="{{ busqueda }}" placeholder="Nombre o para qué se usa">
+  </div>
+  <div class="col-auto"><div class="form-check mb-1">
+    <input class="form-check-input" type="checkbox" id="bajos" name="bajos" value="1" {{ 'checked' if bajos }}>
+    <label class="form-check-label small" for="bajos">Solo los que hay que pedir</label></div></div>
+  <div class="col-auto"><div class="form-check mb-1">
+    <input class="form-check-input" type="checkbox" id="inactivos" name="inactivos" value="1" {{ 'checked' if todos }}>
+    <label class="form-check-label small" for="inactivos">Incluir desactivados</label></div></div>
+  <div class="col-auto"><button class="btn btn-sm btn-primary" type="submit">Filtrar</button></div>
+</form>
+
+{% if consumibles %}
+<div class="table-responsive card">
+  <table class="table tabla-compacta mb-0 align-middle">
+    <thead class="table-light"><tr><th>Consumible</th><th>Para qué</th><th class="text-end">Existencia</th><th class="text-end">Mínimo</th><th></th></tr></thead>
+    <tbody>
+    {% for c in consumibles %}
+      <tr class="{{ 'text-muted' if not c.activo }}">
+        <td><a href="{{ url_for('consumibles.detalle', consumible_id=c.id) }}">{{ c.nombre }}</a></td>
+        <td class="small">{{ c.para_que or '' }}</td>
+        <td class="text-end text-nowrap fw-semibold">{{ c.existencia | numero }} <span class="fw-normal small text-muted">{{ c.unidad }}</span></td>
+        <td class="text-end small">{{ c.minimo | numero }}</td>
+        <td class="text-nowrap">{% include "consumibles/_estado.html" %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="small text-muted mt-2">Se avisa cuando la existencia llega al mínimo. El PDF trae una columna en blanco para el conteo físico.</p>
+{% else %}
+<div class="alert alert-info">{% if busqueda or bajos %}Ningún consumible coincide.{% else %}Aún no hay consumibles. Agrega lo que se guarda para los equipos: tóner, tinta, cables, mouse y teclados de repuesto…{% endif %}</div>
+{% endif %}
+{% endblock %}

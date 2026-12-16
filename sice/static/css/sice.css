@@ -18,6 +18,15 @@ body { background-color: #f5f6f8; }
   box-shadow: inset 0 -3px 0 #fff;
 }
 .navbar-sice .nav-link .badge { font-size: .7rem; vertical-align: text-top; }
+.navbar-sice .nav-link { white-space: nowrap; }
+/* Con el menú abierto en una sola línea pero en pantallas medianas (1200–1399 px), sin íconos
+   y con el nombre del usuario recortado, para que todo quepa sin partirse en dos renglones. */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .navbar-sice .navbar-nav > .nav-item > .nav-link > .bi:first-child { display: none; }
+  .navbar-sice .nav-link { padding-left: .5rem !important; padding-right: .5rem !important; }
+  .navbar-sice .nombre-usuario { max-width: 5.5rem !important; }
+}
+.navbar-sice .nombre-usuario { display: inline-block; max-width: 8rem; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .tarjeta-indicador { color: inherit; transition: box-shadow .15s; }
 .tarjeta-indicador:hover { box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .08); }
 
@@ -27,3 +36,16 @@ body { background-color: #f5f6f8; }
 /* Barras horizontales de las estadísticas (sin librerías de gráficas). */
 .barra-estadistica { height: .55rem; background-color: #e7efe9; border-radius: .3rem; overflow: hidden; }
 .barra-estadistica > div { height: 100%; background-color: var(--sice-verde); }
+
+/* Horario semanal de los laboratorios. */
+.horario-semana { table-layout: fixed; min-width: 760px; }
+.horario-semana th, .horario-semana td { font-size: .85rem; vertical-align: top; padding: .3rem; }
+.horario-semana .hora { width: 4.2rem; text-align: right; }
+.horario-semana .hoy { background-color: #f1f8f4; }
+.horario-semana .reservacion {
+  background-color: #e3f0e8; border-left: 3px solid var(--sice-verde); border-radius: .3rem;
+  padding: .2rem .35rem; color: #183d29; line-height: 1.25;
+}
+.horario-semana .reservacion:hover { background-color: #d3e8db; }
+.horario-semana .libre { display: block; text-align: center; color: #c3c9cf; text-decoration: none; }
+.horario-semana td:hover .libre { color: var(--sice-verde); }

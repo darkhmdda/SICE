@@ -19,3 +19,4 @@ Formato de cada archivo: **Contexto → Decisión → Consecuencias**, con fecha
 | [0011](0011-instalacion-windows.md) | Instalación en Windows: ventana de Edge, datos en ProgramData, sice.ini y puerto 8090 | Aceptada |
 | [0012](0012-prestamos-con-varios-equipos.md) | Un préstamo agrupa varios equipos que se devuelven por separado | Aceptada |
 | [0013](0013-preventivo-calculado.md) | El preventivo se calcula con los servicios registrados; las etiquetas usan una dirección corta | Aceptada |
+| [0014](0014-extras-de-la-fase-6.md) | Reservaciones sin choques, bitácora ligada a las fallas, existencias por movimientos y nube por carpeta sincronizada | Aceptada |

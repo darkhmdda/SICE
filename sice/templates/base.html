@@ -21,7 +21,7 @@
   {% if g.usuario %}
   {% set avisos_menu = avisos_del_menu() %}
   {# sticky-top: el menú se queda visible al bajar por listas largas. #}
-  <nav class="navbar navbar-expand-lg navbar-dark navbar-sice sticky-top mb-4">
+  <nav class="navbar navbar-expand-xl navbar-dark navbar-sice sticky-top mb-4">
     <div class="container-fluid">
       <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="{{ url_for('inicio.tablero') }}"><img src="{{ url_for('static', filename='img/sice-chico.svg') }}?v={{ version }}" alt="" width="28" height="28"> SICE</a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menú">
@@ -45,6 +45,21 @@
           {% if tiene_permiso(g.usuario.rol, 'inventario.ver') %}
           <li class="nav-item"><a class="nav-link{{ ' active' if seccion_actual == 'reportes' }}"{% if seccion_actual == 'reportes' %} aria-current="page"{% endif %} href="{{ url_for('reportes.tablero') }}"><i class="bi bi-bar-chart"></i> Reportes</a></li>
           {% endif %}
+          {% if tiene_permiso(g.usuario.rol, 'laboratorio.usar') %}
+          <li class="nav-item"><a class="nav-link{{ ' active' if seccion_actual == 'laboratorio' }}"{% if seccion_actual == 'laboratorio' %} aria-current="page"{% endif %} href="{{ url_for('laboratorio.semana') }}"><i class="bi bi-calendar-week"></i> Laboratorios</a></li>
+          {% endif %}
+          {# Software y consumibles van juntos en «Recursos». #}
+          {% set ver_software = tiene_permiso(g.usuario.rol, 'inventario.ver') %}
+          {% set ver_consumibles = tiene_permiso(g.usuario.rol, 'consumibles.ver') %}
+          {% if ver_software or ver_consumibles %}
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle{{ ' active' if seccion_actual in ('software', 'consumibles') }}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-boxes"></i> Recursos {% if avisos_menu.consumibles_bajos %}<span class="badge rounded-pill text-bg-warning" title="Consumibles por agotarse">{{ avisos_menu.consumibles_bajos }}</span>{% endif %}</a>
+            <ul class="dropdown-menu">
+              {% if ver_software %}<li><a class="dropdown-item{{ ' active' if seccion_actual == 'software' }}" href="{{ url_for('software.lista') }}"><i class="bi bi-disc"></i> Software y licencias</a></li>{% endif %}
+              {% if ver_consumibles %}<li><a class="dropdown-item{{ ' active' if seccion_actual == 'consumibles' }}" href="{{ url_for('consumibles.lista') }}"><i class="bi bi-box2"></i> Consumibles {% if avisos_menu.consumibles_bajos %}<span class="badge rounded-pill text-bg-warning">{{ avisos_menu.consumibles_bajos }}</span>{% endif %}</a></li>{% endif %}
+            </ul>
+          </li>
+          {% endif %}
           {# Las opciones de administración van juntas en un menú desplegable. #}
           {% set opciones_admin = [
               ('ubicaciones.gestionar', 'ubicaciones', 'ubicaciones.lista', 'geo-alt', 'Ubicaciones'),
@@ -67,8 +82,8 @@
           {% endif %}
         </ul>
         <div class="dropdown">
-          <button class="btn btn-outline-light btn-sm dropdown-toggle" data-bs-toggle="dropdown">
-            <i class="bi bi-person-circle"></i> {{ g.usuario.nombre }}
+          <button class="btn btn-outline-light btn-sm dropdown-toggle boton-usuario" data-bs-toggle="dropdown" title="{{ g.usuario.nombre }}">
+            <i class="bi bi-person-circle"></i> <span class="nombre-usuario">{{ g.usuario.nombre }}</span>
           </button>
           <ul class="dropdown-menu dropdown-menu-end">
             <li><span class="dropdown-item-text small text-muted">{{ NOMBRES_ROLES[g.usuario.rol] }}</span></li>

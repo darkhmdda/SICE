@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block titulo %}Laboratorios{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Laboratorios</h1>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-success" href="{{ url_for('laboratorio.nueva_bitacora', ubicacion=ubicacion_id) }}"><i class="bi bi-journal-plus"></i> Registrar uso</a>
+    {% if lugares %}<a class="btn btn-success" href="{{ url_for('laboratorio.reservar', ubicacion=ubicacion_id) }}"><i class="bi bi-calendar-plus"></i> Reservar</a>{% endif %}
+  </div>
+</div>
+{% include "laboratorio/_pestanas.html" %}
+
+{% if not lugares %}
+<div class="alert alert-info">Primero hay que registrar las ubicaciones (laboratorios) en Administración → Ubicaciones.</div>
+{% else %}
+<form class="d-flex flex-wrap gap-2 align-items-center mb-3" method="get">
+  <select class="form-select form-select-sm w-auto" name="ubicacion" onchange="this.form.submit()" aria-label="Laboratorio">
+    {% for u in lugares %}<option value="{{ u.id }}" {{ 'selected' if u.id == ubicacion_id }}>{{ u.nombre }}</option>{% endfor %}
+  </select>
+  <input type="hidden" name="semana" value="{{ dias[0].isoformat() }}">
+  <div class="btn-group btn-group-sm">
+    <a class="btn btn-outline-secondary" href="{{ url_for('laboratorio.semana', ubicacion=ubicacion_id, semana=anterior) }}" title="Semana anterior"><i class="bi bi-chevron-left"></i></a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('laboratorio.semana', ubicacion=ubicacion_id) }}">Esta semana</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('laboratorio.semana', ubicacion=ubicacion_id, semana=siguiente) }}" title="Semana siguiente"><i class="bi bi-chevron-right"></i></a>
+  </div>
+  <span class="small text-muted">Del {{ dias[0].strftime('%d/%m') }} al {{ dias[-1].strftime('%d/%m/%Y') }} · {{ total }} reservación{{ 'es' if total != 1 }}</span>
+  <noscript><button class="btn btn-sm btn-secondary">Ver</button></noscript>
+</form>
+
+<div class="table-responsive card">
+  <table class="table table-bordered mb-0 horario-semana">
+    <thead class="table-light">
+      <tr><th class="hora"></th>
+        {% for d in dias %}<th class="{{ 'hoy' if d == hoy }}">{{ nombres_dias[loop.index0] }} <span class="fw-normal text-muted">{{ d.strftime('%d/%m') }}</span></th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+    {% for h in horas %}
+      <tr>
+        <th class="hora small text-muted">{{ '%02d' % h }}:00</th>
+        {% for d in dias %}
+        {% set lista = celdas.get((d.isoformat(), h), []) %}
+        <td class="{{ 'hoy' if d == hoy }}">
+          {% for r in lista %}
+          <a class="reservacion d-block text-decoration-none mb-1" href="{{ url_for('laboratorio.reservacion', reservacion_id=r.id) }}">
+            <span class="fw-semibold">{{ r.hora_inicio }}–{{ r.hora_fin }}</span> {{ r.grupo }}
+            <span class="d-block text-truncate">{{ r.responsable }}</span>
+            {% if r.bitacora_id %}<i class="bi bi-journal-check" title="Ya tiene registro en la bitácora"></i>{% endif %}
+          </a>
+          {% endfor %}
+          {% if not lista and d >= hoy %}<a class="libre" href="{{ url_for('laboratorio.reservar', ubicacion=ubicacion_id, fecha=d.isoformat(), hora='%02d:00' % h) }}" title="Reservar a esta hora" aria-label="Reservar {{ nombres_dias[loop.index0] }} a las {{ h }}"><i class="bi bi-plus"></i></a>{% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="small text-muted mt-2">Cada reservación aparece en la hora en que empieza. Haz clic en un espacio libre para apartarlo.</p>
+{% endif %}
+{% endblock %}

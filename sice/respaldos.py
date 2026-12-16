@@ -10,6 +10,10 @@
   se borran solos.
 * Si en sice.ini hay una carpeta «copia_en» (USB u otro disco) y está
   disponible, cada respaldo también se copia ahí.
+* Respaldo a la nube (fase 6): «copia_nube» es una carpeta que un programa de
+  sincronización (OneDrive, Google Drive) sube a internet cuando hay conexión.
+  El SICE solo copia el archivo; no necesita internet ni guarda contraseñas de
+  ningún servicio. Ahí también se conservan solo los N automáticos más recientes.
 * Restaurar: primero se respalda el estado actual («antes-de-restaurar») y luego
   se copia el respaldo sobre la base en uso, también con sqlite3.backup.
 
@@ -85,20 +89,37 @@ def crear(ruta_db: str | Path, directorio_datos: str | Path, motivo: str) -> dic
         copia_sqlite.close()
         origen.close()
 
-    resultado = {"ruta": destino, "copia": None, "aviso": None}
+    resultado = {"ruta": destino, "copia": None, "copias": [], "aviso": None}
     ajustes = configuracion.leer(directorio_datos)
-    if ajustes["copia_en"]:
-        externa = Path(ajustes["copia_en"])
+    avisos = []
+    for clave in ("copia_en", "copia_nube"):
+        if not ajustes[clave]:
+            continue
+        externa = Path(ajustes[clave])
         try:
             if not externa.is_dir():
                 raise OSError("la carpeta no existe o no está conectada")
             shutil.copy2(destino, externa / destino.name)
-            resultado["copia"] = externa / destino.name
+            resultado["copias"].append(externa / destino.name)
+            if motivo == "automatico":
+                _depurar_carpeta(externa, ajustes["conservar"])
         except OSError as error:
-            resultado["aviso"] = f"No se pudo copiar a «{externa}»: {error}"
+            avisos.append(f"No se pudo copiar a «{externa}»: {error}")
+    resultado["copia"] = resultado["copias"][0] if resultado["copias"] else None
+    resultado["aviso"] = " ".join(avisos) or None
     if motivo == "automatico":
         depurar(directorio_datos, ajustes["conservar"])
     return resultado
+
+
+def _depurar_carpeta(externa: Path, conservar: int) -> None:
+    """En la USB o la carpeta de la nube, deja solo los «conservar» automáticos más recientes."""
+    automaticos = sorted(externa.glob("sice-*-automatico*.db"), reverse=True)
+    for archivo in automaticos[conservar:]:
+        try:
+            archivo.unlink()
+        except OSError:
+            pass
 
 
 def listar(directorio_datos: str | Path) -> list[dict]:
@@ -236,9 +257,10 @@ def lista():
     respaldos = listar(_datos())
     ultimo_automatico = next((r for r in respaldos if r["motivo"] == "automatico"), None)
     copia_disponible = bool(ajustes["copia_en"]) and Path(ajustes["copia_en"]).is_dir()
+    nube_disponible = bool(ajustes["copia_nube"]) and Path(ajustes["copia_nube"]).is_dir()
     return render_template(
         "respaldos/lista.html", respaldos=respaldos, ajustes=ajustes, ultimo_automatico=ultimo_automatico,
-        copia_disponible=copia_disponible, carpeta_respaldos=str(carpeta(_datos())), carpeta_datos=_datos(),
+        copia_disponible=copia_disponible, nube_disponible=nube_disponible, carpeta_respaldos=str(carpeta(_datos())), carpeta_datos=_datos(),
         direcciones=direcciones_locales(), puerto_actual=request.host.rsplit(":", 1)[-1] if ":" in request.host else "80",
     )
 
@@ -252,11 +274,13 @@ def crear_manual():
         flash(f"No se pudo hacer el respaldo: {error}", "danger")
         return redirect(url_for("respaldos.lista"))
     registrar("respaldo.crear", "respaldos", None, {
-        "archivo": resultado["ruta"].name, **({"copia": str(resultado["copia"])} if resultado["copia"] else {}),
+        "archivo": resultado["ruta"].name,
+        **({"copia": ", ".join(str(c) for c in resultado["copias"])} if resultado["copias"] else {}),
     })
     get_db().commit()
     flash(f"Respaldo creado: {resultado['ruta'].name}"
-          + (f" (también se copió a {resultado['copia'].parent})." if resultado["copia"] else "."), "success")
+          + (f" (también se copió a {', '.join(str(c.parent) for c in resultado['copias'])})."
+             if resultado["copias"] else "."), "success")
     if resultado["aviso"]:
         flash(resultado["aviso"], "warning")
     return redirect(url_for("respaldos.lista"))
@@ -311,15 +335,20 @@ def restaurar_vista():
 def configurar():
     antes = configuracion.leer(_datos())
     copia_en = (request.form.get("copia_en") or "").strip()
+    copia_nube = (request.form.get("copia_nube") or "").strip()
     conservar = request.form.get("conservar", type=int)
     red = request.form.get("red") == "1"
     if copia_en and not Path(copia_en).is_dir():
         flash(f"La carpeta «{copia_en}» no existe o no está conectada. Conecta la USB y vuelve a intentarlo.", "danger")
         return redirect(url_for("respaldos.lista"))
+    if copia_nube and not Path(copia_nube).is_dir():
+        flash(f"La carpeta «{copia_nube}» no existe. Instala y abre el programa de OneDrive o Google Drive "
+              "en esta PC y elige una carpeta dentro de él.", "danger")
+        return redirect(url_for("respaldos.lista"))
     if conservar is None or not 3 <= conservar <= 365:
         flash("Indica cuántos respaldos automáticos conservar (de 3 a 365).", "danger")
         return redirect(url_for("respaldos.lista"))
-    despues = configuracion.guardar(_datos(), copia_en=copia_en, conservar=conservar, red=red)
+    despues = configuracion.guardar(_datos(), copia_en=copia_en, copia_nube=copia_nube, conservar=conservar, red=red)
     cambios = diferencias(antes, despues)
     if cambios:
         registrar("respaldo.configurar", "configuracion", None, cambios)

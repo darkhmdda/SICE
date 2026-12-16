@@ -378,8 +378,12 @@ def detalle(falla_id: int):
         "SELECT * FROM mantenimientos WHERE falla_id = ? ORDER BY fecha, id", (falla_id,)
     ).fetchall()
     otras = _otras_pendientes(falla)
+    # Quién usaba el laboratorio cuando se reportó (bitácora de uso, problema 13).
+    from .laboratorio import uso_a_la_hora  # import aquí para evitar import circular
+    ubicacion_id = db.execute("SELECT ubicacion_id FROM bienes WHERE id = ?", (falla["bien_id"],)).fetchone()[0]
     return render_template("fallas/detalle.html", falla=falla, seguimiento=seguimiento,
                            mantenimientos=mantenimientos, otras_pendientes=otras,
+                           uso_laboratorio=uso_a_la_hora(ubicacion_id, falla["fecha_reporte"]),
                            hoy=date.today().isoformat())
 
 

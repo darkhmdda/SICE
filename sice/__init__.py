@@ -15,14 +15,14 @@ from pathlib import Path
 
 from flask import Flask, g, render_template, request
 
-from . import (auditoria, auth, csrf, db, fallas, importacion, inicio, inventario, mantenimiento, preventivo,
-               prestamos, reportes, respaldos, ubicaciones, usuarios)
+from . import (auditoria, auth, consumibles, csrf, db, fallas, importacion, inicio, inventario, laboratorio,
+               mantenimiento, preventivo, prestamos, reportes, respaldos, software, ubicaciones, usuarios)
 from . import catalogos
 from .catalogos import folio
 from .permisos import NOMBRES_ROLES, tiene_permiso
 from .utiles import formato_fecha, formato_numero
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 
 def _directorio_datos(app: Flask) -> Path:
@@ -112,6 +112,9 @@ def create_app(config_prueba: dict | None = None) -> Flask:
     app.register_blueprint(preventivo.bp)
     app.register_blueprint(prestamos.bp)
     app.register_blueprint(reportes.bp)
+    app.register_blueprint(software.bp)
+    app.register_blueprint(laboratorio.bp)
+    app.register_blueprint(consumibles.bp)
     app.register_blueprint(respaldos.bp)
 
     # Utilidades disponibles en todas las plantillas.
@@ -127,7 +130,7 @@ def create_app(config_prueba: dict | None = None) -> Flask:
             "ESTADOS", "COLOR_ESTADO", "TIPOS_FALLA", "CAUSAS_FALLA", "PRIORIDADES", "COLOR_PRIORIDAD",
             "ESTADOS_FALLA", "COLOR_ESTADO_FALLA", "TIPOS_SEGUIMIENTO", "TIPOS_MANTENIMIENTO", "DIAS_ATRASO",
             "ESTADOS_PRESTAMO", "COLOR_ESTADO_PRESTAMO", "ESTADOS_PREVENTIVO", "COLOR_ESTADO_PREVENTIVO",
-            "TIPOS_BIEN",
+            "TIPOS_BIEN", "TIPOS_LICENCIA", "ESTADOS_RESERVACION", "TIPOS_MOVIMIENTO_CONSUMIBLE",
         )},
         avisos_del_menu=_avisos_del_menu,
         version=__version__,
@@ -152,10 +155,11 @@ SECCION_DE_MODULO = {"importacion": "inventario", "preventivo": "mantenimiento"}
 
 
 def _avisos_del_menu() -> dict:
-    """Números del menú: fallas atrasadas, préstamos vencidos y equipos a los que ya les toca un
-    servicio preventivo (solo si el usuario puede verlos o atenderlos)."""
+    """Números del menú: fallas atrasadas, préstamos vencidos, equipos a los que ya les toca un
+    servicio preventivo y consumibles por agotarse (solo si el usuario puede verlos o atenderlos)."""
     if "avisos_menu" not in g:
-        avisos = {"fallas_atrasadas": 0, "prestamos_vencidos": 0, "preventivos_vencidos": 0}
+        avisos = {"fallas_atrasadas": 0, "prestamos_vencidos": 0, "preventivos_vencidos": 0,
+                  "consumibles_bajos": 0}
         if g.get("usuario") is not None:
             rol = g.usuario["rol"]
             if tiene_permiso(rol, "fallas.ver"):
@@ -164,6 +168,8 @@ def _avisos_del_menu() -> dict:
                 avisos["prestamos_vencidos"] = prestamos.contar_vencidos()
             if tiene_permiso(rol, "mantenimiento.registrar"):
                 avisos["preventivos_vencidos"] = preventivo.contar_vencidos()
+            if tiene_permiso(rol, "consumibles.gestionar"):
+                avisos["consumibles_bajos"] = consumibles.contar_bajos()
         g.avisos_menu = avisos
     return g.avisos_menu
 

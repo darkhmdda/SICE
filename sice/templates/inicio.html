@@ -47,7 +47,7 @@
   {# ---- Fallas pendientes ---- #}
   {% if fallas %}
   <div class="{{ 'col-xl-7' if prestamos or resumen else 'col-12' }}">
-    <div class="card h-100">
+    <div class="card">
       <div class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
         <span class="fw-semibold"><i class="bi bi-exclamation-triangle"></i> Fallas por atender</span>
         <span class="small">{% for p, n in fallas.por_prioridad.items() if n %}{{ badge_prioridad(p) }} {{ n }}&nbsp;&nbsp;{% endfor %}
@@ -121,6 +121,63 @@
       {% else %}
       <div class="card-body text-muted small"><i class="bi bi-check-circle text-success"></i> Todo al día.</div>
       {% endif %}
+    </div>
+    {% endif %}
+
+    {# ---- Laboratorios reservados hoy ---- #}
+    {% if reservaciones is not none %}
+    <div class="card">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-calendar-week"></i> Laboratorios hoy</span>
+        <a class="small" href="{{ url_for('laboratorio.semana') }}">Ver horario</a>
+      </div>
+      {% if reservaciones %}
+      <ul class="list-group list-group-flush">
+        {% for r in reservaciones %}
+        <li class="list-group-item small d-flex justify-content-between gap-2">
+          <span><a href="{{ url_for('laboratorio.reservacion', reservacion_id=r.id) }}">{{ r.hora_inicio }}–{{ r.hora_fin }}</a> · {{ r.ubicacion_nombre }}
+            <div class="text-muted">{{ r.grupo }} · {{ r.responsable }}</div></span>
+          {% if r.con_bitacora %}<span class="text-success text-nowrap"><i class="bi bi-journal-check"></i> en bitácora</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="card-body text-muted small">No hay reservaciones para hoy.</div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {# ---- Consumibles por agotarse y licencias por vencer: solo aparecen si hay algo ---- #}
+    {% if consumibles %}
+    <div class="card border-warning">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-box2"></i> Consumibles por pedir</span>
+        <a class="small" href="{{ url_for('consumibles.lista', bajos=1) }}">Ver todos</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for c in consumibles[:6] %}
+        <li class="list-group-item small d-flex justify-content-between gap-2">
+          <a href="{{ url_for('consumibles.detalle', consumible_id=c.id) }}">{{ c.nombre }}</a>
+          <span class="text-nowrap {{ 'text-danger fw-semibold' if c.existencia == 0 }}">{{ 'Agotado' if c.existencia == 0 else 'quedan ' ~ (c.existencia | numero) ~ ' ' ~ c.unidad }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    {% if licencias %}
+    <div class="card border-warning">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-disc"></i> Licencias de software</span>
+        <a class="small" href="{{ url_for('software.lista') }}">Ver catálogo</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for p in licencias %}
+        <li class="list-group-item small d-flex justify-content-between gap-2">
+          <a href="{{ url_for('software.detalle', software_id=p.id) }}">{{ p.nombre }} {{ p.version or '' }}</a>
+          <span class="text-nowrap">{% include "software/_aviso.html" %}</span>
+        </li>
+        {% endfor %}
+      </ul>
     </div>
     {% endif %}
 

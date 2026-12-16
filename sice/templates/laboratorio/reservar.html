@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titulo %}Reservar laboratorio{% endblock %}
+{% block contenido %}
+<nav class="small mb-2"><a href="{{ url_for('laboratorio.semana', ubicacion=datos.ubicacion_id) }}">Laboratorios</a> / Reservar</nav>
+<h1 class="h3 mb-3">Reservar laboratorio</h1>
+<form method="post" class="card shadow-sm" style="max-width: 760px">
+  {{ campo_csrf() }}
+  <div class="card-body p-4">
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label" for="ubicacion_id">Laboratorio</label>
+        <select class="form-select" id="ubicacion_id" name="ubicacion_id" required>
+          <option value="">Elige…</option>
+          {% for u in lugares %}<option value="{{ u.id }}" {{ 'selected' if datos.ubicacion_id == u.id }}>{{ u.nombre }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="fecha">Fecha</label>
+        <input class="form-control" type="date" id="fecha" name="fecha" value="{{ datos.fecha }}" min="{{ hoy }}" required>
+      </div>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3">
+        <label class="form-label" for="hora_inicio">De</label>
+        <input class="form-control" type="time" id="hora_inicio" name="hora_inicio" value="{{ datos.hora_inicio }}" min="{{ HORA_APERTURA }}" max="{{ HORA_CIERRE }}" step="300" required>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label" for="hora_fin">A</label>
+        <input class="form-control" type="time" id="hora_fin" name="hora_fin" value="{{ datos.hora_fin }}" min="{{ HORA_APERTURA }}" max="{{ HORA_CIERRE }}" step="300" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="grupo">Grupo</label>
+        <input class="form-control" id="grupo" name="grupo" value="{{ datos.grupo }}" required maxlength="40" placeholder="Ej. 3° B Programación">
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="responsable">Docente responsable</label>
+      <input class="form-control" id="responsable" name="responsable" value="{{ datos.responsable }}" required maxlength="80">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="motivo">Práctica o materia <span class="text-muted">(opcional)</span></label>
+      <input class="form-control" id="motivo" name="motivo" value="{{ datos.motivo or '' }}" maxlength="120">
+    </div>
+    <div class="mb-4">
+      <label class="form-label" for="repetir_hasta">Repetir cada semana hasta <span class="text-muted">(opcional)</span></label>
+      <input class="form-control" type="date" id="repetir_hasta" name="repetir_hasta" value="{{ datos.repetir_hasta }}" min="{{ hoy }}" style="max-width: 220px">
+      <div class="form-text">Para el horario del semestre: aparta el mismo día y hora cada semana (máximo {{ MAX_SEMANAS }}). Si alguna semana ya está ocupada, no se reserva ninguna y se dice cuál choca.</div>
+    </div>
+    <button class="btn btn-success" type="submit">Reservar</button>
+    <a class="btn btn-link" href="{{ url_for('laboratorio.semana', ubicacion=datos.ubicacion_id) }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

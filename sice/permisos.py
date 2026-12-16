@@ -19,8 +19,9 @@ ROLES_ASIGNABLES = ("admin", "oficina", "docente")
 # Permisos de cada rol. «*» significa «todos los permisos».
 PERMISOS_POR_ROL: dict[str, set[str]] = {
     "admin": {"*"},
-    "oficina": {"inventario.ver", "fallas.ver", "fallas.reportar", "prestamos.ver", "prestamos.gestionar"},
-    "docente": {"inventario.ver", "fallas.ver", "fallas.reportar"},
+    "oficina": {"inventario.ver", "fallas.ver", "fallas.reportar", "prestamos.ver", "prestamos.gestionar",
+                "laboratorio.usar", "consumibles.ver", "consumibles.gestionar"},
+    "docente": {"inventario.ver", "fallas.ver", "fallas.reportar", "laboratorio.usar"},
 }
 
 # Catálogo de permisos existentes (sirve para documentar y validar).
@@ -40,6 +41,11 @@ PERMISOS = {
     "prestamos.ver": "Consultar los préstamos y sus vales",
     "prestamos.gestionar": "Registrar préstamos, devoluciones, cambios de fecha y cancelaciones",
     "respaldos.gestionar": "Hacer, descargar y restaurar respaldos; configurar la red local",
+    "software.gestionar": "Dar de alta programas y licencias, e instalarlos o desinstalarlos de los equipos",
+    "laboratorio.usar": "Reservar un laboratorio y registrar su uso en la bitácora (y cancelar o corregir lo propio)",
+    "laboratorio.administrar": "Cancelar o corregir reservaciones y registros de bitácora de cualquier persona",
+    "consumibles.ver": "Consultar los consumibles y sus existencias",
+    "consumibles.gestionar": "Dar de alta consumibles y registrar entradas, salidas y conteos",
 }
 
 

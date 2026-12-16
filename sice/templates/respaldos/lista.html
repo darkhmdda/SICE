@@ -31,6 +31,11 @@
         {% else %}
         <p class="mb-0 text-danger-emphasis"><i class="bi bi-exclamation-circle"></i> No hay copia fuera de esta PC. Si el disco falla, se pierden los datos y sus respaldos: configura una USB u otro disco abajo.</p>
         {% endif %}
+        {% if ajustes.copia_nube %}
+        <p class="mb-0 mt-2"><i class="bi bi-cloud-arrow-up"></i> Copia a la nube en <code>{{ ajustes.copia_nube }}</code>:
+          {% if nube_disponible %}<span class="badge text-bg-success">carpeta lista</span> Se sube sola cuando la PC tiene internet.
+          {% else %}<span class="badge text-bg-danger">no disponible</span>{% endif %}</p>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -86,6 +91,12 @@
       <label class="form-label" for="copia_en">Copiar también cada respaldo a</label>
       <input class="form-control" id="copia_en" name="copia_en" value="{{ ajustes.copia_en }}" placeholder="Ej. E:\Respaldos SICE">
       <div class="form-text">Una USB o un disco externo. Si no está conectado, el respaldo se hace igual en esta PC y aquí se avisa. Déjalo vacío para no copiar.</div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="copia_nube"><i class="bi bi-cloud-arrow-up"></i> Copia a la nube <span class="text-muted">(opcional)</span></label>
+      <input class="form-control" id="copia_nube" name="copia_nube" value="{{ ajustes.copia_nube }}" placeholder="Ej. C:\Users\Oficina\OneDrive\Respaldos SICE">
+      <div class="form-text">Una carpeta dentro de OneDrive, Google Drive u otro programa que sincronice con internet. El SICE solo copia ahí cada respaldo
+        (sin internet ni contraseñas); ese programa lo sube cuando hay conexión. Útil si la oficina tiene internet estable.</div>
     </div>
     <div class="row g-3 mb-3">
       <div class="col-sm-5">

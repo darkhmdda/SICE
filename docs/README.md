@@ -20,6 +20,9 @@
 - [Mantenimiento](modulos/mantenimiento.md) (incluye el preventivo)
 - [Préstamos](modulos/prestamos.md)
 - [Reportes, estadísticas y etiquetas QR](modulos/reportes.md)
+- [Software y licencias](modulos/software.md)
+- [Laboratorios: reservaciones y bitácora de uso](modulos/laboratorio.md)
+- [Consumibles](modulos/consumibles.md)
 - [Respaldos, red local y programa de Windows](modulos/respaldos-y-red.md)
 - [Usuarios y roles](modulos/usuarios-y-roles.md)
 - [Registro de cambios (auditoría)](modulos/auditoria.md)
@@ -31,6 +34,7 @@
 - [Fase 3: préstamos y tablero](fases/fase-3.md)
 - [Fase 4: instalador, red local y respaldos](fases/fase-4.md)
 - [Fase 5: reportes, QR y prevención](fases/fase-5.md)
+- [Fase 6: software, laboratorios, consumibles y nube](fases/fase-6.md)
 
 ## Historial
 - [CHANGELOG](../CHANGELOG.md): cambios por versión.

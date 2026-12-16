@@ -27,6 +27,7 @@ SQLite, un solo archivo (`sice.db`) en la [carpeta de datos](arquitectura.md#car
 | 0003 | `0003_fallas_y_mantenimiento.sql` | 0.3.0 | Tablas `fallas`, `fallas_seguimiento` y `mantenimientos`; triggers de no borrado e inmutabilidad |
 | 0004 | `0004_prestamos.sql` | 0.4.0 | Tablas `prestamos` y `prestamo_bienes`; índice único de préstamo pendiente; triggers de no borrado y cierre definitivo |
 | 0005 | `0005_mantenimiento_preventivo.sql` | 0.6.0 | Tabla `planes_mantenimiento` con dos planes iniciales (antivirus y limpieza); índice `mantenimientos(bien_id, tipo, fecha)`; trigger de no borrado |
+| 0006 | `0006_laboratorio_software_consumibles.sql` | 0.7.0 | Tablas `software`, `software_instalado`, `reservaciones`, `bitacora_uso`, `consumibles` y `consumibles_movimientos`; triggers de no borrado, reservación cancelada fija y movimientos inmutables |
 
 ## Tablas actuales
 
@@ -222,6 +223,111 @@ Triggers `seguimiento_no_modificar` y `seguimiento_no_borrar`.
 - **La fecha del último servicio no se guarda en el plan.** Se calcula con el último `mantenimientos.fecha` del mismo tipo para cada equipo ([decisión 0013](decisiones/0013-preventivo-calculado.md)). El índice `ix_mantenimientos_bien_tipo (bien_id, tipo, fecha)` hace rápida esa consulta.
 - La migración crea dos planes iniciales: antivirus cada 30 días y limpieza cada 180, ambos para computadoras.
 
+### `software` y `software_instalado` (0006)
+
+`software`:
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | |
+| `nombre`, `version` | TEXT | `UNIQUE (nombre, version)`; el código además compara sin mayúsculas |
+| `tipo_licencia` | TEXT | Clave de `TIPOS_LICENCIA` (libre, gratuita, educativa, comercial); validada en el código |
+| `licencias` | INTEGER CHECK > 0 | Licencias compradas; NULL = sin límite |
+| `vence` | TEXT | AAAA-MM-DD, si la licencia vence |
+| `clave_o_contrato` | TEXT | Número de licencia, contrato o factura |
+| `notas` | TEXT | |
+| `activo` | 0/1 | Se desactiva, no se borra (trigger `software_no_borrar`) |
+| `creado_en`, `actualizado_en` | TEXT | |
+
+`software_instalado`:
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | |
+| `software_id` | → software | |
+| `bien_id` | → bienes | |
+| `fecha_instalacion` | TEXT | AAAA-MM-DD |
+| `fecha_desinstalacion` | TEXT | NULL = sigue instalado |
+| `observaciones` | TEXT | |
+| `usuario_id` | → usuarios | Quién lo registró |
+| `creado_en` | TEXT | |
+
+- Índice único parcial `ux_software_instalado_vigente (software_id, bien_id) WHERE fecha_desinstalacion IS NULL`.
+- Trigger `software_instalado_no_borrar`: desinstalar es poner la fecha.
+- Las licencias «en uso» se calculan: instalaciones vigentes en bienes que no están dados de baja.
+
+### `reservaciones` y `bitacora_uso` (0006)
+
+`reservaciones`:
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | |
+| `ubicacion_id` | → ubicaciones | |
+| `fecha` | TEXT | AAAA-MM-DD |
+| `hora_inicio`, `hora_fin` | TEXT | HH:MM; CHECK `hora_fin > hora_inicio` |
+| `grupo`, `responsable` | TEXT | Grupo y docente a cargo |
+| `motivo` | TEXT | Práctica o materia |
+| `estado` | TEXT CHECK | `activa` o `cancelada` |
+| `motivo_cancelacion` | TEXT | Obligatorio si está cancelada (CHECK) |
+| `usuario_id` | → usuarios | Quién la capturó (puede cancelarla) |
+| `creado_en`, `actualizado_en` | TEXT | |
+
+- Índice `ix_reservaciones_lugar_fecha (ubicacion_id, fecha)`.
+- Triggers `reservaciones_no_borrar` y `reservaciones_cancelada_fija`.
+- **Que no se encimen** se revisa en el código, en la misma transacción que el `INSERT` ([decisión 0014](decisiones/0014-extras-de-la-fase-6.md)).
+
+`bitacora_uso`:
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | |
+| `ubicacion_id` | → ubicaciones | |
+| `fecha` | TEXT | AAAA-MM-DD |
+| `hora_inicio`, `hora_fin` | TEXT | HH:MM; la salida es opcional (CHECK `hora_fin > hora_inicio` si está) |
+| `grupo`, `responsable` | TEXT | |
+| `actividad` | TEXT | |
+| `alumnos` | INTEGER CHECK ≥ 0 | |
+| `incidencias` | TEXT | Qué pasó |
+| `reservacion_id` | → reservaciones | Si se llenó desde una reservación |
+| `usuario_id` | → usuarios | Quién lo capturó (puede corregirlo) |
+| `creado_en`, `actualizado_en` | TEXT | |
+
+- Índice `ix_bitacora_lugar_fecha (ubicacion_id, fecha)`; trigger `bitacora_no_borrar`.
+
+### `consumibles` y `consumibles_movimientos` (0006)
+
+`consumibles`:
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | |
+| `nombre` | TEXT UNIQUE NOCASE | |
+| `unidad` | TEXT | pieza, caja, cartucho, metro… |
+| `existencia` | REAL CHECK ≥ 0 | Solo cambia con un movimiento |
+| `minimo` | REAL CHECK ≥ 0 | Se avisa cuando `existencia <= minimo` |
+| `para_que` | TEXT | |
+| `activo` | 0/1 | Se desactiva, no se borra (trigger `consumibles_no_borrar`) |
+| `creado_en`, `actualizado_en` | TEXT | |
+
+`consumibles_movimientos`:
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | |
+| `consumible_id` | → consumibles | |
+| `fecha` | TEXT | AAAA-MM-DD |
+| `tipo` | TEXT CHECK | `entrada`, `salida` o `ajuste` |
+| `cantidad` | REAL | Positiva; en `ajuste` es la existencia contada |
+| `existencia_anterior`, `existencia_nueva` | REAL | La nueva, CHECK ≥ 0 |
+| `destino` | TEXT | A quién o a dónde salió |
+| `bien_id` | → bienes | Equipo en que se usó, si aplica |
+| `observaciones` | TEXT | |
+| `usuario_id` | → usuarios | |
+
+- Índice `ix_consumibles_movimientos (consumible_id, id)`.
+- Triggers `consumibles_movimientos_no_modificar` y `consumibles_movimientos_no_borrar`: un error se corrige con un ajuste.
+
 ## Fuera de la base
 
-- `sice.ini` (configuración de la PC: red, puerto, carpeta de copia y respaldos a conservar) y la carpeta `respaldos/` viven junto a `sice.db`, en la carpeta de datos ([respaldos y red](modulos/respaldos-y-red.md)).
+- `sice.ini` (configuración de la PC: red, puerto, carpetas de copia a USB y a la nube, y respaldos a conservar) y la carpeta `respaldos/` viven junto a `sice.db`, en la carpeta de datos ([respaldos y red](modulos/respaldos-y-red.md)).
