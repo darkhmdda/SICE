@@ -39,8 +39,8 @@ Documentación: [préstamos](../modulos/prestamos.md), [base de datos](../base-d
 - **Ícono de la pestaña:**
   - Antes aparecía el de otro proyecto. El SICE no tenía ícono, el navegador pedía `/favicon.ico` y usaba el que tenía guardado para `127.0.0.1:5000`, que también era el puerto del otro proyecto.
   - Ahora hay un ícono propio, con `?v=versión` para que el navegador no use uno guardado.
-  - El primer diseño (caja en 3D con caras sombreadas) se veía irregular. En la v0.5.0 se rediseñó como una caja de líneas blancas de grosor uniforme sobre verde, consistente con los íconos de la interfaz.
-  - El ícono se dibuja en `sice.svg`. De ahí salen `sice.ico` y los PNG; los tamaños de 16 a 32 px usan un trazo más grueso.
+  - El primer diseño se veía irregular: la cinta estaba descentrada y las caras no eran simétricas. En la v0.5.0 se rediseñó: se probaron cuatro opciones y el encargado eligió una caja blanca en perspectiva con geometría simétrica (tres caras con distinto tono y cinta en la tapa).
+  - El ícono se dibuja en `sice.svg`. De ahí salen `sice.ico` y los PNG; los tamaños de 16 a 32 px marcan más la cinta.
   - En la fase 4 el puerto cambió a 8090.
 
 ## Cómo verificarlo

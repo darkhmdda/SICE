@@ -83,7 +83,7 @@ Para corregir una versión ya publicada se sube una versión nueva (por ejemplo 
 | Programa con ícono junto al reloj | `sice/escritorio.py` (entrada: `empaquetado/sice_escritorio.py`) |
 | Construcción (PyInstaller `--onedir --windowed`, ícono, datos) | `empaquetado/construir.py` |
 | Instalador (Inno Setup, UTF-8 con BOM y fines de línea CRLF) | `empaquetado/sice.iss` |
-| Ícono | `sice/static/img/sice.svg` (caja de líneas blancas sobre verde). `sice.ico` y los PNG se generan de él; los tamaños de 16 a 32 px usan un trazo más grueso para que se lean bien |
+| Ícono | `sice/static/img/sice.svg` (caja blanca en perspectiva sobre verde). `sice.ico` y los PNG se generan de él; los tamaños de 16 a 32 px marcan más la cinta para que se lean bien |
 | Notas de cada publicación | `empaquetado/notas_version.py` (toma la sección del CHANGELOG) |
 
 - Se incluyen `sice/templates`, `sice/static` y `sice/migraciones` como datos.

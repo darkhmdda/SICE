@@ -38,7 +38,7 @@ _Nada todavía._
 - Decisión 0011. 120 pruebas automáticas.
 
 ### Cambiado
-- **Ícono del SICE rediseñado:** una caja de líneas blancas de grosor uniforme sobre fondo verde, del mismo estilo que los íconos de la interfaz. Los tamaños pequeños (pestaña y reloj) usan un trazo más grueso.
+- **Ícono del SICE rediseñado:** una caja blanca en perspectiva con geometría simétrica (tres caras con distinto tono y cinta en la tapa) sobre fondo verde. Los tamaños pequeños (pestaña y reloj) usan una cinta más marcada.
 - **Puerto por omisión: 8090** (antes 5000, que chocaba con otros proyectos Flask en la misma PC).
 - Carpeta de datos del `.exe` instalado: `C:\ProgramData\SICE`. Si hay una carpeta `datos\` junto al `.exe` (prueba de la fase 1), se sigue usando.
 - La ventana ya no se hace con pywebview: se usa Edge en modo aplicación (decisión 0011).
