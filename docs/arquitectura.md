@@ -1,0 +1,103 @@
+# Arquitectura
+
+## Vista general
+
+```
+ PC servidor (oficina)                                   Otras PCs de oficina (fase 4)
+┌──────────────────────────────────────────────┐        ┌──────────────────────────┐
+│  Ventana SICE (pywebview, fase 4)  ──┐       │        │  Navegador               │
+│                                      ▼       │  red   │  http://192.168.x.x:5000 │
+│  Servidor waitress ──► Aplicación Flask ◄────┼────────┤                          │
+│                          │                   │ local  └──────────────────────────┘
+│                          ▼                   │
+│                   sice.db (SQLite, WAL)      │   ← SOLO este proceso abre el archivo
+│                   secret_key                 │
+│                   respaldos/ (fase 4)        │
+└──────────────────────────────────────────────┘
+```
+
+- **Una sola aplicación web** (Flask) sirve todas las pantallas. Si hay red local, las demás PCs usan la misma aplicación desde el navegador; no se reescribe nada ([decisión 0001](decisiones/0001-web-local-flask-sqlite.md)).
+- **Un solo proceso abre la base de datos.** Nunca se comparte `sice.db` por carpeta de red ([decisión 0002](decisiones/0002-un-solo-servidor-http.md)).
+- **Sin internet:** todos los recursos de la interfaz están en el proyecto ([decisión 0004](decisiones/0004-recursos-locales-sin-cdn.md)).
+
+## Tecnologías
+
+| Pieza | Elección | Versión | Motivo |
+|---|---|---|---|
+| Lenguaje | Python | 3.10 o superior | Ya se conoce; buen soporte en Windows |
+| Web | Flask | 3.1.3 | Simple, ya se conoce |
+| Servidor | waitress | 3.0.2 | Funciona en Windows, sin compilar nada |
+| Base de datos | SQLite (`sqlite3` de Python) | La que trae Python | Un solo archivo, sin instalar servidor |
+| Interfaz | Jinja2 + Bootstrap 5.3.9 + Bootstrap Icons 1.13.2 | — | Ligera, sin compilar JS ([0008](decisiones/0008-paginas-en-servidor.md)) |
+| Pruebas | pytest | 9.2.0 | Estándar de Python |
+| Planeado | openpyxl, fpdf2, qrcode, pywebview, PyInstaller, Inno Setup | — | Fases 1, 4 y 5 |
+
+## Estructura de carpetas
+
+```
+SICE/
+├── run.py                  # Arranca el servidor (waitress, o --debug)
+├── requirements.txt        # Dependencias de ejecución
+├── requirements-dev.txt    # + dependencias de desarrollo (pytest)
+├── pytest.ini
+├── sice/                   # Paquete de la aplicación
+│   ├── __init__.py         # create_app(): configuración y registro de módulos
+│   ├── db.py               # Conexión SQLite y migraciones
+│   ├── migraciones/        # 0001_….sql, 0002_….sql … (nunca se editan una vez publicadas)
+│   ├── acceso.py           # Decoradores login_requerido / permiso_requerido
+│   ├── permisos.py         # Roles y permisos (única fuente de verdad)
+│   ├── csrf.py             # Protección CSRF
+│   ├── auditoria.py        # registrar() + pantalla «Registro de cambios»
+│   ├── auth.py             # Configuración inicial, login, logout y cambio de contraseña
+│   ├── usuarios.py         # Administración de usuarios
+│   ├── inicio.py           # Tablero
+│   ├── utiles.py           # Fechas y otras utilidades
+│   ├── templates/          # Plantillas Jinja2, una carpeta por módulo
+│   └── static/
+│       ├── css/sice.css
+│       └── vendor/         # Bootstrap e íconos descargados (sin CDN)
+├── tests/                  # Pruebas automáticas (pytest)
+├── docs/                   # Esta documentación
+└── instance/               # Datos locales (no se sube a git): sice.db, secret_key
+```
+
+## Ciclo de una petición
+
+1. **waitress** recibe la petición HTTP y se la pasa a Flask.
+2. **`csrf._verificar`** (before_request): si es POST, exige un token CSRF válido.
+3. **`auth.cargar_usuario`** (before_app_request):
+   - Carga `g.usuario` desde la sesión (solo usuarios activos).
+   - Si no hay usuarios, redirige a la configuración inicial.
+   - Si la contraseña es temporal, redirige a cambiarla.
+4. **Decoradores** de la vista: `@login_requerido` o `@permiso_requerido("…")`; si no se cumple, redirige al login o responde 403.
+5. **La vista** usa `get_db()`, hace sus cambios, llama a `registrar(...)` y hace **un solo `commit()`**. Así, el cambio y su registro de auditoría se guardan juntos o no se guarda ninguno.
+6. Se genera la plantilla Jinja2 y la conexión a la base se cierra al terminar (`teardown_appcontext`).
+
+## Carpeta de datos
+
+`create_app()` decide dónde viven los datos:
+
+| Situación | Carpeta |
+|---|---|
+| Desarrollo (por defecto) | `instance/` del proyecto |
+| Variable de entorno `SICE_DATA_DIR` | La que indique (pruebas y, en la fase 4, el instalador: `C:\ProgramData\SICE`) |
+
+Contenido:
+- `sice.db`: base de datos, con sus archivos `-wal` y `-shm` mientras el sistema está abierto.
+- `secret_key`: clave aleatoria de las sesiones, generada la primera vez. Si se borra, todos tienen que volver a iniciar sesión, pero no se pierden datos.
+
+## Seguridad
+
+| Amenaza | Medida |
+|---|---|
+| Robo de contraseñas | Hash con `werkzeug.security` (scrypt); nunca se guardan ni se registran en texto |
+| Adivinar qué usuarios existen | Mismo mensaje y mismo tiempo de respuesta para usuario inexistente o contraseña mala |
+| Formularios enviados desde otra página (CSRF) | Token por sesión en cada formulario POST |
+| Inyección SQL | Siempre parámetros `?`; nunca texto concatenado con datos del usuario |
+| Inyección HTML (XSS) | Jinja2 escapa todo por defecto |
+| Redirección abierta (`?siguiente=`) | Solo se aceptan rutas internas que empiezan con `/` |
+| Usuario desactivado con sesión abierta | Se revisa `activo` en cada petición; la sesión se cierra sola |
+| Borrado de evidencia | Triggers que impiden borrar usuarios y modificar o borrar la auditoría |
+| Sesión olvidada abierta | Expira a las 8 horas |
+
+**Pendiente:** bloquear temporalmente un usuario tras varios intentos fallidos (los intentos ya se registran en la auditoría).

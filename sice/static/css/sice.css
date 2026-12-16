@@ -1,0 +1,10 @@
+/* Estilos propios del SICE. Bootstrap hace casi todo; aquí solo ajustes. */
+:root {
+  --sice-verde: #1f6f43;   /* color institucional aproximado; ajustar cuando se valide */
+}
+body { background-color: #f5f6f8; }
+.navbar-sice { background-color: var(--sice-verde); }
+.tarjeta-login { max-width: 420px; }
+.tabla-compacta td, .tabla-compacta th { padding: .4rem .5rem; font-size: .925rem; }
+.detalle-cambios { font-size: .85rem; margin: 0; padding-left: 1rem; }
+.modulo-proximo { opacity: .75; }

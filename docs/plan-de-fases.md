@@ -1,0 +1,98 @@
+# Plan de fases
+
+El sistema se construye por fases. Cada fase termina con algo que **funciona y se puede probar**. La versión mínima útil (MVP) son las fases 0 a 3; con ella se hace el piloto en el plantel.
+
+Estados: ✅ terminada · 🚧 en curso · ⏳ pendiente
+
+| Fase | Nombre | Problemas | Estado |
+|---|---|---|---|
+| 0 | Cimientos | 9 | ✅ v0.1.0 |
+| 1 | Inventario de equipos | 4, 5, 10, 18, 19 | ⏳ |
+| 2 | Fallas y mantenimiento | 1, 3, 7, 13, 17 | ⏳ |
+| 3 | Préstamos y tablero de pendientes | 2 | ⏳ |
+| 4 | Instalador de Windows, red local y respaldos | 12 | ⏳ |
+| 5 | Reportes, etiquetas QR y prevención | 6, 14, 15, 21 | ⏳ |
+| 6 | Extras opcionales | 8, 11, 16, 20 | ⏳ |
+
+Los números de problema se refieren a la tabla de [requerimientos](requerimientos.md#problemas-detectados).
+
+---
+
+## Fase 0 · Cimientos ✅
+
+**Objetivo:** dejar la base sobre la que se construye todo, para que lo crítico (seguridad, auditoría y estructura de datos) no se tenga que rehacer después.
+
+- [x] Proyecto Flask con fábrica de aplicación y blueprints.
+- [x] SQLite con migraciones numeradas y modo WAL.
+- [x] Configuración inicial (crear al primer administrador).
+- [x] Inicio de sesión, roles y permisos.
+- [x] Administración de usuarios: alta, edición, desactivación y contraseña temporal.
+- [x] Registro de auditoría desde el primer día, que no se puede modificar ni borrar.
+- [x] Protección CSRF.
+- [x] Bootstrap e íconos locales (sin CDN).
+- [x] Pruebas automáticas.
+- [x] Documentación inicial.
+- [ ] Validación en el plantel. **Se pospuso**: se trabaja con supuestos ([pendientes de validar](pendientes-validacion.md)).
+
+Detalle: [fases/fase-0.md](fases/fase-0.md)
+
+## Fase 1 · Inventario de equipos ⏳
+
+**Objetivo:** tener el inventario real dentro del sistema.
+
+- Catálogo de **ubicaciones** (laboratorios, oficinas, bodega).
+- **Bienes:** PCs, periféricos, proyectores y otros, en una sola tabla con campo de tipo.
+  - Número de inventario oficial y responsable del resguardo (problema 5).
+  - Estado: funciona / con falla / fuera de servicio / dado de baja.
+  - Fecha de adquisición y especificaciones técnicas: procesador, RAM y disco (problema 19).
+  - «Asignado a»: el periférico pertenece a tal PC.
+- Búsqueda y filtros por ubicación, tipo y estado.
+- **Traslados** entre áreas con fecha, responsable e historial (problema 18).
+- **Bajas** con motivo y fecha, sin borrar nada (problema 10).
+- Historial de movimientos por equipo (tabla `movimientos`).
+- **Importación desde Excel** (`openpyxl`), con plantilla propia mientras no tengamos el formato real del plantel.
+- Permisos nuevos: `inventario.ver` e `inventario.editar`.
+- **Prueba temprana:** generar un `.exe` mínimo y probarlo en una PC con Windows para detectar problemas antes de la fase 4.
+
+## Fase 2 · Fallas y mantenimiento ⏳
+
+- Reportes de falla con folio (`F-2027-0001`), equipo, descripción, prioridad, **causa** (hardware, software, virus, eléctrica, mal uso…) y estado (abierto → en proceso → resuelto).
+- Lista de pendientes ordenada por antigüedad y prioridad.
+- Un reporte cambia automáticamente el estado del equipo («con falla»).
+- Registro de servicios de mantenimiento (limpieza, formateo, instalación, reparación) e historial por equipo (problema 7).
+- Tipo de falla «mal uso» (problema 13) y causa «eléctrica» (problema 17).
+- Se habilita el rol **docente** (puede reportar fallas y consultar).
+
+## Fase 3 · Préstamos y tablero ⏳
+
+- Préstamos: qué se presta, a quién, fecha de salida, fecha comprometida y devolución.
+- Alerta de préstamos vencidos.
+- Tablero de inicio con pendientes: fallas abiertas, préstamos vencidos y equipos fuera de servicio.
+- **Fin del MVP → piloto en el plantel.**
+
+## Fase 4 · Instalador, red local y respaldos ⏳
+
+- Empaquetado con PyInstaller e instalador con Inno Setup.
+- **El servidor corre en segundo plano** (ícono junto al reloj), independiente de la ventana ([decisión 0007](decisiones/0007-servidor-en-segundo-plano.md)).
+- Ventana propia con pywebview; si no hay WebView2 (Windows 7), se abre el navegador.
+- Modo red local: escuchar en `0.0.0.0` y mostrar la dirección para las demás PCs.
+- Carpeta de datos en `C:\ProgramData\SICE` (variable `SICE_DATA_DIR`).
+- Respaldo automático con `sqlite3.backup` a una carpeta o USB, conservando los N más recientes, y opción de restaurar.
+- Respaldo automático antes de aplicar migraciones.
+
+## Fase 5 · Reportes, QR y prevención ⏳
+
+- Exportar a Excel (`openpyxl`) y PDF (`fpdf2`): inventario por laboratorio, fallas abiertas y préstamos vencidos.
+- Etiquetas imprimibles con folio y código QR (`qrcode`) (problema 6).
+- Estadísticas: fallas por tipo y causa, equipos fuera de servicio y equipos más viejos (problemas 17 y 21).
+- Calendario de mantenimiento preventivo con recordatorios (problema 15).
+- Fecha de la última actualización del antivirus por equipo y recordatorio para actualizarlo por USB (problema 14).
+
+## Fase 6 · Extras opcionales ⏳
+
+Se priorizan según lo que se valide en el plantel.
+- Software instalado por equipo o laboratorio (problema 8).
+- Bitácora de uso del laboratorio por grupo y horario (problemas 11 y 13).
+- Reservación del laboratorio (problema 20).
+- Consumibles con existencia mínima y aviso (problema 16).
+- Respaldo a la nube si las oficinas tienen internet estable.

@@ -1,0 +1,16 @@
+# Decisiones técnicas
+
+Cada decisión importante se escribe en un archivo corto para que, meses después (o alguien más), se entienda **por qué** el sistema es como es.
+
+Formato de cada archivo: **Contexto → Decisión → Consecuencias**, con fecha y estado (*aceptada*, *reemplazada por NNNN*). Una decisión no se edita para cambiarla: se escribe una nueva que la reemplaza.
+
+| # | Decisión | Estado |
+|---|---|---|
+| [0001](0001-web-local-flask-sqlite.md) | Aplicación web local con Flask y SQLite, empaquetada para Windows | Aceptada |
+| [0002](0002-un-solo-servidor-http.md) | Un solo servidor HTTP abre la base; nunca compartir el `.db` por red | Aceptada |
+| [0003](0003-sqlite-sin-orm-con-migraciones.md) | SQL directo, sin ORM, con migraciones numeradas | Aceptada |
+| [0004](0004-recursos-locales-sin-cdn.md) | Todos los recursos de la interfaz dentro del proyecto, sin CDN | Aceptada |
+| [0005](0005-nunca-borrar.md) | Los registros importantes nunca se borran | Aceptada |
+| [0006](0006-auditoria-desde-el-inicio.md) | Usuarios, roles y auditoría desde la fase 0 | Aceptada |
+| [0007](0007-servidor-en-segundo-plano.md) | El servidor corre en segundo plano, independiente de la ventana | Aceptada (se implementa en la fase 4) |
+| [0008](0008-paginas-en-servidor.md) | Páginas generadas en el servidor, sin framework de JavaScript | Aceptada |

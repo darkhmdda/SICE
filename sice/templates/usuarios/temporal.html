@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Contraseña temporal{% endblock %}
+{% block contenido %}
+<div class="card shadow-sm" style="max-width: 560px">
+  <div class="card-body p-4">
+    <h1 class="h4">Contraseña temporal de {{ usuario.nombre }}</h1>
+    <p>Dale esta contraseña a <strong>{{ usuario.usuario }}</strong>. Al entrar, el sistema le pedirá cambiarla.</p>
+    <p class="display-6 font-monospace text-center border rounded py-3 user-select-all">{{ temporal }}</p>
+    <p class="small text-muted">Por seguridad no se vuelve a mostrar. Si se pierde, genera otra.</p>
+    <a class="btn btn-success" href="{{ url_for('usuarios.lista') }}">Listo</a>
+  </div>
+</div>
+{% endblock %}

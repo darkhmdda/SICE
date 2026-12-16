@@ -1,0 +1,61 @@
+# Módulo: usuarios y roles
+
+**Fase:** 0 · **Código:** `sice/auth.py`, `sice/usuarios.py`, `sice/permisos.py`, `sice/acceso.py` · **Problema:** 9
+
+## Qué resuelve
+
+La información no debe depender de una sola persona: cada quien entra con su usuario y todo queda registrado a su nombre. Cuando alguien deja el plantel, su cuenta se desactiva y su historial se conserva.
+
+## Roles
+
+| Rol | Clave | Para quién | Estado |
+|---|---|---|---|
+| Administrador | `admin` | El encargado del inventario | Activo |
+| Oficina | `oficina` | Personal administrativo | Activo (por ahora solo ve el inicio; recibe permisos en las fases 1 a 3) |
+| Docente | `docente` | Docentes que reportan fallas | Existe en la base; se habilita en la fase 2 |
+
+## Permisos
+
+Las vistas piden **permisos**, no roles. La tabla de verdad está en `sice/permisos.py`.
+
+| Permiso | Descripción | admin | oficina | docente |
+|---|---|:-:|:-:|:-:|
+| `usuarios.gestionar` | Crear, editar y desactivar usuarios; restablecer contraseñas | ✅ | — | — |
+| `auditoria.ver` | Consultar el registro de cambios | ✅ | — | — |
+
+Permisos planeados: `inventario.ver`, `inventario.editar` (fase 1); `fallas.reportar`, `fallas.atender`, `mantenimiento.registrar` (fase 2); `prestamos.gestionar` (fase 3); `reportes.ver`, `respaldos.gestionar` (fases 4 y 5).
+
+## Flujos
+
+### Configuración inicial
+1. La primera vez, cualquier página redirige a `/configuracion-inicial`.
+2. Se crea el administrador (nombre, usuario y contraseña de al menos 8 caracteres).
+3. Desde ese momento esa página ya no está disponible.
+
+### Inicio de sesión
+- Usuario sin distinguir mayúsculas; la contraseña sí las distingue.
+- Error con mensaje único («usuario o contraseña incorrectos, o desactivado»).
+- Cada intento, correcto o fallido, queda en la auditoría.
+- La sesión dura 8 horas.
+
+### Alta de usuario (administrador)
+1. **Usuarios → Nuevo usuario**: nombre, usuario, rol y contraseña inicial.
+2. El usuario queda con **contraseña temporal**: al entrar, el sistema lo obliga a cambiarla antes de hacer cualquier otra cosa.
+
+### Restablecer contraseña (administrador)
+- Genera una contraseña aleatoria de 10 caracteres, sin caracteres que se confundan (0/O, 1/l/I).
+- Se muestra **una sola vez**, para dársela al usuario; se marca como temporal.
+- El administrador no puede restablecer la suya: usa «Cambiar contraseña».
+
+### Desactivar
+- En **Editar**, desmarcar «Usuario activo». Si tenía una sesión abierta, se cierra en su siguiente clic.
+- Reglas: nadie puede desactivarse ni cambiar su propio rol, y siempre debe quedar al menos un administrador activo.
+- **No existe borrar**: lo impide la propia base de datos.
+
+## Qué se registra en la auditoría
+
+`sistema.configuracion_inicial`, `sesion.inicio`, `sesion.fallida`, `sesion.cierre`, `usuario.crear`, `usuario.editar` (solo los campos que cambiaron), `usuario.restablecer_password` y `usuario.cambiar_password`. Las contraseñas y sus hashes **nunca** se registran.
+
+## Pruebas
+
+`tests/test_auth.py`, `tests/test_usuarios.py`.

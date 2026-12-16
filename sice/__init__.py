@@ -1,0 +1,111 @@
+"""SICE: Sistema de Inventario y Control de Equipos del CECyTEM Senguio.
+
+Este módulo contiene la «fábrica» de la aplicación (create_app). Todo lo que
+la aplicación necesita para arrancar se configura aquí: carpeta de datos,
+clave secreta, base de datos, protección CSRF y los módulos (blueprints).
+"""
+
+from __future__ import annotations
+
+import os
+import secrets
+from datetime import timedelta
+from pathlib import Path
+
+from flask import Flask, render_template
+
+from . import auditoria, auth, csrf, db, inicio, usuarios
+from .permisos import NOMBRES_ROLES, tiene_permiso
+from .utiles import formato_fecha
+
+__version__ = "0.1.0"
+
+
+def _directorio_datos(app: Flask) -> Path:
+    """Carpeta donde viven la base de datos, la clave secreta y los respaldos.
+
+    Se puede cambiar con la variable de entorno SICE_DATA_DIR (lo usará el
+    instalador de Windows en la fase 4). Por defecto es la carpeta «instance/»
+    del proyecto, que está excluida del repositorio.
+    """
+    ruta = os.environ.get("SICE_DATA_DIR") or app.instance_path
+    return Path(ruta)
+
+
+def _clave_secreta(directorio: Path) -> str:
+    """Lee la clave secreta de la sesión; si no existe, la genera una sola vez.
+
+    La clave se guarda en un archivo de la carpeta de datos para que las
+    sesiones sigan siendo válidas al reiniciar el programa, y para que cada
+    instalación tenga su propia clave (nunca va en el código).
+    """
+    archivo = directorio / "secret_key"
+    if archivo.exists():
+        return archivo.read_text(encoding="utf-8").strip()
+    clave = secrets.token_hex(32)
+    archivo.write_text(clave, encoding="utf-8")
+    return clave
+
+
+def create_app(config_prueba: dict | None = None) -> Flask:
+    """Crea y configura la aplicación Flask."""
+    app = Flask(__name__)
+
+    directorio = _directorio_datos(app)
+    directorio.mkdir(parents=True, exist_ok=True)
+
+    app.config.update(
+        DATA_DIR=str(directorio),
+        DATABASE=str(directorio / "sice.db"),
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        # La sesión dura una jornada; después hay que volver a iniciar sesión.
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+        CSRF_HABILITADO=True,
+        VERSION=__version__,
+    )
+    if config_prueba:
+        app.config.update(config_prueba)
+    if not app.config.get("SECRET_KEY"):
+        app.config["SECRET_KEY"] = _clave_secreta(directorio)
+
+    # Base de datos: conexión por petición y migraciones al arrancar.
+    db.init_app(app)
+    with app.app_context():
+        db.migrar()
+
+    csrf.init_app(app)
+
+    app.register_blueprint(auth.bp)
+    app.register_blueprint(inicio.bp)
+    app.register_blueprint(usuarios.bp)
+    app.register_blueprint(auditoria.bp)
+
+    # Utilidades disponibles en todas las plantillas.
+    app.jinja_env.filters["fecha"] = formato_fecha
+    app.jinja_env.globals.update(
+        tiene_permiso=tiene_permiso,
+        NOMBRES_ROLES=NOMBRES_ROLES,
+        version=__version__,
+    )
+
+    _registrar_errores(app)
+    return app
+
+
+def _registrar_errores(app: Flask) -> None:
+    """Páginas de error en español."""
+    mensajes = {
+        400: ("Solicitud no válida", "La solicitud no se pudo procesar. Si enviaste un formulario, vuelve a cargar la página e inténtalo de nuevo."),
+        403: ("Sin permiso", "Tu usuario no tiene permiso para ver esta página."),
+        404: ("No encontrado", "La página que buscas no existe."),
+        500: ("Error interno", "Ocurrió un error inesperado. El problema quedó registrado; avisa al administrador."),
+    }
+
+    def manejador(error):
+        codigo = getattr(error, "code", 500) or 500
+        titulo, texto = mensajes.get(codigo, mensajes[500])
+        return render_template("errores/error.html", codigo=codigo, titulo=titulo, texto=texto), codigo
+
+    for codigo in mensajes:
+        app.register_error_handler(codigo, manejador)

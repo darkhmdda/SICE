@@ -1,0 +1,111 @@
+# Guía de desarrollo
+
+## Preparar el entorno
+
+Requisitos: Python 3.10 o superior y git.
+
+```bash
+git clone https://github.com/darkhmdda/SICE.git
+```
+
+```bash
+cd SICE
+```
+
+```bash
+python -m venv .venv
+```
+
+Activar el entorno (Windows):
+
+```bash
+.venv\Scripts\activate
+```
+
+Activar el entorno (Linux / macOS):
+
+```bash
+source .venv/bin/activate
+```
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+## Ejecutar
+
+| Comando | Uso |
+|---|---|
+| `python run.py --debug` | Desarrollo: recarga al guardar y muestra los errores en el navegador |
+| `python run.py` | Como en producción (waitress), en http://127.0.0.1:5000 |
+| `python run.py --port 8080` | Otro puerto |
+
+Los datos de desarrollo quedan en `instance/`. Para empezar de cero, cierra el servidor y borra esa carpeta.
+
+Para usar otra carpeta de datos (Linux / macOS):
+
+```bash
+SICE_DATA_DIR=/ruta/datos python run.py --debug
+```
+
+En Windows (PowerShell):
+
+```bash
+$env:SICE_DATA_DIR="C:\ruta\datos"; python run.py --debug
+```
+
+## Pruebas
+
+```bash
+pytest
+```
+
+- Cada prueba usa una carpeta de datos temporal y nunca toca `instance/`.
+- `tests/conftest.py` tiene ayudas: `crear_admin`, `iniciar_sesion` y `enviar` (envía formularios con su token CSRF), y los *fixtures* `admin` (cliente con sesión de administrador) y `consultar` (consulta directa a la base).
+- **Todo cambio debe tener pruebas** y todas deben pasar antes de hacer commit.
+
+## Convenciones
+
+### Idioma
+- Interfaz, documentación, mensajes de commit y **nombres en el código en español** (`usuarios`, `registrar`, `fecha_baja`), sin acentos ni ñ en los identificadores.
+- Los términos técnicos estándar se quedan como son (`app`, `request`, `commit`).
+
+### Código
+- Un módulo por área (`sice/<modulo>.py`) con su `Blueprint` y su carpeta `templates/<modulo>/`.
+- Las vistas que modifican datos:
+  1. Validan la entrada y muestran los errores con `flash(..., "danger")`.
+  2. Ejecutan el SQL con parámetros `?`.
+  3. Llaman a `registrar(accion, entidad, id, cambios)`.
+  4. Hacen **un solo** `db.commit()` al final.
+- Las acciones de auditoría nuevas se agregan al diccionario `ACCIONES` de `sice/auditoria.py`.
+- Los permisos nuevos se agregan a `PERMISOS` y a `PERMISOS_POR_ROL` en `sice/permisos.py`, y se documentan en [usuarios y roles](modulos/usuarios-y-roles.md).
+- Todo formulario POST lleva `{{ campo_csrf() }}`.
+- Nada de CDN: cualquier librería de interfaz se descarga a `sice/static/vendor/` con su licencia.
+
+### Base de datos
+- Cambios de estructura **solo** con una migración nueva: `sice/migraciones/NNNN_descripcion.sql`. Ver [base de datos](base-de-datos.md#migraciones).
+- No se borran registros importantes: se desactivan o se dan de baja.
+
+### Git
+- Ramas por tema; commits pequeños con mensaje en español y en imperativo: «Agrega catálogo de ubicaciones».
+- No se suben `instance/`, `.venv/` ni bases de datos (ya están en `.gitignore`).
+
+## Documentación
+
+La documentación es parte del trabajo, no un extra. **Un cambio no está terminado hasta que esté documentado.** Lista para cada cambio:
+
+| Si el cambio… | Actualiza |
+|---|---|
+| Agrega o cambia algo visible para el usuario | `CHANGELOG.md` (sección «Sin publicar») |
+| Agrega una migración | `docs/base-de-datos.md` (tabla de migraciones y descripción de las tablas) |
+| Agrega un módulo | `docs/modulos/<modulo>.md` y `docs/README.md` |
+| Agrega o cambia permisos o roles | `docs/modulos/usuarios-y-roles.md` |
+| Toma una decisión técnica importante | Nuevo `docs/decisiones/NNNN-….md` |
+| Avanza una fase | `docs/plan-de-fases.md` y `docs/fases/fase-N.md` |
+| Resuelve un problema de la tabla | Columna «Estado» de `docs/requerimientos.md` |
+| Recibe una respuesta del plantel | `docs/pendientes-validacion.md` |
+
+Al terminar una fase:
+1. Mover «Sin publicar» del CHANGELOG a una versión nueva.
+2. Actualizar `__version__` en `sice/__init__.py`.
+3. Completar `docs/fases/fase-N.md` con lo hecho, cómo verificarlo y lo que quedó pendiente.

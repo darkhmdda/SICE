@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Configuración inicial{% endblock %}
+{% block contenido %}
+<div class="card shadow-sm mx-auto" style="max-width: 520px">
+  <div class="card-body p-4">
+    <h1 class="h4">Bienvenido al SICE</h1>
+    <p class="text-muted">Es la primera vez que se abre el sistema. Crea la cuenta del <strong>administrador</strong>
+      (el encargado del inventario). Después podrá dar de alta a los demás usuarios.</p>
+    <form method="post">
+      {{ campo_csrf() }}
+      <div class="mb-3">
+        <label class="form-label" for="nombre">Nombre completo</label>
+        <input class="form-control" id="nombre" name="nombre" value="{{ datos.nombre }}" required autofocus>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="usuario">Usuario</label>
+        <input class="form-control" id="usuario" name="usuario" value="{{ datos.usuario }}" required autocomplete="username">
+        <div class="form-text">Sin espacios. Por ejemplo: «encargado» o «jlopez».</div>
+      </div>
+      <div class="row">
+        <div class="col-sm-6 mb-3">
+          <label class="form-label" for="password">Contraseña</label>
+          <input class="form-control" id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+        </div>
+        <div class="col-sm-6 mb-3">
+          <label class="form-label" for="confirmacion">Repetir contraseña</label>
+          <input class="form-control" id="confirmacion" name="confirmacion" type="password" required minlength="8" autocomplete="new-password">
+        </div>
+      </div>
+      <div class="form-text mb-3">Mínimo 8 caracteres.</div>
+      <button class="btn btn-success w-100" type="submit">Crear administrador</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

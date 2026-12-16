@@ -1,0 +1,24 @@
+# Documentación del SICE
+
+Índice de toda la documentación del proyecto. Se mantiene al día con el código: un cambio no está terminado hasta que su documentación también lo está (ver [Guía de desarrollo § Documentación](guia-desarrollo.md#documentación)).
+
+## Visión general
+- [Plan de fases](plan-de-fases.md): las 7 fases, qué incluye cada una y su estado.
+- [Requerimientos](requerimientos.md): contexto del plantel, los 21 problemas, los módulos, los requisitos no funcionales y la trazabilidad problema → módulo → fase.
+- [Pendientes de validar](pendientes-validacion.md): preguntas para el plantel y supuestos con los que trabajamos mientras tanto.
+
+## Técnica
+- [Arquitectura](arquitectura.md): componentes, flujo de una petición, carpetas y despliegue.
+- [Base de datos](base-de-datos.md): tablas actuales, migraciones y modelo planeado.
+- [Guía de desarrollo](guia-desarrollo.md): instalación, pruebas, convenciones y cómo agregar módulos.
+- [Decisiones técnicas](decisiones/README.md): registro de cada decisión y su porqué.
+
+## Módulos
+- [Usuarios y roles](modulos/usuarios-y-roles.md)
+- [Registro de cambios (auditoría)](modulos/auditoria.md)
+
+## Bitácora por fase
+- [Fase 0: cimientos](fases/fase-0.md)
+
+## Historial
+- [CHANGELOG](../CHANGELOG.md): cambios por versión.

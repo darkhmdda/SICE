@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Nuevo usuario' if nuevo else 'Editar usuario' }}{% endblock %}
+{% block contenido %}
+{% set es_yo = (not nuevo) and usuario.id == g.usuario.id %}
+<div class="card shadow-sm" style="max-width: 640px">
+  <div class="card-body p-4">
+    <h1 class="h4 mb-3">{{ 'Nuevo usuario' if nuevo else 'Editar usuario' }}</h1>
+    <form method="post">
+      {{ campo_csrf() }}
+      <div class="mb-3">
+        <label class="form-label" for="nombre">Nombre completo</label>
+        <input class="form-control" id="nombre" name="nombre" value="{{ datos.nombre }}" required autofocus>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="usuario">Usuario</label>
+        <input class="form-control" id="usuario" name="usuario" value="{{ datos.usuario }}" required maxlength="50">
+        <div class="form-text">Sin espacios. Es lo que escribe para iniciar sesión.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="rol">Rol</label>
+        {% if es_yo %}
+          <input type="hidden" name="rol" value="{{ datos.rol }}">
+          <input class="form-control" value="{{ NOMBRES_ROLES[datos.rol] }}" disabled>
+          <div class="form-text">No puedes cambiar tu propio rol.</div>
+        {% else %}
+          <select class="form-select" id="rol" name="rol">
+            {% for rol in roles %}
+            <option value="{{ rol }}" {{ 'selected' if datos.rol == rol }}>{{ NOMBRES_ROLES[rol] }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">El administrador puede gestionar usuarios y ver el registro de cambios. Los permisos de cada módulo se agregan conforme se construyen.</div>
+        {% endif %}
+      </div>
+      {% if nuevo %}
+      <div class="row">
+        <div class="col-sm-6 mb-3">
+          <label class="form-label" for="password">Contraseña inicial</label>
+          <input class="form-control" id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+        </div>
+        <div class="col-sm-6 mb-3">
+          <label class="form-label" for="confirmacion">Repetir contraseña</label>
+          <input class="form-control" id="confirmacion" name="confirmacion" type="password" required minlength="8" autocomplete="new-password">
+        </div>
+      </div>
+      <div class="form-text mb-3">El usuario deberá cambiarla la primera vez que entre.</div>
+      {% else %}
+      <div class="form-check mb-3">
+        {% if es_yo %}<input type="hidden" name="activo" value="1">{% endif %}
+        <input class="form-check-input" type="checkbox" id="activo" name="activo" value="1" {{ 'checked' if datos.activo }} {{ 'disabled' if es_yo }}>
+        <label class="form-check-label" for="activo">Usuario activo (puede iniciar sesión)</label>
+      </div>
+      {% endif %}
+      <button class="btn btn-success" type="submit">Guardar</button>
+      <a class="btn btn-link" href="{{ url_for('usuarios.lista') }}">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<div class="text-center py-5">
+  <p class="display-4 text-muted">{{ codigo }}</p>
+  <h1 class="h3">{{ titulo }}</h1>
+  <p class="text-muted">{{ texto }}</p>
+  <a class="btn btn-success" href="{{ url_for('inicio.tablero') }}">Ir al inicio</a>
+</div>
+{% endblock %}

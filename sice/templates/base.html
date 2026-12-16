@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}SICE{% endblock %} · SICE CECyTEM Senguio</title>
+  {# Todo se carga desde el propio proyecto: nunca desde internet (decisión 0004). #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/sice.css') }}">
+</head>
+<body>
+  {% if g.usuario %}
+  <nav class="navbar navbar-expand-lg navbar-dark navbar-sice mb-4">
+    <div class="container-fluid">
+      <a class="navbar-brand fw-semibold" href="{{ url_for('inicio.tablero') }}"><i class="bi bi-box-seam"></i> SICE</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menú">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="menu">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('inicio.tablero') }}">Inicio</a></li>
+          {% if tiene_permiso(g.usuario.rol, 'usuarios.gestionar') %}
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('usuarios.lista') }}">Usuarios</a></li>
+          {% endif %}
+          {% if tiene_permiso(g.usuario.rol, 'auditoria.ver') %}
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('auditoria.lista') }}">Registro de cambios</a></li>
+          {% endif %}
+        </ul>
+        <div class="dropdown">
+          <button class="btn btn-outline-light btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+            <i class="bi bi-person-circle"></i> {{ g.usuario.nombre }}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><span class="dropdown-item-text small text-muted">{{ NOMBRES_ROLES[g.usuario.rol] }}</span></li>
+            <li><a class="dropdown-item" href="{{ url_for('auth.cambiar_password') }}"><i class="bi bi-key"></i> Cambiar contraseña</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="{{ url_for('auth.logout') }}">
+                {{ campo_csrf() }}
+                <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right"></i> Cerrar sesión</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+  {% endif %}
+
+  <main class="container{% if not g.usuario %} py-5{% endif %}">
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+      {% for categoria, mensaje in mensajes %}
+      <div class="alert alert-{{ categoria if categoria != 'message' else 'info' }} alert-dismissible fade show" role="alert">
+        {{ mensaje }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+      </div>
+      {% endfor %}
+    {% endwith %}
+    {% block contenido %}{% endblock %}
+  </main>
+
+  <footer class="text-center text-muted small py-4">SICE v{{ version }} · CECyTEM Senguio</footer>
+  <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+</body>
+</html>

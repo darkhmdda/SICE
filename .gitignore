@@ -1,0 +1,22 @@
+# Entorno de Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Datos locales (base de datos, clave secreta, respaldos): nunca se suben al repositorio
+instance/
+*.db
+*.db-wal
+*.db-shm
+
+# Empaquetado (fase 4)
+build/
+dist/
+*.spec
+
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
