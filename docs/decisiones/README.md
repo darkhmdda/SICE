@@ -14,3 +14,4 @@ Formato de cada archivo: **Contexto → Decisión → Consecuencias**, con fecha
 | [0006](0006-auditoria-desde-el-inicio.md) | Usuarios, roles y auditoría desde la fase 0 | Aceptada |
 | [0007](0007-servidor-en-segundo-plano.md) | El servidor corre en segundo plano, independiente de la ventana | Aceptada (se implementa en la fase 4) |
 | [0008](0008-paginas-en-servidor.md) | Páginas generadas en el servidor, sin framework de JavaScript | Aceptada |
+| [0009](0009-importacion-todo-o-nada.md) | Importación desde Excel de todo o nada, con vista previa | Aceptada |

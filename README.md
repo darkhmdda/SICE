@@ -8,7 +8,7 @@ Sistema de inventario para el **CECyTEM plantel Senguio**. Atiende tres problema
 
 Es una aplicación web local (Flask + SQLite) que se instala en una PC de oficina y **funciona sin internet**. Si hay red local, las demás PCs de oficina la abren desde el navegador.
 
-> **Estado actual:** Fase 0 (cimientos) terminada: inicio de sesión, usuarios con roles y registro de cambios.
+> **Estado actual:** v0.2.0. Fases 0 (cimientos) y 1 (inventario de equipos e importación desde Excel) terminadas.
 > Ver el [plan de fases](docs/plan-de-fases.md).
 
 ## Inicio rápido (desarrollo)
@@ -42,6 +42,8 @@ Pruebas automáticas:
 pytest
 ```
 
+Generar el ejecutable de Windows: ver [empaquetado](docs/empaquetado.md).
+
 ## Documentación
 
 Toda la documentación está en [`docs/`](docs/README.md) y se actualiza con cada cambio del proyecto.
@@ -54,5 +56,7 @@ Toda la documentación está en [`docs/`](docs/README.md) y se actualiza con cad
 | [Base de datos](docs/base-de-datos.md) | Tablas actuales y modelo planeado |
 | [Guía de desarrollo](docs/guia-desarrollo.md) | Cómo trabajar en el proyecto y sus convenciones |
 | [Decisiones técnicas](docs/decisiones/README.md) | Por qué se eligió cada cosa |
+| [Módulo de inventario](docs/modulos/inventario.md) | Cómo funciona el inventario y la importación desde Excel |
+| [Empaquetado para Windows](docs/empaquetado.md) | Cómo generar y probar el `.exe` |
 | [Pendientes de validar](docs/pendientes-validacion.md) | Preguntas para el plantel y supuestos actuales |
 | [Historial de cambios](CHANGELOG.md) | Qué cambió en cada versión |

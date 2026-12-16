@@ -11,14 +11,17 @@
 - [Arquitectura](arquitectura.md): componentes, flujo de una petición, carpetas y despliegue.
 - [Base de datos](base-de-datos.md): tablas actuales, migraciones y modelo planeado.
 - [Guía de desarrollo](guia-desarrollo.md): instalación, pruebas, convenciones y cómo agregar módulos.
+- [Empaquetado para Windows](empaquetado.md): generar el `.exe`, probarlo y la revisión automática en Windows.
 - [Decisiones técnicas](decisiones/README.md): registro de cada decisión y su porqué.
 
 ## Módulos
+- [Inventario de equipos](modulos/inventario.md) (incluye ubicaciones e importación desde Excel)
 - [Usuarios y roles](modulos/usuarios-y-roles.md)
 - [Registro de cambios (auditoría)](modulos/auditoria.md)
 
 ## Bitácora por fase
 - [Fase 0: cimientos](fases/fase-0.md)
+- [Fase 1: inventario de equipos](fases/fase-1.md)
 
 ## Historial
 - [CHANGELOG](../CHANGELOG.md): cambios por versión.

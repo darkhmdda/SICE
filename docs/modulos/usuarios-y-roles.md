@@ -11,7 +11,7 @@ La información no debe depender de una sola persona: cada quien entra con su us
 | Rol | Clave | Para quién | Estado |
 |---|---|---|---|
 | Administrador | `admin` | El encargado del inventario | Activo |
-| Oficina | `oficina` | Personal administrativo | Activo (por ahora solo ve el inicio; recibe permisos en las fases 1 a 3) |
+| Oficina | `oficina` | Personal administrativo | Activo: consulta el inventario; más permisos en las fases 2 y 3 |
 | Docente | `docente` | Docentes que reportan fallas | Existe en la base; se habilita en la fase 2 |
 
 ## Permisos
@@ -22,8 +22,14 @@ Las vistas piden **permisos**, no roles. La tabla de verdad está en `sice/permi
 |---|---|:-:|:-:|:-:|
 | `usuarios.gestionar` | Crear, editar y desactivar usuarios; restablecer contraseñas | ✅ | — | — |
 | `auditoria.ver` | Consultar el registro de cambios | ✅ | — | — |
+| `inventario.ver` | Consultar el inventario, la ficha y el historial | ✅ | ✅ | — |
+| `inventario.editar` | Alta, edición, traslado, estado y baja de bienes | ✅ | — | — |
+| `inventario.importar` | Importar desde Excel | ✅ | — | — |
+| `ubicaciones.gestionar` | Crear, editar y desactivar ubicaciones | ✅ | — | — |
 
-Permisos planeados: `inventario.ver`, `inventario.editar` (fase 1); `fallas.reportar`, `fallas.atender`, `mantenimiento.registrar` (fase 2); `prestamos.gestionar` (fase 3); `reportes.ver`, `respaldos.gestionar` (fases 4 y 5).
+> Que la oficina solo consulte es un **supuesto**: si en el plantel capturan también, basta con agregar `inventario.editar` a su rol en `sice/permisos.py`.
+
+Permisos planeados: `fallas.reportar`, `fallas.atender`, `mantenimiento.registrar` (fase 2); `prestamos.gestionar` (fase 3); `reportes.ver`, `respaldos.gestionar` (fases 4 y 5).
 
 ## Flujos
 

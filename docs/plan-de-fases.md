@@ -7,7 +7,7 @@ Estados: ✅ terminada · 🚧 en curso · ⏳ pendiente
 | Fase | Nombre | Problemas | Estado |
 |---|---|---|---|
 | 0 | Cimientos | 9 | ✅ v0.1.0 |
-| 1 | Inventario de equipos | 4, 5, 10, 18, 19 | ⏳ |
+| 1 | Inventario de equipos | 4, 5, 10, 18, 19 | ✅ v0.2.0 |
 | 2 | Fallas y mantenimiento | 1, 3, 7, 13, 17 | ⏳ |
 | 3 | Préstamos y tablero de pendientes | 2 | ⏳ |
 | 4 | Instalador de Windows, red local y respaldos | 12 | ⏳ |
@@ -36,23 +36,28 @@ Los números de problema se refieren a la tabla de [requerimientos](requerimient
 
 Detalle: [fases/fase-0.md](fases/fase-0.md)
 
-## Fase 1 · Inventario de equipos ⏳
+## Fase 1 · Inventario de equipos ✅
 
 **Objetivo:** tener el inventario real dentro del sistema.
 
-- Catálogo de **ubicaciones** (laboratorios, oficinas, bodega).
-- **Bienes:** PCs, periféricos, proyectores y otros, en una sola tabla con campo de tipo.
-  - Número de inventario oficial y responsable del resguardo (problema 5).
-  - Estado: funciona / con falla / fuera de servicio / dado de baja.
-  - Fecha de adquisición y especificaciones técnicas: procesador, RAM y disco (problema 19).
-  - «Asignado a»: el periférico pertenece a tal PC.
-- Búsqueda y filtros por ubicación, tipo y estado.
-- **Traslados** entre áreas con fecha, responsable e historial (problema 18).
-- **Bajas** con motivo y fecha, sin borrar nada (problema 10).
-- Historial de movimientos por equipo (tabla `movimientos`).
-- **Importación desde Excel** (`openpyxl`), con plantilla propia mientras no tengamos el formato real del plantel.
-- Permisos nuevos: `inventario.ver` e `inventario.editar`.
-- **Prueba temprana:** generar un `.exe` mínimo y probarlo en una PC con Windows para detectar problemas antes de la fase 4.
+- [x] Catálogo de **ubicaciones** (laboratorios, oficinas, aulas, bodega).
+- [x] **Bienes:** PCs, periféricos, proyectores y otros, en una sola tabla con campo de tipo.
+  - [x] Número de inventario oficial (único) y responsable del resguardo (problema 5).
+  - [x] Estado: funciona / con falla / fuera de servicio / dado de baja.
+  - [x] Fecha de adquisición y especificaciones técnicas (problema 19).
+  - [x] Periféricos asignados a una PC, que viajan con ella.
+- [x] Búsqueda y filtros por ubicación, tipo y estado.
+- [x] **Traslados** con fecha, responsable e historial (problema 18).
+- [x] **Bajas** definitivas con motivo y fecha, sin borrar nada (problema 10).
+- [x] Historial de movimientos en la ficha de cada bien.
+- [x] **Importación desde Excel** con plantilla propia, encabezados alternativos, vista previa y todo o nada.
+- [x] «Guardar y capturar otro igual» y «Duplicar», para laboratorios con equipos iguales.
+- [x] Tablero con resumen por estado y por ubicación.
+- [x] Permisos: `inventario.ver`, `inventario.editar`, `inventario.importar` y `ubicaciones.gestionar`.
+- [x] **Prueba temprana del `.exe`**: script de PyInstaller y revisión automática en Windows (GitHub Actions).
+- [ ] Prueba en una PC real del plantel (pendiente; el `.exe` ya se puede descargar de GitHub Actions).
+
+Detalle: [fases/fase-1.md](fases/fase-1.md)
 
 ## Fase 2 · Fallas y mantenimiento ⏳
 

@@ -22,6 +22,7 @@ SQLite, un solo archivo (`sice.db`) en la [carpeta de datos](arquitectura.md#car
 | # | Archivo | Versión | Contenido |
 |---|---|---|---|
 | 0001 | `0001_usuarios_y_auditoria.sql` | 0.1.0 | Tablas `usuarios` y `auditoria`; triggers de no borrado |
+| 0002 | `0002_inventario.sql` | 0.2.0 | Tablas `ubicaciones`, `bienes` y `movimientos`; triggers de no borrado, baja definitiva e historial inmutable |
 
 ## Tablas actuales
 
@@ -57,24 +58,67 @@ Trigger `usuarios_no_borrar`: impide `DELETE`.
 Índices: `fecha`, `(entidad, entidad_id)`, `usuario_id`.
 Triggers `auditoria_no_modificar` y `auditoria_no_borrar`: impiden `UPDATE` y `DELETE`.
 
-## Modelo planeado (fases 1 a 3)
+### `ubicaciones` (0002)
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | |
+| `nombre` | TEXT, único sin distinguir mayúsculas | «Laboratorio 1», «Dirección» |
+| `tipo` | TEXT CHECK | `laboratorio`, `oficina`, `aula`, `bodega` u `otro` |
+| `descripcion` | TEXT | Opcional |
+| `activo` | 0/1 | Solo se desactiva si no tiene bienes vigentes |
+| `creado_en`, `actualizado_en` | TEXT | |
+
+Trigger `ubicaciones_no_borrar`.
+
+### `bienes` (0002)
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | El folio que se muestra (`EQ-00042`) se deriva de aquí; no se guarda |
+| `tipo` | TEXT | Clave de `TIPOS_BIEN` (`sice/catalogos.py`). **Se valida en el código, sin CHECK**, para poder agregar tipos sin migración |
+| `numero_inventario_oficial` | TEXT, sin distinguir mayúsculas | Opcional; índice único parcial (solo si no es NULL) |
+| `marca`, `modelo`, `numero_serie`, `descripcion` | TEXT | Al menos uno de estos (o el número oficial) es obligatorio |
+| `ubicacion_id` | → ubicaciones | Dónde está |
+| `asignado_a_id` | → bienes | Computadora a la que pertenece (periféricos). CHECK: no puede ser él mismo |
+| `responsable_resguardo` | TEXT | Persona que firma el resguardo |
+| `estado` | TEXT CHECK | `funciona`, `con_falla`, `fuera_de_servicio` o `dado_de_baja` |
+| `fecha_adquisicion` | TEXT | `AAAA-MM-DD` |
+| `procesador`, `sistema_operativo` | TEXT | Computadoras |
+| `ram_gb`, `disco_gb` | REAL CHECK > 0 | Computadoras |
+| `observaciones` | TEXT | |
+| `motivo_baja`, `fecha_baja` | TEXT | CHECK: obligatorios si `estado = 'dado_de_baja'` |
+| `creado_en`, `actualizado_en` | TEXT | |
+
+Índices: único parcial en `numero_inventario_oficial`; `ubicacion_id`, `estado`, `tipo`, `asignado_a_id`.
+Triggers:
+- `bienes_no_borrar`: impide `DELETE`.
+- `bienes_baja_definitiva`: un bien dado de baja no puede cambiar a otro estado.
+
+### `movimientos` (0002)
+
+Historial de cada bien, el que se ve en su ficha.
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | INTEGER PK | |
+| `bien_id` | → bienes | |
+| `fecha` | TEXT | |
+| `tipo` | TEXT CHECK | `alta`, `traslado`, `cambio_estado`, `asignacion` o `baja` |
+| `ubicacion_origen_id`, `ubicacion_destino_id` | → ubicaciones | Alta (solo destino) y traslado |
+| `estado_anterior`, `estado_nuevo` | TEXT | Alta, cambio de estado y baja |
+| `asignado_anterior_id`, `asignado_nuevo_id` | → bienes | Asignación a una computadora |
+| `responsable` | TEXT | Persona física que entrega, recibe o autoriza (opcional) |
+| `observaciones` | TEXT | |
+| `usuario_id` | → usuarios | Quién lo capturó en el sistema |
+
+Índice `(bien_id, fecha)`. Triggers `movimientos_no_modificar` y `movimientos_no_borrar`.
+
+## Modelo planeado (fases 2 y 3)
 
 Borrador para guiar el diseño; se confirma al empezar cada fase.
 
 ```
-ubicaciones (id, nombre, tipo[laboratorio|oficina|bodega|otro], activo)
-
-bienes (id, folio_interno, numero_inventario_oficial, tipo[pc|monitor|teclado|mouse|proyector|impresora|cable|otro],
-        marca, modelo, numero_serie, descripcion,
-        ubicacion_id → ubicaciones, asignado_a_id → bienes   -- periférico de una PC
-        responsable_resguardo, estado[funciona|con_falla|fuera_de_servicio|dado_de_baja],
-        fecha_adquisicion, procesador, ram_gb, disco_gb, sistema_operativo,
-        motivo_baja, fecha_baja, creado_en, actualizado_en)
-
-movimientos (id, bien_id → bienes, fecha, tipo[alta|traslado|cambio_estado|baja|asignacion],
-             ubicacion_origen_id, ubicacion_destino_id, estado_anterior, estado_nuevo,
-             responsable, observaciones, usuario_id)          -- historial del equipo
-
 fallas (id, folio, bien_id, fecha_reporte, reportado_por, descripcion,
         tipo[hardware|software|virus|red|mal_uso|otro], causa[desgaste|electrica|mal_uso|virus|desconocida|otra],
         prioridad[baja|media|alta], estado[abierta|en_proceso|resuelta], fecha_cierre, solucion, usuario_id)

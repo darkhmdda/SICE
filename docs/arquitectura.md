@@ -30,7 +30,9 @@
 | Base de datos | SQLite (`sqlite3` de Python) | La que trae Python | Un solo archivo, sin instalar servidor |
 | Interfaz | Jinja2 + Bootstrap 5.3.9 + Bootstrap Icons 1.13.2 | — | Ligera, sin compilar JS ([0008](decisiones/0008-paginas-en-servidor.md)) |
 | Pruebas | pytest | 9.2.0 | Estándar de Python |
-| Planeado | openpyxl, fpdf2, qrcode, pywebview, PyInstaller, Inno Setup | — | Fases 1, 4 y 5 |
+| Excel | openpyxl | 3.1.5 | Importación y plantilla (fase 1); exportación (fase 5) |
+| Empaquetado | PyInstaller | 6.22.3 | `.exe` para Windows ([empaquetado](empaquetado.md)) |
+| Planeado | fpdf2, qrcode, pywebview, Inno Setup | — | Fases 4 y 5 |
 
 ## Estructura de carpetas
 
@@ -51,12 +53,18 @@ SICE/
 │   ├── auth.py             # Configuración inicial, login, logout y cambio de contraseña
 │   ├── usuarios.py         # Administración de usuarios
 │   ├── inicio.py           # Tablero
+│   ├── catalogos.py        # Tipos de bien, estados, motivos de baja, folio EQ-00001
+│   ├── ubicaciones.py      # Catálogo de ubicaciones
+│   ├── inventario.py       # Bienes: lista, ficha, alta, edición, traslado, estado, baja
+│   ├── importacion.py      # Importación desde Excel y plantilla
 │   ├── utiles.py           # Fechas y otras utilidades
-│   ├── templates/          # Plantillas Jinja2, una carpeta por módulo
+│   ├── templates/          # Plantillas Jinja2, una carpeta por módulo; _macros.html con piezas comunes
 │   └── static/
 │       ├── css/sice.css
 │       └── vendor/         # Bootstrap e íconos descargados (sin CDN)
 ├── tests/                  # Pruebas automáticas (pytest)
+├── empaquetado/            # construir.py: genera el .exe con PyInstaller
+├── .github/workflows/      # Revisión automática: pruebas en Windows y Linux, y prueba del .exe
 ├── docs/                   # Esta documentación
 └── instance/               # Datos locales (no se sube a git): sice.db, secret_key
 ```
@@ -81,10 +89,12 @@ SICE/
 |---|---|
 | Desarrollo (por defecto) | `instance/` del proyecto |
 | Variable de entorno `SICE_DATA_DIR` | La que indique (pruebas y, en la fase 4, el instalador: `C:\ProgramData\SICE`) |
+| Ejecutable (`SICE.exe`) sin la variable | `datos\` junto al ejecutable (provisional hasta la fase 4) |
 
 Contenido:
 - `sice.db`: base de datos, con sus archivos `-wal` y `-shm` mientras el sistema está abierto.
 - `secret_key`: clave aleatoria de las sesiones, generada la primera vez. Si se borra, todos tienen que volver a iniciar sesión, pero no se pierden datos.
+- `importaciones/`: archivos de Excel subidos, mientras esperan confirmación (se borran solos).
 
 ## Seguridad
 
@@ -99,5 +109,6 @@ Contenido:
 | Usuario desactivado con sesión abierta | Se revisa `activo` en cada petición; la sesión se cierra sola |
 | Borrado de evidencia | Triggers que impiden borrar usuarios y modificar o borrar la auditoría |
 | Sesión olvidada abierta | Expira a las 8 horas |
+| Archivos subidos maliciosos o enormes | Solo `.xlsx`, máximo 5 MB y 5,000 filas; se guardan con un nombre aleatorio validado (nunca el nombre original) y se leen en modo solo lectura |
 
 **Pendiente:** bloquear temporalmente un usuario tras varios intentos fallidos (los intentos ya se registran en la auditoría).
