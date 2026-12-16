@@ -37,7 +37,7 @@ from .acceso import permiso_requerido
 from .auditoria import diferencias, registrar
 from .db import get_db, migraciones_disponibles, migrar
 from .red import direcciones_locales
-from .utiles import entero
+from .utiles import SUFIJO_PARCIAL, entero, reemplazar_seguro
 
 bp = Blueprint("respaldos", __name__, url_prefix="/respaldos")
 
@@ -82,13 +82,21 @@ def crear(ruta_db: str | Path, directorio_datos: str | Path, motivo: str) -> dic
     while destino.exists():  # dos respaldos en el mismo segundo
         contador += 1
         destino = destino_dir / f"sice-{momento:%Y%m%d-%H%M%S}-{motivo}-{contador}.db"
+    # A prueba de cortes de luz (decisión 0015): se escribe en «.parcial», se revisa y solo
+    # entonces recibe su nombre. Un apagón a la mitad deja un «.parcial» que no cuenta como respaldo.
+    temporal = destino.with_name(destino.name + SUFIJO_PARCIAL)
     origen = sqlite3.connect(str(ruta_db), timeout=10)
-    copia_sqlite = sqlite3.connect(str(destino))
+    copia_sqlite = sqlite3.connect(str(temporal))
     try:
         origen.backup(copia_sqlite)
     finally:
         copia_sqlite.close()
         origen.close()
+    problema = _revisar_copia(temporal)
+    if problema:
+        temporal.unlink(missing_ok=True)
+        raise sqlite3.DatabaseError(f"el respaldo salió dañado ({problema}); la base en uso puede estar dañada")
+    reemplazar_seguro(temporal, destino)
 
     resultado = {"ruta": destino, "copia": None, "copias": [], "aviso": None}
     ajustes = configuracion.leer(directorio_datos)
@@ -100,7 +108,9 @@ def crear(ruta_db: str | Path, directorio_datos: str | Path, motivo: str) -> dic
         try:
             if not es_carpeta(externa):
                 raise OSError("la carpeta no existe o no está conectada")
-            shutil.copy2(destino, externa / destino.name)
+            copia_temporal = externa / (destino.name + SUFIJO_PARCIAL)
+            shutil.copy2(destino, copia_temporal)
+            reemplazar_seguro(copia_temporal, externa / destino.name)
             resultado["copias"].append(externa / destino.name)
             if motivo == "automatico":
                 _depurar_carpeta(externa, ajustes["conservar"])
@@ -111,6 +121,34 @@ def crear(ruta_db: str | Path, directorio_datos: str | Path, motivo: str) -> dic
     if motivo == "automatico":
         depurar(directorio_datos, ajustes["conservar"])
     return resultado
+
+
+def _revisar_copia(ruta: Path) -> str | None:
+    """Revisión rápida de que una copia recién hecha esté sana. Devuelve el problema o None."""
+    try:
+        con = sqlite3.connect(f"file:{ruta.as_posix()}?mode=ro", uri=True)
+        try:
+            resultado = con.execute("PRAGMA quick_check").fetchone()[0]
+        finally:
+            con.close()
+    except sqlite3.Error as error:
+        return str(error)
+    return None if resultado == "ok" else resultado
+
+
+def limpiar_parciales(*carpetas) -> int:
+    """Borra los «.parcial» que dejó un corte de luz a la mitad de un respaldo o de una copia."""
+    borrados = 0
+    for carpeta_ in carpetas:
+        if not es_carpeta(carpeta_):
+            continue
+        for archivo in Path(carpeta_).glob(f"sice-*{SUFIJO_PARCIAL}"):
+            try:
+                archivo.unlink()
+                borrados += 1
+            except OSError:
+                pass
+    return borrados
 
 
 def es_carpeta(ruta) -> bool:
@@ -246,7 +284,9 @@ def init_app(app) -> None:
 
     @app.before_request
     def _respaldo_automatico():
-        if not app.config.get("RESPALDO_AUTOMATICO") or request.endpoint in (None, "static"):
+        # Con la base dañada no se respalda: una copia dañada podría desplazar a las buenas (decisión 0015).
+        if (not app.config.get("RESPALDO_AUTOMATICO") or request.endpoint in (None, "static")
+                or app.config.get("BASE_DANADA")):
             return
         try:
             automatico_si_toca(app.config["DATABASE"], app.config["DATA_DIR"])
@@ -273,6 +313,7 @@ def lista():
     return render_template(
         "respaldos/lista.html", respaldos=respaldos, ajustes=ajustes, ultimo_automatico=ultimo_automatico,
         copia_disponible=copia_disponible, nube_disponible=nube_disponible, carpeta_respaldos=str(carpeta(_datos())), carpeta_datos=_datos(),
+        revision=current_app.config.get("REVISION_BASE"),
         direcciones=direcciones_locales(), puerto_actual=request.host.rsplit(":", 1)[-1] if ":" in request.host else "80",
     )
 

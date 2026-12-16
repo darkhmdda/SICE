@@ -18,7 +18,10 @@ El instalador crea este archivo (decisión 0011). Si no existe, se usan los valo
 from __future__ import annotations
 
 import configparser
+import io
 from pathlib import Path
+
+from .utiles import escribir_seguro
 
 PUERTO_PREDETERMINADO = 8090
 CONSERVAR_PREDETERMINADO = 30
@@ -58,9 +61,11 @@ def guardar(directorio: str | Path, **cambios) -> dict:
     ini["servidor"] = {"red": "1" if actual["red"] else "0", "puerto": str(actual["puerto"])}
     ini["respaldos"] = {"copia_en": actual["copia_en"], "copia_nube": actual["copia_nube"],
                         "conservar": str(actual["conservar"])}
-    with open(archivo(directorio), "w", encoding="utf-8") as salida:
-        salida.write("; Configuración del SICE en esta PC. Ver docs/modulos/respaldos-y-red.md\n")
-        ini.write(salida)
+    texto = io.StringIO()
+    texto.write("; Configuración del SICE en esta PC. Ver docs/modulos/respaldos-y-red.md\n")
+    ini.write(texto)
+    # A prueba de cortes de luz: nunca queda un sice.ini a medias (decisión 0015).
+    escribir_seguro(archivo(directorio), texto.getvalue())
     return actual
 
 

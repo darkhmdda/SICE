@@ -53,6 +53,10 @@ def construir_exe() -> Path:
     for origen, destino in datos:
         argumentos += ["--add-data", f"{origen}{SEP}{destino}"]
     PyInstaller.__main__.run(argumentos)
+    # La licencia va junto al programa (y en el .zip portátil). El instalador la muestra antes de instalar.
+    # Con BOM y CRLF para que el Bloc de notas y el instalador muestren bien los acentos.
+    licencia = (RAIZ / "LICENSE").read_text(encoding="utf-8").replace("\r\n", "\n").replace("\n", "\r\n")
+    (RAIZ / "dist" / "SICE" / "LICENCIA.txt").write_bytes(licencia.encode("utf-8-sig"))
     ejecutable = RAIZ / "dist" / "SICE" / ("SICE.exe" if sys.platform == "win32" else "SICE")
     print(f"\nListo: {ejecutable}")
     return ejecutable

@@ -62,6 +62,8 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "El instalador terminó con código $($p.ExitCode)" }
           $exe = "$env:ProgramFiles\SICE\SICE.exe"
           if (-not (Test-Path $exe)) { throw "No se instaló SICE.exe" }
+          $licencia = Get-Content "$env:ProgramFiles\SICE\LICENCIA.txt" -Raw -Encoding utf8
+          if ($licencia -notmatch 'Todos los derechos reservados') { throw "No se instaló la licencia" }
           $ini = Get-Content "$env:ProgramData\SICE\sice.ini" -Raw
           if ($ini -notmatch 'red\s*=\s*1') { throw "sice.ini no tiene la red activada: $ini" }
           $servidor = Start-Process -FilePath $exe -ArgumentList '--segundo-plano','--sin-bandeja','--puerto','5066' -PassThru

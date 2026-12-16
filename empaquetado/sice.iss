@@ -13,12 +13,15 @@ AppName=SICE
 AppVersion={#Version}
 AppVerName=SICE {#Version}
 AppPublisher=CECyTEM Plantel Senguio
+AppCopyright=Copyright (c) 2026 darkhmdda. Todos los derechos reservados.
 AppComments=Sistema de Inventario y Control de Equipos
 DefaultDirName={autopf}\SICE
 DefaultGroupName=SICE
 DisableProgramGroupPage=yes
 OutputDir=..\dist
 OutputBaseFilename=SICE-instalador-{#Version}
+; Licencia propietaria (LICENSE): construir.py la copia a dist\SICE\LICENCIA.txt. Hay que aceptarla para instalar.
+LicenseFile=..\dist\SICE\LICENCIA.txt
 SetupIconFile=..\sice\static\img\sice.ico
 UninstallDisplayIcon={app}\SICE.exe
 UninstallDisplayName=SICE (inventario CECyTEM Senguio)

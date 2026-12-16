@@ -33,6 +33,33 @@ Página **Administración → Respaldos y red** (permiso `respaldos.gestionar`, 
   5. Todos deben iniciar sesión de nuevo.
 - Para traer un respaldo de otra PC, se copia el `.db` a la carpeta de respaldos.
 
+## Cortes de luz (v0.8.0)
+
+Qué hace el SICE para que un apagón no haga perder información ([decisión 0015](../decisiones/0015-cortes-de-luz.md)):
+
+| Momento del apagón | Qué pasa |
+|---|---|
+| Después de que la pantalla dijo «guardado» | Ya está en el disco (`synchronous = FULL`). No se pierde. |
+| A la mitad de un guardado | SQLite lo deshace completo al volver: no queda un registro a medias. Hay que capturarlo de nuevo. |
+| Mientras alguien llenaba un formulario | El navegador guardó un **borrador** en esa PC. Al volver a abrir la página, se recupera con un aviso («Descartar» lo quita). |
+| A la mitad de un respaldo o de su copia a USB o nube | Queda un `….parcial` que no cuenta como respaldo y se borra al arrancar. Los respaldos anteriores siguen intactos. |
+| A la mitad de guardar la configuración | `sice.ini` queda como estaba, completo. |
+
+- **Cada respaldo se revisa** antes de aceptarlo. Si sale dañado, no se guarda, no se borran los anteriores y se avisa.
+- **Al arrancar, se revisa la base.** El resultado aparece en esta página («Revisión de la base al arrancar: sana»).
+- **Si la base está dañada**, el SICE entra en **modo de recuperación**:
+  1. Guarda una copia de los archivos dañados en `<carpeta de datos>\danadas\AAAAMMDD-HHMMSS\` (no se borran).
+  2. No hace respaldos automáticos ni actualiza la base, para no reemplazar los respaldos buenos.
+  3. Todas las páginas muestran los respaldos sanos, del más reciente al más antiguo.
+  4. **Desde la PC del servidor** (en otra PC solo aparece el aviso), se elige uno y se escribe `RESTAURAR`.
+  5. Se pierde lo capturado después de ese respaldo: anotarlo para capturarlo de nuevo. Queda en la auditoría como «Recuperación tras una base dañada».
+  - Si no hay respaldos sanos en la carpeta, copiar uno de la USB o de la nube a la carpeta `respaldos` y volver a cargar la página.
+
+**Recomendado en el plantel** (fuera del programa):
+- Un **no-break (UPS)** para la PC del servidor y, si se usa la red, para el módem o switch.
+- En la BIOS de la PC del servidor, que **encienda sola al volver la luz** (opción tipo «Restore on AC power loss: Power On»), y dejar marcada «Iniciar el SICE junto con Windows» en el instalador.
+- Tener configurada la copia a USB o a la nube: si el disco se daña, los respaldos de la PC también se pierden.
+
 ## Red local
 
 - Por omisión, el SICE solo acepta conexiones de la misma PC (`127.0.0.1`).
@@ -90,5 +117,6 @@ conservar = 30   ; automáticos que se conservan
   - Automático diario y depuración.
   - Respaldo antes de migrar.
   - Menú resaltado e ícono.
+- `tests/test_cortes_de_luz.py`: escritura segura, `synchronous = FULL`, respaldo revisado y `.parcial` limpiado, `secret_key` vacía, modo de recuperación (copia de la dañada, sin respaldos automáticos, solo desde la PC del servidor, restaurar y volver a entrar), sin respaldos sanos y borradores en las páginas.
 - `tests/test_escritorio.py`: arranque, paro y reinicio del servidor, segunda instancia, puerto ocupado y respaldo desde el ícono.
 - El instalador se prueba en Windows en GitHub Actions: instalación silenciosa, arranque, segunda instancia y desinstalación que conserva los datos.

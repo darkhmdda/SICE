@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='img/sice-192.png') }}?v={{ version }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/sice-180.png') }}?v={{ version }}">
 </head>
-<body>
+<body{% if g.usuario %} data-usuario="{{ g.usuario.id }}"{% endif %}>
   {% if g.usuario %}
   {% set avisos_menu = avisos_del_menu() %}
   {# sticky-top: el menú se queda visible al bajar por listas largas. #}
@@ -116,5 +116,7 @@
 
   <footer class="text-center text-muted small py-4">SICE v{{ version }} · CECyTEM Senguio</footer>
   <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+  {# Guarda en esta PC lo que se escribe en los formularios, por si se va la luz (decisión 0015). #}
+  <script src="{{ url_for('static', filename='js/borradores.js') }}?v={{ version }}"></script>
 </body>
 </html>

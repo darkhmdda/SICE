@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 from datetime import datetime
+from pathlib import Path
 
 FORMATO_BD = "%Y-%m-%d %H:%M:%S"
 
@@ -82,3 +84,49 @@ def formato_numero(valor) -> str:
         return f"{float(valor):g}"
     except (TypeError, ValueError):
         return str(valor)
+
+
+# ---------------------------------------------------------------------------
+# Escritura a prueba de cortes de luz (decisión 0015)
+# ---------------------------------------------------------------------------
+
+SUFIJO_PARCIAL = ".parcial"
+
+
+def asentar(ruta) -> None:
+    """Obliga al sistema operativo a escribir en el disco lo que tiene en memoria para ese archivo.
+    Sin esto, un apagón justo después de «guardar» puede dejar el archivo vacío o a medias."""
+    with open(ruta, "rb+") as archivo:
+        os.fsync(archivo.fileno())
+
+
+def _asentar_carpeta(carpeta) -> None:
+    """En Linux, el cambio de nombre también se asienta en la carpeta. Windows no lo permite ni lo necesita."""
+    if os.name == "nt":
+        return
+    try:
+        descriptor = os.open(str(carpeta), os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(descriptor)
+    except OSError:
+        pass
+    finally:
+        os.close(descriptor)
+
+
+def reemplazar_seguro(temporal, destino) -> None:
+    """Asienta «temporal» en el disco y lo pone en lugar de «destino» en un solo paso:
+    si se va la luz, queda el archivo anterior completo o el nuevo completo, nunca uno a medias."""
+    asentar(temporal)
+    os.replace(temporal, destino)
+    _asentar_carpeta(Path(destino).parent)
+
+
+def escribir_seguro(ruta, texto: str) -> None:
+    """Escribe un archivo de texto (UTF-8) a prueba de cortes de luz."""
+    ruta = Path(ruta)
+    temporal = ruta.with_name(ruta.name + SUFIJO_PARCIAL)
+    temporal.write_text(texto, encoding="utf-8")
+    reemplazar_seguro(temporal, ruta)

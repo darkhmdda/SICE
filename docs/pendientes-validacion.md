@@ -16,6 +16,7 @@ Por ahora no es posible hacer las preguntas ni conseguir el Excel o formato real
 | 8 | ¿En qué PC de oficina se puede instalar el sistema? | Requisitos del instalador y del servidor. | _Pendiente_ |
 | 9 | ¿Quiénes usarían el sistema y qué necesita ver cada uno? | Roles y permisos definitivos. | _Pendiente_ |
 | 10 | ¿Cuáles de los problemas 5 a 21 sí pasan en el plantel? | Prioridad de las fases 5 y 6. | _Pendiente_ |
+| 11 | ¿Se va la luz seguido? ¿La PC del servidor tiene no-break (UPS)? ¿Su BIOS permite encender sola al volver la luz? | Qué tan probable es un apagón con el sistema abierto y si conviene respaldar más de una vez al día ([0015](decisiones/0015-cortes-de-luz.md)). | _Pendiente_ |
 
 ## Supuestos actuales
 
@@ -36,6 +37,7 @@ Por ahora no es posible hacer las preguntas ni conseguir el Excel o formato real
 | El plantel abre de **lunes a sábado, de 07:00 a 21:00**, y los laboratorios se reservan por **horas libres** (no por módulos fijos) | Cubre los dos turnos habituales. | Se ajustan `HORA_APERTURA` y `HORA_CIERRE` (`sice/catalogos.py`); si se usan módulos fijos, se cambia el formulario de reservar (la tabla guarda horas libres). |
 | Los **docentes** reservan, llenan la bitácora y ven el horario; la **oficina** además maneja los **consumibles** | Es quien suele recibir y entregar el material. | Se ajusta en `sice/permisos.py`. |
 | Hay un **programa de nube** que sincroniza una carpeta en la PC servidor (opcional) | El SICE no se conecta a internet. | Sin él, se usa solo la copia a USB (ya funciona así). |
+| La luz **se puede ir sin aviso** y la PC del servidor **no tiene no-break** | Es lo común en planteles. | Con no-break, la protección del SICE ([0015](decisiones/0015-cortes-de-luz.md)) sigue sirviendo para el caso raro; no hay que cambiar nada. |
 | Las etiquetas se imprimen en **papel adhesivo tamaño carta** y se recortan | No sabemos si hay hojas de etiquetas de un tamaño fijo. | Se agrega el tamaño exacto en `TAMANOS_ETIQUETA` y en el CSS de `reportes/etiquetas.html`. |
 
 ## Registro de respuestas

@@ -71,13 +71,15 @@ SICE/
 │   ├── laboratorio.py      # Reservaciones y bitácora de uso de los laboratorios
 │   ├── consumibles.py      # Consumibles: existencias, movimientos y avisos
 │   ├── respaldos.py        # Respaldos automáticos y manuales, restauración
+│   ├── recuperacion.py     # Revisión de la base al arrancar y modo de recuperación (cortes de luz)
 │   ├── configuracion.py    # sice.ini (red, puerto, USB y nube de respaldo)
 │   ├── red.py              # Direcciones de la PC, ¿ya corre el SICE?
 │   ├── escritorio.py       # SICE.exe: servidor en segundo plano + ícono junto al reloj
-│   ├── utiles.py           # Fechas y otras utilidades
+│   ├── utiles.py           # Fechas, escritura a prueba de cortes de luz y otras utilidades
 │   ├── templates/          # Plantillas Jinja2, una carpeta por módulo; _macros.html con piezas comunes
 │   └── static/
 │       ├── css/sice.css
+│       ├── js/borradores.js # Borradores de formularios en el navegador (cortes de luz)
 │       ├── img/            # Ícono del SICE (svg, ico, png); favicon.ico
 │       └── vendor/         # Bootstrap e íconos descargados (sin CDN)
 ├── tests/                  # Pruebas automáticas (pytest)
@@ -92,6 +94,7 @@ SICE/
 
 1. **waitress** recibe la petición HTTP y se la pasa a Flask.
 2. **`csrf._verificar`** (before_request): si es POST, exige un token CSRF válido.
+   - **`recuperacion._modo_recuperacion`**: si al arrancar la base salió dañada, todas las páginas muestran el modo de recuperación y no se sigue ([0015](decisiones/0015-cortes-de-luz.md)).
 3. **`auth.cargar_usuario`** (before_app_request):
    - Carga `g.usuario` desde la sesión (solo usuarios activos).
    - Si no hay usuarios, redirige a la configuración inicial.
@@ -114,6 +117,8 @@ Contenido:
 - `sice.db`: base de datos, con sus archivos `-wal` y `-shm` mientras el sistema está abierto.
 - `secret_key`: clave aleatoria de las sesiones, generada la primera vez. Si se borra, todos tienen que volver a iniciar sesión, pero no se pierden datos.
 - `importaciones/`: archivos de Excel subidos, mientras esperan confirmación (se borran solos).
+- `respaldos/`: respaldos de la base. Un `….parcial` es un respaldo que un corte de luz dejó a medias; no cuenta y se borra al arrancar.
+- `danadas/`: copias de una base que salió dañada al arrancar ([0015](decisiones/0015-cortes-de-luz.md)). No se borran solas.
 
 ## Seguridad
 

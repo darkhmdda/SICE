@@ -116,5 +116,6 @@ Detalle: [fases/fase-4.md](fases/fase-4.md)
 - [x] Consumibles con existencia mínima, movimientos y aviso (problema 16).
 - [x] Respaldo a la nube mediante una carpeta sincronizada.
 - [x] Revisión completa del programa (v0.7.1): errores con datos extremos, seguridad y velocidad.
+- [x] Protección contra cortes de luz y licencia propietaria (v0.8.0): [decisión 0015](decisiones/0015-cortes-de-luz.md).
 
 Detalle: [fases/fase-6.md](fases/fase-6.md)

@@ -158,6 +158,8 @@ def hacer_respaldo(app) -> str:
     from .auditoria import registrar
     from .db import get_db
     from .respaldos import crear
+    if app.config.get("BASE_DANADA"):
+        raise RuntimeError("la base de datos está dañada. Abre el SICE en esta PC para restaurar un respaldo.")
     with app.app_context():
         resultado = crear(app.config["DATABASE"], app.config["DATA_DIR"], "manual")
         registrar("respaldo.crear", "respaldos", None, {"archivo": resultado["ruta"].name, "desde": "ícono del reloj"},

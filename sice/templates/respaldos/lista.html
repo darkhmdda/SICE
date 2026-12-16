@@ -24,6 +24,13 @@
           Antes de cada actualización del programa también se respalda.
         </p>
         <p class="mb-2">Carpeta de respaldos: <code>{{ carpeta_respaldos }}</code></p>
+        {% if revision %}
+        <p class="mb-2"><i class="bi bi-lightning-charge"></i> Revisión de la base al arrancar
+          ({{ revision.momento.strftime('%d/%m/%Y %H:%M') }}):
+          {% if revision.problema %}<span class="badge text-bg-danger">con problemas</span>
+          {% else %}<span class="badge text-bg-success">sana</span>{% endif %}
+          Cada arranque se revisa por si un corte de luz la dañó.</p>
+        {% endif %}
         {% if ajustes.copia_en %}
         <p class="mb-0">Copia adicional en <code>{{ ajustes.copia_en }}</code>:
           {% if copia_disponible %}<span class="badge text-bg-success">conectada</span>
@@ -115,7 +122,7 @@
 
 <div class="modal fade" id="restaurar" tabindex="-1" aria-labelledby="titulo-restaurar" aria-hidden="true">
   <div class="modal-dialog">
-    <form class="modal-content" method="post" action="{{ url_for('respaldos.restaurar_vista') }}">
+    <form class="modal-content" method="post" action="{{ url_for('respaldos.restaurar_vista') }}" data-sin-borrador>
       {{ campo_csrf() }}
       <input type="hidden" name="nombre" id="restaurar-nombre">
       <div class="modal-header"><h2 class="modal-title h5" id="titulo-restaurar">Restaurar respaldo</h2>

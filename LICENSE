@@ -1,0 +1,75 @@
+SICE · Sistema de Inventario y Control de Equipos
+Licencia de uso propietaria
+
+Copyright (c) 2026 darkhmdda. Todos los derechos reservados.
+
+1. TITULARIDAD
+
+El SICE, incluidos su código fuente, sus programas ejecutables, el instalador,
+la documentación, el logotipo, las imágenes, el diseño de sus pantallas y
+cualquier versión anterior o posterior (en adelante, «el Software»), es obra y
+propiedad exclusiva de su autor, darkhmdda, titular del repositorio
+https://github.com/darkhmdda/SICE (en adelante, «el Titular»). El Software está
+protegido por la Ley Federal del Derecho de Autor de México y por los tratados
+internacionales en la materia.
+
+Esta licencia no transfiere la propiedad del Software ni ningún derecho sobre
+él, salvo el uso limitado que se describe en el punto 3.
+
+2. LO QUE NO SE PERMITE
+
+Sin autorización previa, expresa y por escrito del Titular, nadie puede:
+
+  a) copiar o reproducir el Software, en todo o en parte, por cualquier medio;
+  b) modificarlo, traducirlo, adaptarlo o hacer obras derivadas a partir de él;
+  c) distribuirlo, publicarlo, compartirlo, subirlo a otro sitio o entregarlo
+     a terceros, con o sin cambios, gratis o con cobro;
+  d) venderlo, rentarlo, prestarlo, sublicenciarlo, cederlo, ofrecerlo como
+     servicio o usarlo para cualquier fin comercial;
+  e) usar su código, total o parcialmente, en otro programa;
+  f) quitar, ocultar o cambiar los avisos de derechos de autor, el nombre o el
+     logotipo del Software;
+  g) descompilar el Software o aplicarle ingeniería inversa, salvo en lo que la
+     ley lo permita expresamente.
+
+Que el código se pueda ver en GitHub no da ningún permiso para usarlo, copiarlo
+ni distribuirlo. Solo se permite lo que los Términos de Servicio de GitHub
+exigen para los repositorios públicos (verlo y bifurcarlo dentro de GitHub), y
+nada de eso autoriza a usar el Software fuera de GitHub.
+
+3. USO AUTORIZADO
+
+Se autoriza al CECyTEM plantel Senguio a instalar y usar el Software, sin
+costo, únicamente para administrar sus propios bienes y equipos, mientras el
+Titular no retire esta autorización. Este permiso no incluye copiar el
+Software para otros planteles, instituciones o personas, ni ninguno de los
+actos del punto 2.
+
+Cualquier otro uso requiere un permiso por escrito del Titular, que puede
+darlo, negarlo o condicionarlo libremente.
+
+4. COMPONENTES DE TERCEROS
+
+El Software usa bibliotecas de terceros que conservan sus propias licencias y
+avisos: entre otras, Bootstrap y Bootstrap Icons (MIT), Flask, Werkzeug, Jinja2
+y Click (BSD), waitress (ZPL 2.1), openpyxl (MIT), fpdf2 (LGPL-3.0), qrcode
+(BSD), Pillow (MIT-CMU) y, en el programa de Windows, Python (PSF). La lista
+está en docs/licencias-de-terceros.md. Nada de esta licencia limita los
+derechos que esas licencias dan sobre esos componentes.
+
+5. SIN GARANTÍA
+
+El Software se entrega «tal como está», sin garantía de ningún tipo. El
+Titular no responde por pérdida de datos, daños o perjuicios derivados de su
+uso o de la imposibilidad de usarlo. Se recomienda hacer y conservar
+respaldos.
+
+6. TERMINACIÓN
+
+Cualquier incumplimiento de esta licencia termina de inmediato el permiso de
+uso del punto 3, sin perjuicio de las acciones legales que correspondan.
+
+7. PERMISOS Y CONTACTO
+
+Para pedir un permiso, comunícate con el Titular a través de su perfil de
+GitHub: https://github.com/darkhmdda

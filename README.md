@@ -6,7 +6,7 @@
 
 <a href="https://github.com/darkhmdda/SICE/releases/latest"><img src="https://img.shields.io/github/v/release/darkhmdda/SICE?style=for-the-badge&label=Descargar%20para%20Windows&labelColor=183d29&color=1f6f43" alt="Descargar para Windows"></a>
 
-<a href="#licencia"><img src="https://img.shields.io/badge/licencia-todos%20los%20derechos%20reservados-183d29?style=flat-square" alt="Licencia: todos los derechos reservados"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/licencia-propietaria%20%C2%B7%20todos%20los%20derechos%20reservados-183d29?style=flat-square" alt="Licencia propietaria: todos los derechos reservados"></a>
 <a href="https://github.com/darkhmdda/SICE/actions/workflows/windows.yml"><img src="https://github.com/darkhmdda/SICE/actions/workflows/windows.yml/badge.svg" alt="Pruebas e instalador"></a>
 <img src="https://img.shields.io/badge/Python-3.10%2B-2f9e62?style=flat-square&labelColor=183d29" alt="Python 3.10 o superior">
 <img src="https://img.shields.io/badge/Flask-SQLite-2f9e62?style=flat-square&labelColor=183d29" alt="Flask y SQLite">
@@ -57,8 +57,8 @@ Importa el inventario actual desde Excel. Reconoce encabezados comunes, muestra 
 <tr>
 <td width="50%" valign="top">
 
-### 🛟 Nada se pierde
-No se borra: se da de baja. Cada cambio queda en un registro que no se puede editar. Hace un respaldo diario y puede copiarlo a una USB o a una carpeta en la nube.
+### 🛟 Nada se pierde, ni con un apagón
+No se borra: se da de baja. Lo guardado llega al disco al instante, lo que se estaba escribiendo se recupera, y si un corte daña la base, el SICE lo detecta y restaura el último respaldo sano.
 
 </td>
 <td width="50%" valign="top">
@@ -152,6 +152,12 @@ Cada docente reserva su hora y el sistema no deja que dos grupos se encimen. Las
 - Registro de cambios (auditoría) que no se puede modificar.
 - Respaldo automático diario, respaldo manual, respaldo antes de actualizar y restauración.
 - Copia de cada respaldo a una USB u otro disco, o a una carpeta sincronizada con la nube.
+
+**Cortes de luz**
+- Cada guardado se escribe en el disco antes de confirmarse.
+- Respaldos y configuración se escriben completos o no se escriben; cada respaldo se revisa antes de aceptarlo.
+- Borradores de los formularios en el navegador: lo que se estaba escribiendo se recupera al volver la luz.
+- Revisión de la base al arrancar y modo de recuperación para restaurar el último respaldo sano.
 
 **Windows y red**
 - Instalador y versión portátil.
@@ -263,6 +269,7 @@ Toda la documentación está en [`docs/`](docs/README.md) y se actualiza con cad
 | [Módulos](docs/README.md) | Inventario, fallas, mantenimiento, préstamos, reportes, laboratorio, software, consumibles, usuarios, auditoría, respaldos y red |
 | [Empaquetado](docs/empaquetado.md) | Instalador de Windows: descargar, instalar y construir |
 | [Pendientes de validar](docs/pendientes-validacion.md) | Preguntas para el plantel y supuestos actuales |
+| [Licencias de terceros](docs/licencias-de-terceros.md) | Bibliotecas que usa el SICE y sus licencias |
 | [Historial de cambios](CHANGELOG.md) | Qué cambió en cada versión |
 
 <img src="docs/readme/separador.svg" alt="" width="100%">
@@ -290,9 +297,11 @@ Archivos en [`sice/static/img/`](sice/static/img/). El banner de este documento 
 
 ## Licencia
 
-Este proyecto **todavía no tiene una licencia de uso definida**. Mientras no exista un archivo `LICENSE`, todos los derechos están reservados: se puede consultar el código, pero no copiarlo, modificarlo ni redistribuirlo sin permiso.
+**Software propietario. Todos los derechos reservados.** Ver [`LICENSE`](LICENSE).
 
-Las bibliotecas incluidas conservan sus propias licencias: Bootstrap y Bootstrap Icons (MIT), en [`sice/static/vendor/`](sice/static/vendor/).
+Que el código se pueda ver aquí no da permiso para usarlo. Sin autorización por escrito del autor, no se permite copiarlo, modificarlo, distribuirlo, venderlo ni usarlo en otro programa. El CECyTEM plantel Senguio está autorizado a instalarlo y usarlo para administrar sus propios equipos.
+
+Las bibliotecas de terceros conservan sus propias licencias: ver [licencias de terceros](docs/licencias-de-terceros.md).
 
 <br>
 

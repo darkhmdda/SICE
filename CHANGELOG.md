@@ -8,8 +8,24 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 ## [Sin publicar]
 
+_Nada todavía._
+
+## [0.8.0] – 2026-12-16 · Protección contra cortes de luz y licencia
+
+### Agregado
+- **Protección contra cortes de luz** ([decisión 0015](docs/decisiones/0015-cortes-de-luz.md)):
+  - Cada guardado se escribe en el disco antes de confirmarse: si se va la luz después de «guardado», no se pierde.
+  - Los respaldos, sus copias a la USB o a la nube, `sice.ini` y la clave de las sesiones se escriben primero en un archivo temporal y solo se cambian de nombre al estar completos. Un apagón a la mitad ya no deja un archivo roto que parezca bueno.
+  - Cada respaldo se revisa antes de aceptarlo. Si sale dañado, no se guarda y no se borran los anteriores.
+  - **Borradores en el navegador:** lo que se escribe en un formulario se guarda en esa PC. Si se va la luz antes de «Guardar», al volver a abrir la página se recupera con un aviso («Descartar» lo quita). No guarda contraseñas.
+  - **Revisión de la base al arrancar.** Si está dañada, el SICE entra en **modo de recuperación**: guarda una copia de lo dañado, no respalda ni actualiza nada, y desde la PC del servidor permite restaurar el último respaldo sano.
+  - La página de Respaldos muestra el resultado de la revisión al arrancar.
+- **Licencia propietaria** (`LICENSE`): todos los derechos reservados. El instalador la muestra y hay que aceptarla; también va como `LICENCIA.txt` junto al programa. Lista de [licencias de terceros](docs/licencias-de-terceros.md).
+- 11 pruebas automáticas nuevas (184 en total).
+
 ### Documentación
-- README renovado: banner animado, capturas con datos de demostración inventados, funciones, instalación paso a paso, identidad visual (logo y paleta) y estado de la licencia. Los recursos están en `docs/readme/`.
+- README renovado: banner animado, capturas con datos de demostración inventados, funciones, instalación paso a paso, identidad visual (logo y paleta) y licencia. Los recursos están en `docs/readme/`.
+- Sección «Cortes de luz» en [respaldos y red](docs/modulos/respaldos-y-red.md), con recomendaciones para el plantel (no-break, encendido automático).
 
 ## [0.7.1] – 2026-12-16 · Revisión completa del programa
 

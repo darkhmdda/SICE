@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 
 from flask import (
     Blueprint,
+    current_app,
     flash,
     g,
     redirect,
@@ -74,7 +75,8 @@ def cargar_usuario():
     """Carga el usuario de la sesión y aplica las redirecciones obligatorias."""
     g.usuario = None
     # Archivos estáticos, el ícono y la comprobación «¿está corriendo?» no necesitan sesión.
-    if request.endpoint in ("static", "favicon", "inicio.salud"):
+    # Con la base dañada no hay usuarios que cargar: lo atiende el modo de recuperación.
+    if request.endpoint in ("static", "favicon", "inicio.salud") or current_app.config.get("BASE_DANADA"):
         return None
 
     usuario_id = session.get("usuario_id")

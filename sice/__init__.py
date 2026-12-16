@@ -17,13 +17,14 @@ from flask import Flask, g, render_template, request
 from werkzeug.routing import IntegerConverter
 
 from . import (auditoria, auth, consumibles, csrf, db, fallas, importacion, inicio, inventario, laboratorio,
-               mantenimiento, preventivo, prestamos, reportes, respaldos, software, ubicaciones, usuarios)
+               mantenimiento, preventivo, prestamos, recuperacion, reportes, respaldos, software, ubicaciones,
+               usuarios)
 from . import catalogos
 from .catalogos import folio
 from .permisos import NOMBRES_ROLES, tiene_permiso
-from .utiles import ENTERO_MAXIMO, formato_fecha, formato_numero
+from .utiles import ENTERO_MAXIMO, escribir_seguro, formato_fecha, formato_numero
 
-__version__ = "0.7.1"
+__version__ = "0.8.0"
 
 
 class _EnteroDeLaBase(IntegerConverter):
@@ -67,9 +68,12 @@ def _clave_secreta(directorio: Path) -> str:
     """
     archivo = directorio / "secret_key"
     if archivo.exists():
-        return archivo.read_text(encoding="utf-8").strip()
+        clave = archivo.read_text(encoding="utf-8", errors="replace").strip()
+        # Un apagón mientras se creaba podía dejarlo vacío (antes de la v0.8.0): se genera de nuevo.
+        if len(clave) >= 32:
+            return clave
     clave = secrets.token_hex(32)
-    archivo.write_text(clave, encoding="utf-8")
+    escribir_seguro(archivo, clave)
     return clave
 
 
@@ -102,12 +106,15 @@ def create_app(config_prueba: dict | None = None) -> Flask:
     if not app.config.get("SECRET_KEY"):
         app.config["SECRET_KEY"] = _clave_secreta(directorio)
 
-    # Base de datos: conexión por petición y migraciones al arrancar.
+    # Base de datos: conexión por petición, revisión al arrancar y migraciones.
     db.init_app(app)
-    with app.app_context():
-        db.migrar()
-
     csrf.init_app(app)
+    # Si un corte de luz (o el disco) dañó la base, todo se desvía al modo de recuperación
+    # y no se migra ni se respalda nada (decisión 0015). Va antes de cargar el usuario.
+    if recuperacion.init_app(app):
+        with app.app_context():
+            db.migrar()
+    respaldos.limpiar_parciales(respaldos.carpeta(directorio))
     respaldos.init_app(app)
 
     app.register_blueprint(auth.bp)

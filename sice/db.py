@@ -30,6 +30,9 @@ def conectar(ruta: str) -> sqlite3.Connection:
     con.execute("PRAGMA foreign_keys = ON")
     # Si otra petición está escribiendo, espera hasta 5 s en lugar de fallar.
     con.execute("PRAGMA busy_timeout = 5000")
+    # Cada guardado se escribe en el disco antes de responder: si se va la luz después de
+    # «Guardado», el cambio ya está a salvo (con WAL, NORMAL podría perder lo último; decisión 0015).
+    con.execute("PRAGMA synchronous = FULL")
     return con
 
 
