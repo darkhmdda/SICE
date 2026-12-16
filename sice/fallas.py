@@ -387,6 +387,26 @@ def detalle(falla_id: int):
                            hoy=date.today().isoformat())
 
 
+@bp.route("/<int:falla_id>/hoja")
+@permiso_requerido("fallas.ver")
+def hoja(falla_id: int):
+    """Hoja para imprimir (o guardar como PDF) con el reporte, la atención y renglones para firmar."""
+    from .inventario import obtener_bien  # import aquí para evitar import circular
+    from .laboratorio import uso_a_la_hora
+    falla = obtener_falla(falla_id)
+    db = get_db()
+    seguimiento = db.execute(
+        """SELECT s.*, u.nombre AS usuario_nombre FROM fallas_seguimiento s
+           LEFT JOIN usuarios u ON u.id = s.usuario_id WHERE s.falla_id = ? ORDER BY s.id""",
+        (falla_id,),
+    ).fetchall()
+    mantenimientos = db.execute("SELECT * FROM mantenimientos WHERE falla_id = ? ORDER BY fecha, id", (falla_id,)).fetchall()
+    bien = obtener_bien(falla["bien_id"])
+    return render_template("fallas/hoja.html", falla=falla, bien=bien, seguimiento=seguimiento,
+                           mantenimientos=mantenimientos, uso_laboratorio=uso_a_la_hora(bien["ubicacion_id"], falla["fecha_reporte"]),
+                           impreso=ahora())
+
+
 def _accion(falla_id: int, estados_validos: tuple[str, ...], mensaje: str):
     """Obtiene la falla y comprueba que la acción se pueda hacer en su estado actual."""
     falla = obtener_falla(falla_id)

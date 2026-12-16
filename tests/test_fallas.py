@@ -208,3 +208,26 @@ def test_fallas_y_seguimiento_no_se_borran(con_equipos, app):
             con.execute(sql)
     with pytest.raises(sqlite3.IntegrityError):  # resuelta sin solución
         con.execute("UPDATE fallas SET estado = 'resuelta'")
+
+
+def test_hoja_impresa_de_la_falla_y_del_equipo(con_equipos):
+    reportar(con_equipos, descripcion="No enciende <b>nada</b>")
+    accion(con_equipos, 1, "atender", nota="Voy en camino")
+    accion(con_equipos, 1, "resolver", solucion="Se cambió la fuente", causa="electrica",
+           estado_equipo="funciona", registrar_mantenimiento="1", tipo_mantenimiento="cambio_pieza",
+           fecha_mantenimiento=date.today().isoformat(), realizado_por="Técnico")
+    assert 'href="/fallas/1/hoja"' in con_equipos.get("/fallas/1").get_data(as_text=True)
+    hoja = con_equipos.get("/fallas/1/hoja").get_data(as_text=True)
+    folio = folio_falla(date.today().year, 1)
+    assert "Reporte de falla" in hoja and folio in hoja and "EQ-00001" in hoja
+    assert "Se cambió la fuente" in hoja and "Técnico" in hoja and "Voy en camino" in hoja
+    assert "Recibe el equipo de conformidad" in hoja and "window.print()" in hoja
+    assert "<b>nada</b>" not in hoja and "&lt;b&gt;nada&lt;/b&gt;" in hoja  # el texto se escapa
+
+    assert 'href="/inventario/1/hoja"' in con_equipos.get("/inventario/1").get_data(as_text=True)
+    equipo = con_equipos.get("/inventario/1/hoja").get_data(as_text=True)
+    assert "Hoja del equipo" in equipo and folio in equipo and "EQ-00002" in equipo  # su monitor
+    assert "Cambio de pieza" in equipo or "cambio" in equipo.lower()
+    assert con_equipos.get("/fallas/99/hoja").status_code == 404
+    assert con_equipos.get("/inventario/99/hoja").status_code == 404
+

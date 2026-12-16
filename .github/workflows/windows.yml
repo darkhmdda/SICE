@@ -32,6 +32,9 @@ jobs:
     needs: pruebas
     runs-on: windows-latest
     timeout-minutes: 30
+    env:
+      # Firma (decisión 0016): solo si el repositorio tiene los secretos del certificado.
+      TIENE_CERTIFICADO: ${{ secrets.SICE_CERT_PFX_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -48,7 +51,22 @@ jobs:
         run: |
           $version = python -c "import sice; print(sice.__version__)"
           if ("v$version" -ne "${{ github.ref_name }}") { throw "La etiqueta ${{ github.ref_name }} no coincide con __version__ = $version" }
+      - name: Preparar el certificado para firmar
+        if: env.TIENE_CERTIFICADO == 'true'
+        shell: pwsh
+        env:
+          CERT_BASE64: ${{ secrets.SICE_CERT_PFX_BASE64 }}
+          CERT_CLAVE: ${{ secrets.SICE_CERT_CLAVE }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'sice.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT_BASE64.Trim()))
+          "SICE_CERT_PFX=$pfx" >> $env:GITHUB_ENV
+          "SICE_CERT_CLAVE=$($env:CERT_CLAVE.Trim())" >> $env:GITHUB_ENV
       - run: python empaquetado/construir.py --instalador
+      - name: Comprobar la firma
+        if: env.TIENE_CERTIFICADO == 'true'
+        shell: powershell
+        run: .\empaquetado\comprobar_firma.ps1 -Pfx $env:SICE_CERT_PFX -Clave $env:SICE_CERT_CLAVE
       - name: Comprimir la versión portátil
         shell: pwsh
         run: |
@@ -99,14 +117,34 @@ jobs:
           path: |
             dist/SICE-instalador-*.exe
             dist/SICE-portable-*.zip
+            dist/SICE-certificado.cer
+            dist/confiar-en-sice.bat
           retention-days: 30
+      - name: Probar la firma con un certificado temporal (no se publica)
+        # Sin los secretos, comprueba de todos modos que firmar funciona. Va después de guardar los
+        # archivos para publicar, así que no los toca.
+        if: env.TIENE_CERTIFICADO != 'true'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=SICE prueba de firma' -CertStoreLocation Cert:\CurrentUser\My
+          $clave = 'prueba-' + [guid]::NewGuid()
+          $pfx = Join-Path $env:RUNNER_TEMP 'prueba.pfx'
+          Export-PfxCertificate -Cert $cert -FilePath $pfx -Password (ConvertTo-SecureString $clave -AsPlainText -Force) | Out-Null
+          $env:SICE_CERT_PFX = $pfx
+          $env:SICE_CERT_CLAVE = $clave
+          python empaquetado/construir.py --solo-instalador
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo firmar con el certificado de prueba" }
+          .\empaquetado\comprobar_firma.ps1 -Pfx $pfx -Clave $clave
 
   publicar:
     name: Publicar en Releases
     needs: ejecutable
     # Publica la versión de __version__ si todavía no existe en Releases (o al subir una etiqueta vX.Y.Z).
     # Así cada versión nueva se publica sola al subirla. Ver docs/empaquetado.md § Publicar una versión.
-    if: github.event_name == 'push'
+    # Al ejecutarlo a mano (Actions → Run workflow), reemplaza los archivos de la versión ya publicada:
+    # sirve para volver a subirla firmada después de agregar el certificado.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -121,13 +159,18 @@ jobs:
           version=$(python3 -c "import re; print(re.search(r'__version__ = \"([^\"]+)\"', open('sice/__init__.py', encoding='utf-8').read()).group(1))")
           echo "etiqueta=v$version" >> "$GITHUB_OUTPUT"
           if gh release view "v$version" >/dev/null 2>&1; then
-            echo "La versión v$version ya está publicada; no se hace nada."
-            echo "publicar=no" >> "$GITHUB_OUTPUT"
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "La versión v$version ya está publicada; se reemplazan sus archivos."
+              echo "publicar=reemplazar" >> "$GITHUB_OUTPUT"
+            else
+              echo "La versión v$version ya está publicada; no se hace nada."
+              echo "publicar=no" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "publicar=si" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/download-artifact@v4
-        if: steps.version.outputs.publicar == 'si'
+        if: steps.version.outputs.publicar != 'no'
         with:
           name: SICE-instalador
           path: publicar
@@ -135,5 +178,14 @@ jobs:
         if: steps.version.outputs.publicar == 'si'
         run: |
           etiqueta="${{ steps.version.outputs.etiqueta }}"
-          python3 empaquetado/notas_version.py "${etiqueta#v}" > notas.md
+          firmado=""; [ -f publicar/SICE-certificado.cer ] && firmado="--firmado"
+          python3 empaquetado/notas_version.py "${etiqueta#v}" $firmado > notas.md
           gh release create "$etiqueta" publicar/* --title "SICE $etiqueta" --notes-file notas.md --target "$GITHUB_SHA"
+      - name: Reemplazar los archivos de la versión publicada
+        if: steps.version.outputs.publicar == 'reemplazar'
+        run: |
+          etiqueta="${{ steps.version.outputs.etiqueta }}"
+          gh release upload "$etiqueta" publicar/* --clobber
+          firmado=""; [ -f publicar/SICE-certificado.cer ] && firmado="--firmado"
+          python3 empaquetado/notas_version.py "${etiqueta#v}" $firmado > notas.md
+          gh release edit "$etiqueta" --notes-file notas.md

@@ -41,7 +41,8 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 from .acceso import permiso_requerido
 from .auditoria import registrar
-from .catalogos import ESTADOS, ESTADOS_OPERATIVOS, TIPOS_BIEN, TIPOS_UBICACION, folio
+from .catalogos import (ESTADOS, ESTADOS_OPERATIVOS, TIPOS_BIEN, TIPOS_CON_PERIFERICOS, TIPOS_UBICACION, folio,
+                        id_desde_folio)
 from .db import get_db
 from .fallas import crear_falla
 from .inventario import insertar_bien, normalizar, validar
@@ -67,6 +68,9 @@ COLUMNAS = [
     ("ram_gb", "RAM (GB)", False, "Solo computadoras. Número: 4, 8, 16"),
     ("disco_gb", "Disco (GB)", False, "Solo computadoras. Número: 256, 500, 1000"),
     ("sistema_operativo", "Sistema operativo", False, "Solo computadoras"),
+    ("pertenece_a", "Pertenece a (computadora)", False,
+     "Solo periféricos (monitor, teclado, mouse…): No. inventario oficial, No. de serie o descripción de su "
+     "computadora en este archivo, o su folio EQ-00042 si ya está en el SICE. Toma la ubicación de esa computadora"),
     ("observaciones", "Observaciones", False, ""),
 ]
 
@@ -90,6 +94,9 @@ ALIAS = {
     "ram_gb": ["ramgb", "ram", "memoria", "memoriaram"],
     "disco_gb": ["discogb", "disco", "discoduro", "almacenamiento", "hdd", "ssd"],
     "sistema_operativo": ["sistemaoperativo", "so", "os"],
+    # «Computadora» sola no: en muchos formatos es el nombre del propio equipo.
+    "pertenece_a": ["perteneceacomputadora", "pertenecea", "perteneceala", "pertenece", "asignadoa", "asignadoala",
+                    "asignadoacomputadora", "computadoraasignada", "pcasignada", "conectadoa", "equipoalquepertenece"],
     "observaciones": ["observaciones", "notas", "comentarios", "obs"],
 }
 
@@ -258,7 +265,10 @@ def analizar(ruta: Path) -> dict:
                 oficiales_en_archivo[clave] = numero_fila
 
         datos.update(estado=estado, ubicacion_id=ubicacion_id, ubicacion_texto=ubicacion_texto)
-        resultado["filas"].append({"numero": numero_fila, "datos": datos, "errores": errores})
+        resultado["filas"].append({"numero": numero_fila, "datos": datos, "errores": errores,
+                                   "pertenece_texto": _texto_celda(crudo.get("pertenece_a")), "pertenece": None})
+
+    _resolver_perifericos(resultado["filas"])
 
     if not resultado["filas"] and not resultado["errores_generales"]:
         resultado["errores_generales"].append("El archivo no tiene filas con datos debajo de los encabezados.")
@@ -266,6 +276,67 @@ def analizar(ruta: Path) -> dict:
         {"nombre": nombre, "tipo": tipo_ubicacion_probable(nombre)} for nombre in nuevas.values()
     ]
     return resultado
+
+
+def _resolver_perifericos(filas: list[dict]) -> None:
+    """Liga cada periférico con su computadora («Pertenece a»). Escribe fila["pertenece"]:
+    {"fila": n} si la computadora viene en el mismo archivo, o {"bien_id": id} si ya está en el SICE."""
+    con_pertenece = [f for f in filas if f["pertenece_texto"]]
+    if not con_pertenece:
+        return
+    # Computadoras del archivo: por número oficial, serie y descripción (normalizados).
+    en_archivo: dict[str, list[dict]] = {}
+    for fila in filas:
+        if fila["datos"].get("tipo") in TIPOS_CON_PERIFERICOS:
+            for campo in ("numero_inventario_oficial", "numero_serie", "descripcion"):
+                clave = normalizar_texto(fila["datos"].get(campo))
+                if clave and fila not in en_archivo.setdefault(clave, []):
+                    en_archivo[clave].append(fila)
+    marcadores = ",".join("?" * len(TIPOS_CON_PERIFERICOS))
+    en_sice: dict[str, set[int]] = {}
+    computadoras = {}
+    for bien in get_db().execute(
+        f"SELECT id, tipo, estado, numero_inventario_oficial, numero_serie FROM bienes WHERE tipo IN ({marcadores})",
+        TIPOS_CON_PERIFERICOS,
+    ):
+        computadoras[bien["id"]] = bien
+        if bien["estado"] != "dado_de_baja":
+            for campo in ("numero_inventario_oficial", "numero_serie"):
+                clave = normalizar_texto(bien[campo])
+                if clave:
+                    en_sice.setdefault(clave, set()).add(bien["id"])
+
+    for fila in con_pertenece:
+        texto = fila["pertenece_texto"]
+        if fila["datos"].get("tipo") in TIPOS_CON_PERIFERICOS:
+            fila["errores"].append("Una computadora no pertenece a otra: deja vacía «Pertenece a».")
+            continue
+        bien_id = id_desde_folio(texto)
+        if bien_id is not None:
+            bien = computadoras.get(bien_id)
+            if bien is None or bien["estado"] == "dado_de_baja":
+                fila["errores"].append(f"«{texto}» no es una computadora o laptop vigente del SICE.")
+            else:
+                fila["pertenece"] = {"bien_id": bien_id, "texto": folio(bien_id)}
+            continue
+        clave = normalizar_texto(texto)
+        candidatas = en_archivo.get(clave, [])
+        if len(candidatas) > 1:
+            # «PC lugar 5» puede haber en cada laboratorio: se prefiere la del mismo lugar.
+            lugar = normalizar_texto(fila["datos"].get("ubicacion_texto"))
+            candidatas = [c for c in candidatas if normalizar_texto(c["datos"].get("ubicacion_texto")) == lugar] or candidatas
+        if len(candidatas) == 1:
+            fila["pertenece"] = {"fila": candidatas[0]["numero"], "texto": f"fila {candidatas[0]['numero']}"}
+        elif candidatas:
+            fila["errores"].append(f"«{texto}» coincide con varias computadoras (filas "
+                                   + ", ".join(str(c["numero"]) for c in candidatas) + "). Usa su número oficial o de serie.")
+        elif len(en_sice.get(clave, ())) == 1:
+            bien_id = next(iter(en_sice[clave]))
+            fila["pertenece"] = {"bien_id": bien_id, "texto": folio(bien_id)}
+        elif en_sice.get(clave):
+            fila["errores"].append(f"«{texto}» coincide con varias computadoras del SICE. Usa su folio (EQ-…).")
+        else:
+            fila["errores"].append(f"No se encontró la computadora «{texto}» ni en el archivo ni en el SICE.")
 
 
 def _carpeta_temporal() -> Path:
@@ -341,15 +412,18 @@ def confirmar():
         ids_nuevas = {}
         for ubicacion in resultado["ubicaciones_nuevas"]:
             ids_nuevas[normalizar_texto(ubicacion["nombre"])] = crear_ubicacion(ubicacion["nombre"], ubicacion["tipo"])
-        primero = ultimo = None
-        fallas_creadas = 0
-        for fila in resultado["filas"]:
+        ids_por_fila = {}
+        fallas_creadas = perifericos = 0
+        # Primero las computadoras y lo demás; después los periféricos, que necesitan el folio de su computadora.
+        for fila in sorted(resultado["filas"], key=lambda f: f["pertenece"] is not None):
             datos = fila["datos"]
             if datos["ubicacion_id"] is None:
                 datos["ubicacion_id"] = ids_nuevas[normalizar_texto(datos["ubicacion_texto"])]
+            if fila["pertenece"]:
+                datos["asignado_a_id"] = fila["pertenece"].get("bien_id") or ids_por_fila[fila["pertenece"]["fila"]]
+                perifericos += 1
             bien_id = insertar_bien(datos, origen="excel")
-            primero = primero or bien_id
-            ultimo = bien_id
+            ids_por_fila[fila["numero"]] = bien_id
             if datos["estado"] in ("con_falla", "fuera_de_servicio"):
                 # Un equipo que llega «con falla» necesita su reporte: si no, no aparece en Fallas.
                 crear_falla(
@@ -364,8 +438,9 @@ def confirmar():
             "bienes": len(resultado["filas"]),
             # Textos (no listas): en la pantalla de auditoría una lista de 2 se leería como «antes → después».
             "ubicaciones_creadas": ", ".join(u["nombre"] for u in resultado["ubicaciones_nuevas"]) or "ninguna",
-            "folios": f"{folio(primero)} a {folio(ultimo)}",
+            "folios": f"{folio(min(ids_por_fila.values()))} a {folio(max(ids_por_fila.values()))}",
             "fallas_creadas": fallas_creadas,
+            "perifericos_asignados": perifericos,
         })
         db.commit()
     except Exception:
@@ -376,7 +451,8 @@ def confirmar():
 
     flash(f"Se importaron {len(resultado['filas'])} bienes"
           + (f" y {len(resultado['ubicaciones_nuevas'])} ubicaciones nuevas" if resultado["ubicaciones_nuevas"] else "")
-          + "." + (f" Se abrió un reporte de falla para cada uno de los {fallas_creadas} equipos que venían con falla."
+          + "." + (f" {perifericos} periféricos quedaron asignados a su computadora." if perifericos else "")
+          + (f" Se abrió un reporte de falla para cada uno de los {fallas_creadas} equipos que venían con falla."
                    if fallas_creadas else ""), "success")
     return redirect(url_for("inventario.lista"))
 
@@ -403,9 +479,9 @@ def plantilla():
     ejemplo.append([nombre for _, nombre, _, _ in COLUMNAS])
     ejemplo.append(["Computadora de escritorio", "Laboratorio 1", "CECYTEM-0001", "Dell", "OptiPlex 3020",
                     "ABC123", "PC lugar 1", "Juan Pérez", "Funciona", "15/08/2015", "Intel Core i3-4150", 4, 500,
-                    "Windows 10", ""])
+                    "Windows 10", None, ""])
     ejemplo.append(["Monitor", "Laboratorio 1", "CECYTEM-0002", "Dell", "E1916H", "XYZ789", "Monitor lugar 1",
-                    "Juan Pérez", "Con falla", "2015", None, None, None, None, "Parpadea"])
+                    "Juan Pérez", "Con falla", "2015", None, None, None, None, "CECYTEM-0001", "Parpadea"])
     for celda in ejemplo[1]:
         celda.font = Font(bold=True)
     ejemplo.append([])

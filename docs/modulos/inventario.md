@@ -56,6 +56,7 @@ El «Registro de cambios» (auditoría) guarda además el detalle técnico de ca
 | Trasladar / cambiar estado / dar de baja (POST desde la ficha) | `/inventario/<id>/trasladar`, `/estado`, `/baja` | `inventario.editar` |
 | Ubicaciones | `/ubicaciones/` | `ubicaciones.gestionar` |
 | Importar desde Excel | `/inventario/importar/` | `inventario.importar` |
+| Hoja impresa del equipo (datos, periféricos, fallas, mantenimiento y firmas) | `/inventario/<id>/hoja` | `inventario.ver` |
 
 **Búsqueda:** el texto se busca en folio, número oficial, serie, marca, modelo, descripción, responsable, procesador y observaciones. Los filtros son ubicación, tipo y estado. Por defecto **no se muestran las bajas**; para verlas, filtra por «Dado de baja» o «Todos».
 
@@ -82,6 +83,7 @@ El «Registro de cambios» (auditoría) guarda además el detalle técnico de ca
    | Estado | Condición, Estado físico, Situación |
    | Fecha de adquisición | Fecha, Fecha de compra, Adquisición, Año |
    | RAM / Disco / S.O. | Memoria, Memoria RAM / Disco duro, Almacenamiento, HDD, SSD / SO, S.O. |
+   | Pertenece a (computadora) | Pertenece a, Asignado a, Computadora asignada, PC asignada, Conectado a |
    | Otros | Marca, Fabricante, Modelo, Procesador, CPU, Observaciones, Notas, Comentarios |
 
    Las columnas que no se reconocen se ignoran y se listan en la vista previa.
@@ -98,7 +100,17 @@ El «Registro de cambios» (auditoría) guarda además el detalle técnico de ca
 Límites: archivo `.xlsx` (no `.xls` ni `.csv`), máximo 5 MB y 5,000 filas. Solo se lee la primera hoja.
 Los archivos subidos se guardan temporalmente en `datos/importaciones/` y se borran al confirmar, al haber errores o al día siguiente.
 
-**Pendiente:** la importación no asigna periféricos a computadoras; se hace después desde la ficha. Cuando se tenga el formato real del plantel se revisarán los alias ([pendientes de validar](../pendientes-validacion.md)).
+### Periféricos (desde la 0.9.0)
+
+La columna opcional **«Pertenece a (computadora)»** asigna cada periférico (monitor, teclado, mouse…) a su computadora al importar. Se busca en este orden:
+
+1. Un folio `EQ-00042`: debe ser una computadora o laptop vigente del SICE.
+2. Una computadora **del mismo archivo** con ese No. inventario oficial, No. de serie o descripción. Si coinciden varias, se prefiere la de la misma ubicación.
+3. Una computadora **ya registrada** con ese No. inventario oficial o No. de serie.
+
+El periférico toma la ubicación de su computadora. Son errores (y no se importa nada): llenar la columna en una computadora, no encontrar la computadora o que coincidan varias. La auditoría guarda cuántos periféricos se asignaron.
+
+Cuando se tenga el formato real del plantel se revisarán los alias ([pendientes de validar](../pendientes-validacion.md)).
 
 ## Exportar, etiquetas y avisos (fase 5)
 
@@ -113,4 +125,4 @@ Acciones nuevas: `ubicacion.crear`, `ubicacion.editar`, `bien.crear`, `bien.edit
 
 ## Pruebas
 
-`tests/test_inventario.py` (alta, validaciones, edición, traslados, periféricos, estados, bajas, búsqueda, permisos y tablero) y `tests/test_importacion.py` (plantilla, encabezados alternativos, valores flexibles, errores, todo o nada y seguridad del token).
+`tests/test_inventario.py` (alta, validaciones, edición, traslados, periféricos, estados, bajas, búsqueda, permisos y tablero) y `tests/test_importacion.py` (plantilla, encabezados alternativos, valores flexibles, errores, todo o nada, seguridad del token y asignación de periféricos).

@@ -20,6 +20,7 @@
     {% if bien.estado != 'dado_de_baja' and tiene_permiso(g.usuario.rol, 'mantenimiento.registrar') %}
     <a class="btn btn-outline-success" href="{{ url_for('mantenimiento.nuevo', bien=bien.id) }}"><i class="bi bi-tools"></i> Mantenimiento</a>
     {% endif %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('inventario.hoja', bien_id=bien.id) }}" title="Hoja con los datos, fallas y mantenimiento del equipo"><i class="bi bi-printer"></i> Imprimir hoja</a>
     {% if bien.estado != 'dado_de_baja' and tiene_permiso(g.usuario.rol, 'inventario.etiquetas') %}
     <a class="btn btn-outline-secondary" href="{{ url_for('reportes.etiquetas', ids=bien.id | folio) }}" title="Imprimir la etiqueta con código QR"><i class="bi bi-qr-code"></i> Etiqueta</a>
     {% endif %}

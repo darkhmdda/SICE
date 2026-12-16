@@ -117,5 +117,6 @@ Detalle: [fases/fase-4.md](fases/fase-4.md)
 - [x] Respaldo a la nube mediante una carpeta sincronizada.
 - [x] Revisión completa del programa (v0.7.1): errores con datos extremos, seguridad y velocidad.
 - [x] Protección contra cortes de luz y licencia propietaria (v0.8.0): [decisión 0015](decisiones/0015-cortes-de-luz.md).
+- [x] La importación asigna periféricos; hojas impresas de una falla y de un equipo; firma gratuita del programa (v0.9.0): [decisión 0016](decisiones/0016-firma-autofirmada.md).
 
 Detalle: [fases/fase-6.md](fases/fase-6.md)

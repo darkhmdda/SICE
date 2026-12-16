@@ -38,6 +38,7 @@ Por ahora no es posible hacer las preguntas ni conseguir el Excel o formato real
 | Los **docentes** reservan, llenan la bitácora y ven el horario; la **oficina** además maneja los **consumibles** | Es quien suele recibir y entregar el material. | Se ajusta en `sice/permisos.py`. |
 | Hay un **programa de nube** que sincroniza una carpeta en la PC servidor (opcional) | El SICE no se conecta a internet. | Sin él, se usa solo la copia a USB (ya funciona así). |
 | La luz **se puede ir sin aviso** y la PC del servidor **no tiene no-break** | Es lo común en planteles. | Con no-break, la protección del SICE ([0015](decisiones/0015-cortes-de-luz.md)) sigue sirviendo para el caso raro; no hay que cambiar nada. |
+| En el Excel del plantel, el periférico dice **a qué computadora pertenece** con su No. inventario o su serie (si lo dice) | Es lo más fácil de capturar. | Si lo indica de otra forma (por ejemplo, «Mesa 5»), se ajusta `_resolver_perifericos` en `sice/importacion.py`; si no lo indica, se asignan después desde la ficha. |
 | Las etiquetas se imprimen en **papel adhesivo tamaño carta** y se recortan | No sabemos si hay hojas de etiquetas de un tamaño fijo. | Se agrega el tamaño exacto en `TAMANOS_ETIQUETA` y en el CSS de `reportes/etiquetas.html`. |
 
 ## Registro de respuestas

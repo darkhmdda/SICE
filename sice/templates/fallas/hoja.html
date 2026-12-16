@@ -1,0 +1,61 @@
+{% extends "_hoja.html" %}
+{% block titulo %}Reporte {{ falla.folio }}{% endblock %}
+{% block volver %}{{ url_for('fallas.detalle', falla_id=falla.id) }}{% endblock %}
+{% block encabezado %}Reporte de falla{% endblock %}
+{% block folio %}<div class="h4 mb-0">{{ falla.folio }}</div>
+  <div class="small">{{ ESTADOS_FALLA.get(falla.estado, falla.estado) }} · prioridad {{ PRIORIDADES.get(falla.prioridad, falla.prioridad) | lower }}</div>{% endblock %}
+{% block contenido %}
+<h2>Equipo</h2>
+<dl class="datos">
+  <dt>Folio</dt><dd>{{ bien.id | folio }}</dd>
+  <dt>Equipo</dt><dd>{{ TIPOS_BIEN.get(bien.tipo, bien.tipo) }} {{ bien.marca or '' }} {{ bien.modelo or '' }}{% if bien.descripcion %} · {{ bien.descripcion }}{% endif %}</dd>
+  {% if bien.numero_inventario_oficial %}<dt>No. inventario oficial</dt><dd>{{ bien.numero_inventario_oficial }}</dd>{% endif %}
+  {% if bien.numero_serie %}<dt>No. de serie</dt><dd>{{ bien.numero_serie }}</dd>{% endif %}
+  <dt>Ubicación</dt><dd>{{ bien.ubicacion_nombre }}</dd>
+  {% if bien.responsable_resguardo %}<dt>Resguardo</dt><dd>{{ bien.responsable_resguardo }}</dd>{% endif %}
+  <dt>Estado actual</dt><dd>{{ ESTADOS.get(bien.estado, bien.estado) }}</dd>
+</dl>
+
+<h2>Reporte</h2>
+<dl class="datos">
+  <dt>Tipo de falla</dt><dd>{{ TIPOS_FALLA.get(falla.tipo, falla.tipo) }}</dd>
+  <dt>Reportó</dt><dd>{{ falla.reportado_por }}{% if falla.grupo %} · grupo {{ falla.grupo }}{% endif %}</dd>
+  <dt>Fecha del reporte</dt><dd>{{ falla.fecha_reporte | fecha }}</dd>
+  <dt>Descripción</dt><dd class="texto">{{ falla.descripcion }}</dd>
+  {% if uso_laboratorio %}<dt>En el lugar</dt><dd>{% for b in uso_laboratorio %}grupo {{ b.grupo }} con {{ b.responsable }} ({{ b.hora_inicio }}–{{ b.hora_fin or '…' }}){{ '; ' if not loop.last }}{% endfor %}</dd>{% endif %}
+</dl>
+
+<h2>Atención</h2>
+<dl class="datos">
+  <dt>Causa</dt><dd>{{ CAUSAS_FALLA.get(falla.causa, '—') if falla.causa else '—' }}{% if falla.causa and falla.estado in ('abierta', 'en_proceso') %} (probable){% endif %}</dd>
+  <dt>Atendió</dt><dd>{% if falla.atendida_por_nombre %}{{ falla.atendida_por_nombre }} desde {{ falla.fecha_atencion | fecha }}{% else %}—{% endif %}</dd>
+  <dt>Solución</dt><dd class="texto">{{ falla.solucion or '—' }}</dd>
+  <dt>Cierre</dt><dd>{% if falla.fecha_cierre %}{{ falla.fecha_cierre | fecha }} por {{ falla.cerrada_por_nombre or '—' }}{% else %}Pendiente ({{ falla.dias }} día{{ 's' if falla.dias != 1 }} abierta){% endif %}</dd>
+</dl>
+
+{% if mantenimientos %}
+<h2>Mantenimiento registrado</h2>
+<table class="table table-sm table-bordered mb-0">
+  <thead><tr><th>Fecha</th><th>Servicio</th><th>Descripción</th><th>Lo hizo</th></tr></thead>
+  <tbody>{% for m in mantenimientos %}
+    <tr><td class="text-nowrap">{{ m.fecha | fecha }}</td><td>{{ TIPOS_MANTENIMIENTO.get(m.tipo, m.tipo) }}</td><td>{{ m.descripcion or '' }}</td><td>{{ m.realizado_por or '' }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% endif %}
+
+{% if seguimiento %}
+<h2>Seguimiento</h2>
+<table class="table table-sm table-bordered mb-0">
+  <thead><tr><th>Fecha</th><th>Qué pasó</th><th>Quién</th></tr></thead>
+  <tbody>{% for s in seguimiento %}
+    <tr><td class="text-nowrap">{{ s.fecha | fecha }}</td><td><strong>{{ TIPOS_SEGUIMIENTO[s.tipo] }}</strong>{% if s.nota %}<div class="texto">{{ s.nota }}</div>{% endif %}</td><td>{{ s.usuario_nombre or '—' }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% endif %}
+
+<div class="row firmas mt-3">
+  <div class="col-4"><div class="firma">Reportó<br>{{ falla.reportado_por }}</div></div>
+  <div class="col-4"><div class="firma">Atendió<br>{{ falla.atendida_por_nombre or '' }}</div></div>
+  <div class="col-4"><div class="firma">Recibe el equipo de conformidad</div></div>
+</div>
+{% endblock %}

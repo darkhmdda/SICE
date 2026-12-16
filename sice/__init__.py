@@ -24,7 +24,7 @@ from .catalogos import folio
 from .permisos import NOMBRES_ROLES, tiene_permiso
 from .utiles import ENTERO_MAXIMO, escribir_seguro, formato_fecha, formato_numero
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 
 class _EnteroDeLaBase(IntegerConverter):

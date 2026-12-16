@@ -1,3 +1,4 @@
 # Los .bat de Windows necesitan fin de línea CRLF (con LF, «goto» y las etiquetas fallan).
 *.bat text eol=crlf
 *.iss text eol=crlf
+*.ps1 text eol=crlf

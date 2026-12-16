@@ -10,6 +10,16 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 _Nada todavía._
 
+## [0.9.0] – 2026-12-16 · Periféricos al importar, hojas impresas y firma
+
+### Agregado
+- **La importación asigna los periféricos a su computadora.** Nueva columna opcional «Pertenece a (computadora)» en la plantilla (también se reconoce «Pertenece a», «Asignado a», «Conectado a»…). Se llena con el No. inventario oficial, el No. de serie o la descripción de la computadora en el mismo archivo, o con su folio `EQ-00042` si ya está en el SICE. El periférico toma la ubicación de su computadora. La vista previa marca los errores: computadora no encontrada, varias que coinciden o una computadora que «pertenece» a otra.
+- **Hoja impresa de una falla** («Imprimir hoja» en el detalle de la falla): datos del equipo, reporte, atención, mantenimientos ligados, seguimiento y espacios para firmar (reportó, atendió, recibe de conformidad).
+- **Hoja impresa de un equipo** («Imprimir hoja» en la ficha): datos, especificaciones, periféricos, fallas y mantenimiento, con firmas del encargado y del responsable del resguardo.
+- Ambas hojas salen en tamaño carta y se guardan como PDF desde el diálogo de impresión del navegador.
+- **Firma del programa, gratuita** ([decisión 0016](docs/decisiones/0016-firma-autofirmada.md)): con un certificado propio, `SICE.exe`, el instalador y el desinstalador salen firmados y con sello de tiempo. Cada versión trae `SICE-certificado.cer` y `confiar-en-sice.bat`: ejecutado una vez como administrador en una PC del plantel, Windows muestra el editor verificado. Se activa al guardar el certificado en los secretos de GitHub (`empaquetado/crear-certificado.ps1` lo crea). En otras PCs, el aviso de SmartScreen sigue igual.
+- 5 pruebas automáticas nuevas (189 en total).
+
 ## [0.8.0] – 2026-12-16 · Protección contra cortes de luz y licencia
 
 ### Agregado

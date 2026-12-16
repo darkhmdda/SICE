@@ -7,6 +7,7 @@ Estado: **instalador completo (fase 4, v0.5.0)**. Detalles del programa: [respal
 **Versiones publicadas:** en GitHub, sección **Releases** del repositorio (<https://github.com/darkhmdda/SICE/releases>). Cada versión trae:
 - `SICE-instalador-X.Y.Z.exe`: el instalador (recomendado).
 - `SICE-portable-X.Y.Z.zip`: el programa sin instalar. Se descomprime y se ejecuta `SICE.exe`. Los datos van a `C:\ProgramData\SICE`, o a una carpeta `datos\` junto al `.exe` si se crea.
+- `SICE-certificado.cer` y `confiar-en-sice.bat`: solo cuando el programa está firmado ([Firma](#firma-del-programa-gratuita)).
 
 **Versiones en desarrollo:** cada push construye y prueba el instalador en GitHub Actions. Está en la pestaña **Actions**, en la ejecución más reciente en verde, como artefacto **SICE-instalador**. Se conserva 30 días y hay que iniciar sesión en GitHub para bajarlo.
 
@@ -18,7 +19,7 @@ Estado: **instalador completo (fase 4, v0.5.0)**. Detalles del programa: [respal
    - «Permitir el acceso desde otras PCs de la red local»: solo si las oficinas lo usarán desde sus PCs.
 3. Al terminar, se abre el SICE y pide crear la cuenta del administrador.
 
-Si Windows SmartScreen avisa «Windows protegió su PC», elegir «Más información → Ejecutar de todas formas»: el instalador no está firmado.
+Si Windows SmartScreen avisa «Windows protegió su PC», elegir «Más información → Ejecutar de todas formas». Con la firma propia del SICE, ese aviso desaparece en las PCs que confían en el certificado ([Firma](#firma-del-programa-gratuita)).
 
 - **Actualizar:** ejecutar el instalador de la versión nueva. Si el SICE está abierto, pide cerrarlo (clic derecho en el ícono junto al reloj → Salir). Los datos se conservan, y al arrancar se respaldan solos antes de actualizar la base.
 - **Desinstalar:** «Agregar o quitar programas». Los datos y respaldos de `C:\ProgramData\SICE` **no se borran**.
@@ -65,8 +66,9 @@ Sin `--instalador`, solo se genera `dist\SICE\`.
    5. Revisa `/salud`, la configuración inicial, Bootstrap, el ícono y la base en `C:\ProgramData\SICE`.
    6. Comprueba que un segundo `SICE.exe` detecte el primero.
    7. Desinstala y verifica que los datos sigan ahí.
+   8. **Firma:** con los secretos del certificado, firma y comprueba la firma, el sello de tiempo y `confiar-en-sice.bat`. Sin ellos, hace la misma prueba con un certificado temporal que no se publica.
 3. Publica el instalador y el zip portátil como artefacto **SICE-instalador**.
-4. **Publicar:** si la versión de `__version__` todavía no existe en **Releases**, la crea con su etiqueta `vX.Y.Z`. Sube los dos archivos y usa como notas la sección de esa versión del CHANGELOG (`empaquetado/notas_version.py`). Si ya existe, no hace nada.
+4. **Publicar:** si la versión de `__version__` todavía no existe en **Releases**, la crea con su etiqueta `vX.Y.Z`. Sube los dos archivos y usa como notas la sección de esa versión del CHANGELOG (`empaquetado/notas_version.py`). Si ya existe, no hace nada; al ejecutarlo a mano (**Run workflow**), reemplaza sus archivos.
 
 ## Publicar una versión
 
@@ -75,6 +77,35 @@ Sin `--instalador`, solo se genera `dist\SICE\`.
 3. GitHub Actions corre las pruebas, construye y prueba el instalador y, como la versión es nueva, la publica en Releases (unos 10 minutos). Si algo falla, no se publica nada.
 
 Para corregir una versión ya publicada se sube una versión nueva (por ejemplo `0.5.1`): una publicación existente no se reemplaza sola. También se puede publicar subiendo a mano una etiqueta `vX.Y.Z` que coincida con `__version__`.
+
+## Firma del programa (gratuita)
+
+Decisión [0016](decisiones/0016-firma-autofirmada.md). Se usa un certificado **propio (autofirmado)**: no cuesta, pero Windows solo confía en él en las PCs donde se instala.
+
+**1. Crear el certificado (una sola vez, en tu PC con Windows):**
+
+```bash
+powershell -ExecutionPolicy Bypass -File empaquetado\crear-certificado.ps1
+```
+
+Deja en `Documentos\SICE-firma` el `sice.pfx` (con la clave privada), `SICE-certificado.cer` (pública) y dos `.txt` para GitHub.
+
+**2. Guardarlo en GitHub:** en el repositorio, **Settings → Secrets and variables → Actions → New repository secret**, crear:
+
+| Nombre | Valor |
+|---|---|
+| `SICE_CERT_PFX_BASE64` | Contenido de `SICE_CERT_PFX_BASE64.txt` |
+| `SICE_CERT_CLAVE` | Contenido de `SICE_CERT_CLAVE.txt` |
+
+Después, borrar los dos `.txt` y guardar `sice.pfx` y su clave en un lugar seguro (por ejemplo, una USB). **No se comparten ni se suben al repositorio.**
+
+**3. Volver a publicar firmado:** las versiones nuevas salen firmadas solas. Para firmar la versión que ya está publicada: **Actions → Pruebas y ejecutable de Windows → Run workflow** (en la rama `main`). Reemplaza sus archivos por los firmados.
+
+**4. En cada PC del plantel (una vez):** bajar de Releases `SICE-certificado.cer` y `confiar-en-sice.bat` a la misma carpeta, y ejecutar el `.bat` con clic derecho → **Ejecutar como administrador**. Desde ese momento, el instalador muestra el editor verificado «SICE».
+
+**Lo que no resuelve:** en una PC que no ejecutó el `.bat`, el aviso de SmartScreen sigue igual que sin firma. Solo un certificado comercial (de pago) lo quita en cualquier PC; si algún día se compra, se pone en los mismos secretos sin cambiar el código.
+
+**Construir firmado en tu PC:** con el Windows SDK (trae `signtool.exe`), definir las variables `SICE_CERT_PFX` (ruta del `.pfx`) y `SICE_CERT_CLAVE` antes de `python empaquetado/construir.py --instalador`.
 
 ## Detalles técnicos
 

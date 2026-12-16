@@ -1,0 +1,58 @@
+{% extends "_hoja.html" %}
+{% block titulo %}Equipo {{ bien.id | folio }}{% endblock %}
+{% block volver %}{{ url_for('inventario.ficha', bien_id=bien.id) }}{% endblock %}
+{% block encabezado %}Hoja del equipo{% endblock %}
+{% block folio %}<div class="h4 mb-0">{{ bien.id | folio }}</div><div class="small">{{ ESTADOS.get(bien.estado, bien.estado) }}</div>{% endblock %}
+{% block contenido %}
+<h2>Datos</h2>
+<dl class="datos">
+  <dt>Equipo</dt><dd>{{ TIPOS_BIEN.get(bien.tipo, bien.tipo) }} {{ bien.marca or '' }} {{ bien.modelo or '' }}</dd>
+  {% if bien.descripcion %}<dt>Descripción</dt><dd>{{ bien.descripcion }}</dd>{% endif %}
+  <dt>No. inventario oficial</dt><dd>{{ bien.numero_inventario_oficial or '—' }}</dd>
+  <dt>No. de serie</dt><dd>{{ bien.numero_serie or '—' }}</dd>
+  <dt>Ubicación</dt><dd>{{ bien.ubicacion_nombre }}{% if equipo %} · pertenece a {{ equipo.id | folio }} ({{ TIPOS_BIEN.get(equipo.tipo, equipo.tipo) | lower }}){% endif %}</dd>
+  <dt>Resguardo</dt><dd>{{ bien.responsable_resguardo or '—' }}</dd>
+  <dt>Adquisición</dt><dd>{{ bien.fecha_adquisicion | fecha(False) if bien.fecha_adquisicion else '—' }}</dd>
+  {% if es_computadora %}
+  <dt>Procesador</dt><dd>{{ bien.procesador or '—' }}</dd>
+  <dt>RAM / disco</dt><dd>{{ (bien.ram_gb | numero ~ ' GB') if bien.ram_gb else '—' }} / {{ (bien.disco_gb | numero ~ ' GB') if bien.disco_gb else '—' }}</dd>
+  <dt>Sistema operativo</dt><dd>{{ bien.sistema_operativo or '—' }}</dd>
+  {% endif %}
+  {% if bien.observaciones %}<dt>Observaciones</dt><dd class="texto">{{ bien.observaciones }}</dd>{% endif %}
+</dl>
+
+{% if perifericos %}
+<h2>Periféricos</h2>
+<table class="table table-sm table-bordered mb-0">
+  <thead><tr><th>Folio</th><th>Equipo</th><th>No. oficial</th><th>Serie</th><th>Estado</th></tr></thead>
+  <tbody>{% for p in perifericos %}
+    <tr><td>{{ p.id | folio }}</td><td>{{ TIPOS_BIEN.get(p.tipo, p.tipo) }} {{ p.marca or '' }} {{ p.modelo or '' }}</td><td>{{ p.numero_inventario_oficial or '' }}</td><td>{{ p.numero_serie or '' }}</td><td>{{ ESTADOS.get(p.estado, p.estado) }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% endif %}
+
+<h2>Fallas</h2>
+{% if fallas %}
+<table class="table table-sm table-bordered mb-0">
+  <thead><tr><th>Folio</th><th>Fecha</th><th>Falla</th><th>Estado</th><th>Solución</th></tr></thead>
+  <tbody>{% for f in fallas %}
+    <tr><td class="text-nowrap">F-{{ f.anio }}-{{ '%04d' % f.numero }}</td><td class="text-nowrap">{{ f.fecha_reporte | fecha(False) }}</td><td>{{ TIPOS_FALLA.get(f.tipo, f.tipo) }}<div class="small text-muted">{{ f.descripcion | truncate(120) }}</div></td><td>{{ ESTADOS_FALLA.get(f.estado, f.estado) }}</td><td>{{ f.solucion or '' }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}<p class="mb-0">Sin fallas reportadas.</p>{% endif %}
+
+<h2>Mantenimiento</h2>
+{% if mantenimientos %}
+<table class="table table-sm table-bordered mb-0">
+  <thead><tr><th>Fecha</th><th>Servicio</th><th>Descripción</th><th>Lo hizo</th></tr></thead>
+  <tbody>{% for m in mantenimientos %}
+    <tr><td class="text-nowrap">{{ m.fecha | fecha }}</td><td>{{ TIPOS_MANTENIMIENTO.get(m.tipo, m.tipo) }}</td><td>{{ m.descripcion or '' }}</td><td>{{ m.realizado_por or '' }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}<p class="mb-0">Sin servicios registrados.</p>{% endif %}
+
+<div class="row firmas mt-3">
+  <div class="col-6"><div class="firma">Encargado del inventario</div></div>
+  <div class="col-6"><div class="firma">Responsable del resguardo<br>{{ bien.responsable_resguardo or '' }}</div></div>
+</div>
+{% endblock %}

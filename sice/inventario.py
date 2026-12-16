@@ -491,6 +491,24 @@ def ficha(bien_id: int):
     )
 
 
+@bp.route("/<int:bien_id>/hoja")
+@permiso_requerido("inventario.ver")
+def hoja(bien_id: int):
+    """Hoja del equipo para imprimir: datos, periféricos, fallas y mantenimiento, con firmas."""
+    db = get_db()
+    bien = obtener_bien(bien_id)
+    return render_template(
+        "inventario/hoja.html", bien=bien,
+        equipo=obtener_bien(bien["asignado_a_id"]) if bien["asignado_a_id"] else None,
+        perifericos=db.execute("SELECT * FROM bienes WHERE asignado_a_id = ? AND estado != 'dado_de_baja' ORDER BY tipo, id",
+                               (bien_id,)).fetchall(),
+        fallas=db.execute("SELECT * FROM fallas WHERE bien_id = ? ORDER BY id DESC", (bien_id,)).fetchall(),
+        mantenimientos=db.execute("SELECT * FROM mantenimientos WHERE bien_id = ? ORDER BY fecha DESC, id DESC",
+                                  (bien_id,)).fetchall(),
+        es_computadora=bien["tipo"] in TIPOS_CON_ESPECIFICACIONES, impreso=ahora(),
+    )
+
+
 @bp.route("/<int:bien_id>/editar", methods=["GET", "POST"])
 @permiso_requerido("inventario.editar")
 def editar(bien_id: int):

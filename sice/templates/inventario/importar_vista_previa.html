@@ -47,7 +47,7 @@
   <div class="table-responsive">
     <table class="table tabla-compacta align-top mb-0 small">
       <thead class="table-light">
-        <tr><th>Fila</th><th>Tipo</th><th>Ubicación</th><th>No. oficial</th><th>Marca / modelo</th><th>Descripción</th><th>Estado</th><th>Errores</th></tr>
+        <tr><th>Fila</th><th>Tipo</th><th>Ubicación</th><th>No. oficial</th><th>Marca / modelo</th><th>Descripción</th><th>Pertenece a</th><th>Estado</th><th>Errores</th></tr>
       </thead>
       <tbody>
       {% for f in resultado.filas %}
@@ -58,6 +58,7 @@
           <td>{{ f.datos.numero_inventario_oficial or '' }}</td>
           <td>{{ f.datos.marca or '' }} {{ f.datos.modelo or '' }}</td>
           <td>{{ f.datos.descripcion or '' }}</td>
+          <td>{% if f.pertenece %}<i class="bi bi-link-45deg"></i> {{ f.pertenece.texto }}{% else %}{{ f.pertenece_texto or '' }}{% endif %}</td>
           <td>{% if f.datos.estado %}{{ badge_estado(f.datos.estado) }}{% endif %}</td>
           <td class="text-danger">{{ f.errores | join(' ') }}</td>
         </tr>

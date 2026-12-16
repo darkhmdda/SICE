@@ -15,6 +15,7 @@
     </div>
   </div>
   <div class="d-flex gap-2 align-items-center fs-5">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('fallas.hoja', falla_id=falla.id) }}" title="Hoja del reporte para imprimir o guardar como PDF"><i class="bi bi-printer"></i> Imprimir hoja</a>
     {{ badge_prioridad(falla.prioridad) }} {{ badge_falla(falla.estado) }}
     {% if falla.atrasada %}<span class="badge text-bg-danger">atrasada</span>{% endif %}
   </div>

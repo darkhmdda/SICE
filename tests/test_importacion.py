@@ -147,3 +147,76 @@ def test_token_invalido_no_importa(admin):
 def test_encabezados_alternativos(encabezado, campo):
     from sice.importacion import _ALIAS_INVERSO
     assert _ALIAS_INVERSO.get(normalizar_texto(encabezado)) == campo
+
+
+# --- Periféricos asignados a su computadora (v0.9.0) ---
+
+PERIFERICOS = ["Tipo", "Ubicación", "No. inventario oficial", "No. de serie", "Descripción", "Pertenece a"]
+
+
+def test_importacion_asigna_perifericos(admin, consultar):
+    archivo = excel([
+        PERIFERICOS,
+        # El monitor viene ANTES que su computadora: igual se liga.
+        ["Monitor", "Laboratorio 1", "CEC-10", None, "Monitor lugar 1", "CEC-1"],
+        ["Computadora", "Laboratorio 1", "CEC-1", "SN-AAA", "PC lugar 1", None],
+        ["Teclado", "Laboratorio 1", None, None, "Teclado lugar 1", "sn-aaa"],         # por serie, sin importar mayúsculas
+        ["Computadora", "Laboratorio 2", "CEC-2", None, "PC lugar 1", None],
+        ["Mouse", "Laboratorio 2", None, None, "Mouse lugar 1", "PC lugar 1"],          # descripción repetida: la de su lugar
+        ["Monitor", "Bodega", "CEC-11", None, "Monitor suelto", None],
+    ])
+    html = subir(admin, archivo).get_data(as_text=True)
+    assert "Importar 6 bienes" in html and "fila 3" in html
+    assert confirmar(admin, html).status_code == 302
+    bienes = {r["numero_inventario_oficial"] or r["descripcion"]: r for r in consultar(
+        "SELECT b.*, u.nombre AS lugar FROM bienes b JOIN ubicaciones u ON u.id = b.ubicacion_id")}
+    pc1, pc2 = bienes["CEC-1"]["id"], bienes["CEC-2"]["id"]
+    assert bienes["CEC-10"]["asignado_a_id"] == pc1
+    assert bienes["Teclado lugar 1"]["asignado_a_id"] == pc1
+    assert bienes["Mouse lugar 1"]["asignado_a_id"] == pc2 and bienes["Mouse lugar 1"]["lugar"] == "Laboratorio 2"
+    assert bienes["CEC-11"]["asignado_a_id"] is None
+    assert consultar("SELECT COUNT(*) FROM movimientos WHERE tipo = 'alta' AND asignado_nuevo_id IS NOT NULL")[0][0] == 3
+    detalle = consultar("SELECT detalle FROM auditoria WHERE accion = 'inventario.importar'")[0][0]
+    assert '"perifericos_asignados": 3' in detalle
+
+
+def test_perifericos_de_computadoras_ya_registradas(admin, consultar):
+    primero = excel([PERIFERICOS, ["Computadora", "Laboratorio 1", "CEC-1", None, "PC 1", None]])
+    confirmar(admin, subir(admin, primero).get_data(as_text=True))
+    archivo = excel([
+        PERIFERICOS,
+        ["Monitor", "Laboratorio 1", "CEC-20", None, "Monitor", "EQ-1"],       # por folio
+        ["Mouse", "Bodega", "CEC-21", None, "Mouse", "cec-1"],                 # por número oficial; toma el lugar de la PC
+    ])
+    html = subir(admin, archivo).get_data(as_text=True)
+    assert "EQ-00001" in html
+    confirmar(admin, html)
+    filas = consultar("SELECT numero_inventario_oficial, asignado_a_id, ubicacion_id FROM bienes WHERE asignado_a_id IS NOT NULL ORDER BY id")
+    pc = consultar("SELECT ubicacion_id FROM bienes WHERE id = 1")[0][0]
+    assert [tuple(f) for f in filas] == [("CEC-20", 1, pc), ("CEC-21", 1, pc)]
+
+
+def test_errores_de_pertenece_a(admin, consultar):
+    archivo = excel([
+        PERIFERICOS,
+        ["Computadora", "Laboratorio 1", "CEC-1", None, "PC lugar 1", "CEC-2"],
+        ["Computadora", "Laboratorio 1", "CEC-2", None, "PC lugar 1", None],
+        ["Monitor", "Laboratorio 3", None, None, "Monitor", "PC lugar 1"],     # dos «PC lugar 1» y ninguna en su lugar
+        ["Mouse", "Laboratorio 1", None, None, "Mouse", "CEC-999"],
+        ["Teclado", "Laboratorio 1", None, None, "Teclado", "EQ-00500"],
+    ])
+    html = subir(admin, archivo).get_data(as_text=True)
+    assert "Una computadora no pertenece a otra" in html
+    assert "coincide con varias computadoras" in html
+    assert "No se encontró la computadora «CEC-999»" in html
+    assert "«EQ-00500» no es una computadora" in html
+    assert "No se importó nada" in html
+    assert consultar("SELECT COUNT(*) FROM bienes")[0][0] == 0
+
+
+def test_plantilla_trae_la_columna_pertenece_a(admin):
+    libro = load_workbook(io.BytesIO(admin.get("/inventario/importar/plantilla").data))
+    encabezados = [c.value for c in libro["Inventario"][1]]
+    assert "Pertenece a (computadora)" in encabezados
+    ejemplo = [c.value for c in libro["Ejemplo"][3]]
+    assert ejemplo[encabezados.index("Pertenece a (computadora)")] == "CECYTEM-0001"

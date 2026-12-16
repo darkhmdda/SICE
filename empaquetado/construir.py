@@ -4,6 +4,11 @@ Uso (desde la raíz del proyecto, con el entorno virtual activado):
 
     python empaquetado/construir.py              # solo dist/SICE/SICE.exe
     python empaquetado/construir.py --instalador # además dist/SICE-instalador-X.Y.Z.exe (necesita Inno Setup 6)
+    python empaquetado/construir.py --solo-instalador  # rehace el instalador con el dist/SICE que ya existe
+
+Firma (decisión 0016): si existen las variables SICE_CERT_PFX (ruta del .pfx) y
+SICE_CERT_CLAVE, firma SICE.exe, el instalador y el desinstalador con signtool
+(Windows SDK). Sin ellas, todo sale sin firmar, como antes.
 
 SICE.exe es el programa con el ícono junto al reloj (sice/escritorio.py), sin
 ventana de consola. Ver docs/empaquetado.md.
@@ -12,6 +17,7 @@ ventana de consola. Ver docs/empaquetado.md.
 from __future__ import annotations
 
 import argparse
+import glob
 import os
 import shutil
 import subprocess
@@ -25,6 +31,43 @@ SEP = os.pathsep  # «;» en Windows, «:» en Linux: separa origen y destino en
 sys.path.insert(0, str(RAIZ))
 
 from sice import __version__  # noqa: E402
+
+
+# Sello de tiempo gratuito: la firma sigue siendo válida aunque el certificado venza después.
+SELLO_DE_TIEMPO = "http://timestamp.digicert.com"
+
+
+def buscar_signtool() -> str | None:
+    candidatos = [shutil.which("signtool")]
+    for base in (r"C:\Program Files (x86)\Windows Kits\10\bin", r"C:\Program Files\Windows Kits\10\bin"):
+        # La versión más nueva del SDK primero.
+        candidatos += sorted(glob.glob(os.path.join(base, "10.*", "x64", "signtool.exe")), reverse=True)
+    return next((c for c in candidatos if c and Path(c).is_file()), None)
+
+
+def comando_firma() -> list[str] | None:
+    """El comando de signtool (sin el archivo) si hay certificado; None si se construye sin firmar."""
+    pfx = os.environ.get("SICE_CERT_PFX")
+    if not pfx:
+        return None
+    if not Path(pfx).is_file():
+        raise SystemExit(f"SICE_CERT_PFX apunta a un archivo que no existe: {pfx}")
+    signtool = buscar_signtool()
+    if signtool is None:
+        raise SystemExit("Para firmar hace falta signtool.exe (Windows SDK). Instálalo o quita SICE_CERT_PFX.")
+    return [signtool, "sign", "/fd", "sha256", "/f", pfx, "/p", os.environ.get("SICE_CERT_CLAVE", ""),
+            "/tr", SELLO_DE_TIEMPO, "/td", "sha256", "/d", "SICE"]
+
+
+def firmar(archivo: Path) -> None:
+    comando = comando_firma()
+    if comando is None:
+        return
+    for intento in range(3):  # el servidor del sello de tiempo a veces falla un momento
+        if subprocess.run([*comando, str(archivo)]).returncode == 0:
+            print(f"Firmado: {archivo.name}")
+            return
+    raise SystemExit(f"No se pudo firmar {archivo}")
 
 
 def construir_exe() -> Path:
@@ -58,6 +101,7 @@ def construir_exe() -> Path:
     licencia = (RAIZ / "LICENSE").read_text(encoding="utf-8").replace("\r\n", "\n").replace("\n", "\r\n")
     (RAIZ / "dist" / "SICE" / "LICENCIA.txt").write_bytes(licencia.encode("utf-8-sig"))
     ejecutable = RAIZ / "dist" / "SICE" / ("SICE.exe" if sys.platform == "win32" else "SICE")
+    firmar(ejecutable)
     print(f"\nListo: {ejecutable}")
     return ejecutable
 
@@ -76,7 +120,14 @@ def construir_instalador() -> Path:
     if iscc is None:
         raise SystemExit("No se encontró Inno Setup 6 (ISCC.exe). Instálalo desde jrsoftware.org o con "
                          "«winget install JRSoftware.InnoSetup».")
-    subprocess.run([iscc, f"/DVersion={__version__}", str(RAIZ / "empaquetado" / "sice.iss")], check=True)
+    argumentos = [iscc, f"/DVersion={__version__}"]
+    comando = comando_firma()
+    if comando is not None:
+        # Inno Setup firma el instalador y el desinstalador con este comando: $q es una comilla y $f el archivo.
+        partes = [c.replace("$", "$$") for c in comando]
+        partes = [f"$q{c}$q" if " " in c else c for c in partes]
+        argumentos += ["/DFirmar", "/Ssice=" + " ".join(partes) + " $f"]
+    subprocess.run([*argumentos, str(RAIZ / "empaquetado" / "sice.iss")], check=True)
     instalador = RAIZ / "dist" / f"SICE-instalador-{__version__}.exe"
     print(f"\nListo: {instalador}")
     return instalador
@@ -85,9 +136,14 @@ def construir_instalador() -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Construye SICE.exe y el instalador")
     parser.add_argument("--instalador", action="store_true", help="Generar también el instalador (Inno Setup)")
+    parser.add_argument("--solo-instalador", action="store_true",
+                        help="No rehacer SICE.exe: firmarlo (si hay certificado) y generar el instalador")
     args = parser.parse_args()
-    construir_exe()
-    if args.instalador:
+    if args.solo_instalador:
+        firmar(RAIZ / "dist" / "SICE" / "SICE.exe")
+    else:
+        construir_exe()
+    if args.instalador or args.solo_instalador:
         construir_instalador()
 
 

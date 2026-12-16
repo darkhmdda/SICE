@@ -120,12 +120,14 @@ Cada docente reserva su hora y el sistema no deja que dos grupos se encimen. Las
 - Búsqueda por folio (`EQ-42`, `eq42`), número de inventario, serie, marca, modelo o responsable, y filtros por ubicación, tipo y estado.
 - Especificaciones de computadoras (procesador, RAM, disco y sistema operativo) y periféricos asignados.
 - Historial de movimientos de cada bien.
-- Importación desde Excel con plantilla, reconocimiento de encabezados comunes, vista previa y confirmación en una sola transacción.
+- Importación desde Excel con plantilla, reconocimiento de encabezados comunes, asignación de periféricos a su computadora, vista previa y confirmación en una sola transacción.
+- Hoja impresa de cada equipo, con sus periféricos, fallas, mantenimientos y firmas.
 
 **Fallas y mantenimiento**
 - Reportes con folio anual `F-2026-0001`, tipo, causa, prioridad y notas de seguimiento.
 - Ciclo completo: abierta, en proceso, resuelta o cancelada, y se puede reabrir.
 - Aviso de equipos marcados con falla que no tienen reporte pendiente.
+- Hoja impresa de una sola falla para firmar o guardar como PDF.
 - Registro de servicios a un equipo o a varios a la vez, ligados a la falla que atendieron.
 - Mantenimiento preventivo calculado a partir del último servicio de cada tipo.
 
@@ -198,7 +200,7 @@ Cada docente reserva su hora y el sistema no deja que dos grupos se encimen. Las
 </table>
 
 > [!NOTE]
-> El instalador no está firmado. Si Windows muestra «Windows protegió su PC», elige **Más información → Ejecutar de todas formas**.
+> Si Windows muestra «Windows protegió su PC», elige **Más información → Ejecutar de todas formas**. Para que las PCs del plantel reconozcan la firma del SICE, ejecuta una vez `confiar-en-sice.bat` como administrador (viene en Releases junto al instalador; ver [firma del programa](docs/empaquetado.md#firma-del-programa-gratuita)).
 >
 > **Para actualizar**, ejecuta el instalador de la versión nueva: los datos se conservan y se respaldan solos antes de cambiar. Al desinstalar, los datos de `C:\ProgramData\SICE` no se borran.
 

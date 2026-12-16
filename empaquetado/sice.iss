@@ -35,6 +35,11 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=6.3
 ; Si el SICE está abierto, el instalador pide cerrarlo (sice/escritorio.py crea este mutex).
 AppMutex=SICE_CECyTEM_Senguio
+; Firma (decisión 0016): construir.py define Firmar y la herramienta «sice» si hay certificado.
+#ifdef Firmar
+SignTool=sice
+SignedUninstaller=yes
+#endif
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"

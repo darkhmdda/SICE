@@ -73,6 +73,7 @@ Al reabrir, la solución anterior se borra de la falla, pero queda en el seguimi
 | Lista: pendientes por defecto, con filtros por estado, prioridad, tipo y ubicación, y búsqueda | `/fallas/` | `fallas.ver` |
 | Reportar (desde el menú, el tablero o la ficha del equipo) | `/fallas/nueva` | `fallas.reportar` |
 | Detalle con seguimiento | `/fallas/<id>` | `fallas.ver` |
+| Hoja impresa de la falla (para firmar o guardar como PDF) | `/fallas/<id>/hoja` | `fallas.ver` |
 | Agregar nota | `/fallas/<id>/nota` | `fallas.reportar` |
 | Atender, prioridad, resolver, cancelar y reabrir | `/fallas/<id>/…` | `fallas.atender` |
 
@@ -90,6 +91,10 @@ Si un equipo está «Con falla» o «Fuera de servicio» en el inventario pero n
 
 La lista se exporta a Excel o PDF con sus filtros ([reportes](reportes.md)).
 
+## Hoja impresa de una falla (0.9.0)
+
+Para entregar o archivar un solo caso: «Imprimir hoja» en el detalle. Trae los datos del equipo, el reporte, la atención (causa, técnico, solución, días abierta), los mantenimientos ligados y el seguimiento, con tres firmas: reportó, atendió y recibe el equipo de conformidad. Es una página carta; para tenerla en PDF se elige «Guardar como PDF» al imprimir. La ficha del equipo tiene su propia hoja con todas sus fallas y mantenimientos ([inventario](inventario.md)).
+
 ## Tablero
 
 En el inicio, quien tiene `fallas.ver` ve el total de pendientes por prioridad, cuántas están atrasadas y las 8 más urgentes.
@@ -100,4 +105,4 @@ Acciones: `falla.reportar`, `falla.atender`, `falla.nota`, `falla.prioridad`, `f
 
 ## Pruebas
 
-`tests/test_fallas.py`: folio y consecutivo, efecto en el estado del equipo, validaciones, ciclo completo con mantenimiento, cancelar y reabrir, transiciones inválidas, baja del equipo, orden de pendientes y filtros, atraso, permisos del docente y triggers.
+`tests/test_fallas.py`: folio y consecutivo, efecto en el estado del equipo, validaciones, ciclo completo con mantenimiento, cancelar y reabrir, transiciones inválidas, baja del equipo, orden de pendientes y filtros, atraso, permisos del docente, triggers y las hojas impresas de la falla y del equipo.
