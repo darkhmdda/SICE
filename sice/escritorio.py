@@ -37,6 +37,8 @@ from .red import direcciones_locales, puerto_ocupado, sice_corriendo
 NOMBRE_MUTEX = "SICE_CECyTEM_Senguio"  # el instalador lo usa para saber si el SICE está abierto
 registro = logging.getLogger("sice.escritorio")
 _MUTEX = None
+# Con --sin-bandeja (pruebas automáticas) no se muestran cuadros de mensaje: nadie les daría clic.
+_SIN_DIALOGOS = False
 
 
 # ---------------------------------------------------------------------------
@@ -66,7 +68,7 @@ def configurar_registro(directorio: Path) -> None:
 def mensaje(texto: str, pregunta: bool = False) -> bool:
     """Cuadro de mensaje de Windows. Con pregunta=True devuelve True si se elige «Sí»."""
     registro.info("Mensaje: %s", texto)
-    if sys.platform != "win32":
+    if _SIN_DIALOGOS or sys.platform != "win32":
         print(texto)
         return False
     import ctypes
@@ -245,6 +247,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sin-bandeja", action="store_true", help="Sin ícono junto al reloj (pruebas)")
     parser.add_argument("--puerto", "--port", type=int, help="Puerto (por omisión, el de sice.ini)")
     args = parser.parse_args(argv)
+    global _SIN_DIALOGOS
+    _SIN_DIALOGOS = args.sin_bandeja
 
     directorio = directorio_datos()
     configurar_registro(directorio)

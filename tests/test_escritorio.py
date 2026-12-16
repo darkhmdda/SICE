@@ -17,8 +17,10 @@ def puerto_libre():
 
 @pytest.fixture
 def sin_ventana(monkeypatch):
+    """Evita abrir el navegador y los cuadros de mensaje (en Windows esperarían un clic)."""
     abiertas = []
     monkeypatch.setattr(escritorio, "abrir_ventana", abiertas.append)
+    monkeypatch.setattr(escritorio, "mensaje", lambda texto, pregunta=False: escritorio.registro.info("Mensaje: %s", texto))
     return abiertas
 
 
