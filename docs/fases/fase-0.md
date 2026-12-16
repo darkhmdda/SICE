@@ -43,8 +43,8 @@ Dejar lista la base que usan todos los módulos: estructura del proyecto, base d
 ## Pendiente o pospuesto
 
 - **Validación en el plantel** (preguntas y Excel real) → [pendientes-validacion.md](../pendientes-validacion.md).
-- Bloqueo temporal tras varios intentos de login fallidos (por ahora solo se registran).
-- Respaldo antes de migrar → fase 4.
+- ~~Bloqueo temporal tras varios intentos de login fallidos~~ → hecho en la v0.7.1.
+- ~~Respaldo antes de migrar~~ → hecho en la fase 4.
 
 ## Siguiente: fase 1 · Inventario
 
