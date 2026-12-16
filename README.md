@@ -13,7 +13,7 @@ Es una aplicación web local (Flask + SQLite) que se instala en una PC de oficin
 
 ## Instalar en el plantel
 
-Con el instalador de Windows `SICE-instalador-X.Y.Z.exe` (se descarga de GitHub Actions o se construye): ver [empaquetado](docs/empaquetado.md).
+Descarga `SICE-instalador-X.Y.Z.exe` de [Releases](https://github.com/darkhmdda/SICE/releases) y ejecútalo. Más detalles en [empaquetado](docs/empaquetado.md).
 
 ## Inicio rápido (desarrollo)
 

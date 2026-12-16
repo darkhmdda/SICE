@@ -18,7 +18,7 @@ Que el SICE se instale como cualquier programa, quede encendido en segundo plano
 | Respaldos: automáticos, manuales, antes de migrar, USB, descarga y restauración | `sice/respaldos.py`, `sice/templates/respaldos/`, `sice/db.py` |
 | Carpeta de datos `C:\ProgramData\SICE` | `sice/__init__.py` (`directorio_datos_predeterminado`) |
 | Menú de desarrollo para Windows | `iniciar.bat`, `.gitattributes` (CRLF) |
-| Revisión automática del instalador | `.github/workflows/windows.yml` |
+| Revisión automática del instalador y publicación en Releases con cada etiqueta `vX.Y.Z` | `.github/workflows/windows.yml`, `empaquetado/notas_version.py` |
 | Pruebas | `tests/test_respaldos.py`, `tests/test_escritorio.py` (120 pruebas en total) |
 
 Documentación: [respaldos, red y programa de Windows](../modulos/respaldos-y-red.md), [empaquetado](../empaquetado.md) y [decisión 0011](../decisiones/0011-instalacion-windows.md).
@@ -44,7 +44,7 @@ Documentación: [respaldos, red y programa de Windows](../modulos/respaldos-y-re
 
 ## Cómo verificarlo
 
-1. Descargar el artefacto **SICE-instalador** de GitHub Actions (o `iniciar.bat` → opción 5) e instalarlo, marcando «Iniciar con Windows».
+1. Descargar `SICE-instalador-0.5.0.exe` de **Releases** (o `iniciar.bat` → opción 5) e instalarlo, marcando «Iniciar con Windows».
 2. Se abre la ventana del SICE (sin barra de direcciones) y aparece la caja verde junto al reloj. Cerrar la ventana: el ícono sigue. Doble clic en el ícono: se vuelve a abrir.
 3. Clic derecho en el ícono → «Permitir acceso desde otras PCs» → «Copiar dirección…». Abrirla desde otra PC o desde un celular de la misma red.
 4. **Administración → Respaldos y red:** hacer un respaldo, configurar una USB y hacer otro (se copia ahí). Quitar la USB, hacer otro y ver el aviso.

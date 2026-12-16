@@ -31,12 +31,14 @@ _Nada todavía._
   - Descargar y **restaurar** (con confirmación, validación del archivo y respaldo previo).
 - `sice.ini`: configuración de cada PC (red, puerto, carpeta de copia, respaldos a conservar).
 - `/salud`: responde sin sesión, para saber si el SICE está corriendo.
+- **Publicación en GitHub Releases:** al subir una etiqueta `vX.Y.Z`, la revisión automática publica el instalador y un zip portátil, con las notas tomadas de este CHANGELOG.
 - **`iniciar.bat`:** menú para probar el proyecto en Windows. La primera vez crea el entorno virtual e instala las dependencias. Arranca en local, en la red o en modo desarrollo; también corre las pruebas, construye el instalador y detiene el servidor.
 - Permiso `respaldos.gestionar` (solo el administrador).
 - La revisión automática en Windows construye el instalador, lo instala en silencio, prueba `SICE.exe` y lo desinstala.
 - Decisión 0011. 120 pruebas automáticas.
 
 ### Cambiado
+- **Ícono del SICE rediseñado:** una caja de líneas blancas de grosor uniforme sobre fondo verde, del mismo estilo que los íconos de la interfaz. Los tamaños pequeños (pestaña y reloj) usan un trazo más grueso.
 - **Puerto por omisión: 8090** (antes 5000, que chocaba con otros proyectos Flask en la misma PC).
 - Carpeta de datos del `.exe` instalado: `C:\ProgramData\SICE`. Si hay una carpeta `datos\` junto al `.exe` (prueba de la fase 1), se sigue usando.
 - La ventana ya no se hace con pywebview: se usa Edge en modo aplicación (decisión 0011).
