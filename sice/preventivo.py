@@ -33,7 +33,7 @@ from .catalogos import (
 from .db import get_db
 from .permisos import tiene_permiso
 from .ubicaciones import ubicaciones_activas
-from .utiles import ahora, texto_o_nulo
+from .utiles import ahora, entero, texto_o_nulo
 
 bp = Blueprint("preventivo", __name__, url_prefix="/mantenimiento/preventivo")
 
@@ -266,7 +266,7 @@ def _leer_formulario() -> tuple[dict, list[str]]:
         "tipo_mantenimiento": request.form.get("tipo_mantenimiento", ""),
         "frecuencia_dias": (request.form.get("frecuencia_dias") or "").strip(),
         "tipos_bien": [t for t in request.form.getlist("tipos_bien") if t in TIPOS_BIEN],
-        "ubicacion_id": request.form.get("ubicacion_id", type=int),
+        "ubicacion_id": request.form.get("ubicacion_id", type=entero),
         "instrucciones": texto_o_nulo(request.form.get("instrucciones")),
     }
     errores = []

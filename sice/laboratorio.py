@@ -27,7 +27,7 @@ from .auditoria import diferencias, registrar
 from .catalogos import HORA_APERTURA, HORA_CIERRE
 from .db import get_db
 from .permisos import tiene_permiso
-from .utiles import ahora, fecha_valida, paginar, texto_o_nulo
+from .utiles import ahora, entero, fecha_valida, paginar, texto_o_nulo
 
 bp = Blueprint("laboratorio", __name__, url_prefix="/laboratorio")
 
@@ -137,13 +137,15 @@ def reservaciones_de_hoy() -> list | None:
 def semana():
     """Horario semanal de un laboratorio (lunes a sábado)."""
     lugares = ubicaciones_reservables()
-    ubicacion_id = request.args.get("ubicacion", type=int)
+    ubicacion_id = request.args.get("ubicacion", type=entero)
     if lugares and ubicacion_id not in {u["id"] for u in lugares}:
         ubicacion_id = lugares[0]["id"]
     texto = request.args.get("semana") or ""
     try:
         dia = date.fromisoformat(texto)
     except ValueError:
+        dia = date.today()
+    if not 2000 <= dia.year <= 2100:  # fuera de rango, la semana anterior o siguiente no existe
         dia = date.today()
     lunes = lunes_de(dia)
     dias = [lunes + timedelta(days=i) for i in range(len(DIAS_SEMANA))]
@@ -172,14 +174,14 @@ def semana():
 def reservar():
     lugares = ubicaciones_reservables()
     datos = {
-        "ubicacion_id": request.args.get("ubicacion", type=int),
+        "ubicacion_id": request.args.get("ubicacion", type=entero),
         "fecha": request.args.get("fecha") or date.today().isoformat(),
         "hora_inicio": request.args.get("hora") or "", "hora_fin": "", "grupo": "",
         "responsable": g.usuario["nombre"], "motivo": "", "repetir_hasta": "",
     }
     if request.method == "POST":
         datos = {
-            "ubicacion_id": request.form.get("ubicacion_id", type=int),
+            "ubicacion_id": request.form.get("ubicacion_id", type=entero),
             "fecha": (request.form.get("fecha") or "").strip(),
             "hora_inicio": (request.form.get("hora_inicio") or "").strip(),
             "hora_fin": (request.form.get("hora_fin") or "").strip(),
@@ -247,9 +249,10 @@ def _validar_reservacion(datos: dict, lugares) -> tuple[list[str], list[str]]:
         if not fecha_valida(datos["repetir_hasta"]) or datos["repetir_hasta"] < datos["fecha"]:
             return ["«Repetir hasta» debe ser una fecha posterior a la primera."], []
         inicio, fin = date.fromisoformat(datos["fecha"]), date.fromisoformat(datos["repetir_hasta"])
-        fechas = [(inicio + timedelta(weeks=n)).isoformat() for n in range((fin - inicio).days // 7 + 1)]
-        if len(fechas) > MAX_SEMANAS:
+        semanas = (fin - inicio).days // 7 + 1
+        if semanas > MAX_SEMANAS:
             return [f"Se puede repetir como máximo {MAX_SEMANAS} semanas."], []
+        fechas = [(inicio + timedelta(weeks=n)).isoformat() for n in range(semanas)]
     for fecha in fechas:
         for r in choques(datos["ubicacion_id"], fecha, datos["hora_inicio"], datos["hora_fin"]):
             errores.append(f"El {datetime.strptime(fecha, '%Y-%m-%d').strftime('%d/%m/%Y')} ya está apartado de "
@@ -294,7 +297,7 @@ def cancelar(reservacion_id: int):
 def filtros_de_lista(args) -> tuple[dict, str, list]:
     filtros = {
         "q": (args.get("q") or "").strip(),
-        "ubicacion": args.get("ubicacion", type=int),
+        "ubicacion": args.get("ubicacion", type=entero),
         "desde": args.get("desde") or "",
         "hasta": args.get("hasta") or "",
         "incidencias": args.get("incidencias") == "1",
@@ -328,7 +331,7 @@ def bitacora():
     filtros, donde, parametros = filtros_de_lista(request.args)
     db = get_db()
     total = db.execute(f"SELECT COUNT(*) FROM bitacora_uso b {donde}", parametros).fetchone()[0]
-    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=int), POR_PAGINA)
+    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=entero), POR_PAGINA)
     registros = db.execute(_SQL_BITACORA.format(donde=donde) + " LIMIT ? OFFSET ?",
                            [*parametros, POR_PAGINA, desplazamiento]).fetchall()
     return render_template("laboratorio/bitacora.html", registros=registros, filtros=filtros, total=total,
@@ -368,7 +371,7 @@ def exportar_bitacora(formato: str):
 
 def _leer_registro() -> tuple[dict, list[str]]:
     datos = {
-        "ubicacion_id": request.form.get("ubicacion_id", type=int),
+        "ubicacion_id": request.form.get("ubicacion_id", type=entero),
         "fecha": (request.form.get("fecha") or "").strip(),
         "hora_inicio": (request.form.get("hora_inicio") or "").strip(),
         "hora_fin": texto_o_nulo(request.form.get("hora_fin")),
@@ -396,7 +399,7 @@ def _leer_registro() -> tuple[dict, list[str]]:
     if datos["alumnos"]:
         try:
             datos["alumnos"] = int(datos["alumnos"])
-            if datos["alumnos"] < 0:
+            if not 0 <= datos["alumnos"] <= 500:
                 raise ValueError
         except ValueError:
             errores.append("El número de alumnos debe ser un entero.")
@@ -408,7 +411,7 @@ def _leer_registro() -> tuple[dict, list[str]]:
 @bp.route("/bitacora/nueva", methods=["GET", "POST"])
 @permiso_requerido("laboratorio.usar")
 def nueva_bitacora():
-    reservacion_id = request.values.get("reservacion", type=int)
+    reservacion_id = request.values.get("reservacion", type=entero)
     r = obtener_reservacion(reservacion_id) if reservacion_id else None
     if r is not None and r["bitacora_id"]:
         flash("Esa reservación ya tiene su registro en la bitácora.", "info")
@@ -420,7 +423,7 @@ def nueva_bitacora():
         datos = {k: r[k] for k in ("ubicacion_id", "fecha", "hora_inicio", "hora_fin", "grupo", "responsable")}
         datos.update(actividad=r["motivo"], alumnos="", incidencias="")
     else:
-        datos = {"ubicacion_id": request.args.get("ubicacion", type=int), "fecha": date.today().isoformat(),
+        datos = {"ubicacion_id": request.args.get("ubicacion", type=entero), "fecha": date.today().isoformat(),
                  "hora_inicio": datetime.now().strftime("%H:%M"), "hora_fin": "", "grupo": "",
                  "responsable": g.usuario["nombre"], "actividad": "", "alumnos": "", "incidencias": ""}
     if request.method == "POST":

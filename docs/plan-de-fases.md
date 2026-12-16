@@ -115,5 +115,6 @@ Detalle: [fases/fase-4.md](fases/fase-4.md)
 - [x] Reservación del laboratorio con horario semanal, sin choques y repetición semanal (problema 20).
 - [x] Consumibles con existencia mínima, movimientos y aviso (problema 16).
 - [x] Respaldo a la nube mediante una carpeta sincronizada.
+- [x] Revisión completa del programa (v0.7.1): errores con datos extremos, seguridad y velocidad.
 
 Detalle: [fases/fase-6.md](fases/fase-6.md)

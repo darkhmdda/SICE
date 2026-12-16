@@ -55,6 +55,7 @@ Los reportes no tienen un permiso propio: cada exportación pide el permiso de v
 ### Inicio de sesión
 - Usuario sin distinguir mayúsculas; la contraseña sí las distingue.
 - Error con mensaje único («usuario o contraseña incorrectos, o desactivado»).
+- **Bloqueo por intentos (v0.7.1):** después de 5 contraseñas equivocadas para el mismo usuario desde la misma PC en 15 minutos, esa PC debe esperar 15 minutos (`INTENTOS_MAXIMOS` y `MINUTOS_BLOQUEO` en `sice/auth.py`). Se cuenta por PC para que alguien en otra máquina no pueda dejar fuera al encargado en la suya, y sin distinguir mayúsculas en el usuario. Los intentos se toman del registro de cambios (`sesion.fallida`), así que no hay tabla nueva.
 - Cada intento, correcto o fallido, queda en la auditoría.
 - La sesión dura 8 horas.
 

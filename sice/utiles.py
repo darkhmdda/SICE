@@ -58,6 +58,22 @@ def fecha_valida(valor: str | None) -> bool:
     return True
 
 
+# Lo más grande que cabe en un INTEGER de SQLite.
+ENTERO_MAXIMO = 2**63 - 1
+
+
+def entero(valor) -> int:
+    """int() que no acepta números que SQLite no puede guardar.
+
+    Se usa como `request.args.get("x", type=entero)`: con un valor inválido o
+    gigante, Flask devuelve el valor por omisión (None) en lugar de fallar al consultar.
+    """
+    numero = int(str(valor).strip())
+    if abs(numero) > ENTERO_MAXIMO:
+        raise ValueError("número fuera de rango")
+    return numero
+
+
 def formato_numero(valor) -> str:
     """8.0 -> «8», 0.5 -> «0.5», None -> «»."""
     if valor is None or valor == "":

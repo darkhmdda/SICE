@@ -43,7 +43,7 @@ from .db import get_db
 from .inventario import cambiar_estado_bien, obtener_bien
 from .mantenimiento import insertar_mantenimiento, validar_fecha_servicio
 from .permisos import tiene_permiso
-from .utiles import ahora, formato_fecha, paginar, texto_o_nulo
+from .utiles import ahora, entero, formato_fecha, paginar, texto_o_nulo
 
 bp = Blueprint("fallas", __name__, url_prefix="/fallas")
 
@@ -204,7 +204,7 @@ def filtros_de_lista(args) -> tuple[dict, str, list, str]:
         "estado": args.get("estado", "pendientes"),
         "prioridad": args.get("prioridad", ""),
         "tipo": args.get("tipo", ""),
-        "ubicacion": args.get("ubicacion", type=int),
+        "ubicacion": args.get("ubicacion", type=entero),
         "q": args.get("q", "").strip(),
     }
     condiciones, parametros = [], []
@@ -249,7 +249,7 @@ def lista():
     total = db.execute(
         f"SELECT COUNT(*) FROM fallas f JOIN bienes b ON b.id = f.bien_id {where}", parametros
     ).fetchone()[0]
-    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=int), POR_PAGINA)
+    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=entero), POR_PAGINA)
     filas = db.execute(f"{_SQL_FALLA} {where} ORDER BY {orden} LIMIT ? OFFSET ?",
                        [*parametros, POR_PAGINA, desplazamiento]).fetchall()
     ubicaciones = db.execute("SELECT id, nombre FROM ubicaciones ORDER BY activo DESC, nombre COLLATE NOCASE").fetchall()
@@ -320,7 +320,7 @@ def exportar(formato: str):
 def nueva():
     datos = {"bien": "", "reportado_por": g.usuario["nombre"], "grupo": "", "tipo": "", "descripcion": "",
              "prioridad": "media", "causa": "", "estado_equipo": "con_falla"}
-    preseleccion = request.args.get("bien", type=int)
+    preseleccion = request.args.get("bien", type=entero)
     if request.method == "GET" and preseleccion:
         bien = obtener_bien(preseleccion)
         datos["bien"] = f"{folio(bien['id'])} · {bien['marca'] or ''} {bien['modelo'] or ''}".strip()

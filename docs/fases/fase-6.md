@@ -39,6 +39,19 @@ Documentación: [software](../modulos/software.md), [laboratorios](../modulos/la
 5. **Recursos → Consumibles → Agregar** con existencia 3 y mínimo 1. Registrar una salida de 2: aparece el número amarillo en «Recursos» y la tarjeta en el inicio. Intentar una salida de 5: se rechaza.
 6. **Administración → Respaldos y red:** escribir la carpeta de la nube (por ejemplo, dentro de la carpeta sincronizada de la oficina) y «Hacer respaldo ahora»: la copia aparece ahí.
 
+## Revisión completa (v0.7.1)
+
+Al terminar las fases 5 y 6 se revisó todo el programa:
+
+| Revisión | Cómo | Resultado |
+|---|---|---|
+| Páginas | Todas las rutas GET, con los tres roles y 30 combinaciones de parámetros raros (páginas negativas, fechas imposibles, números gigantes, comillas) | 3 tipos de error interno, corregidos |
+| Formularios | Los 62 formularios POST, con 14 valores extremos cada uno (vacío, negativo, `nan`, 3,000 caracteres, fórmulas, HTML) | 2 tipos de error interno, corregidos |
+| Seguridad | Textos dentro de JavaScript, el filtro «safe», CSRF, redirecciones, inicio de sesión | Una vulnerabilidad XSS en dos avisos de confirmación, corregida; bloqueo por intentos y cabeceras de seguridad agregados |
+| Velocidad | 3,000 equipos y 5,000 servicios | Todas las páginas en menos de 60 ms; el PDF del inventario completo (unas 60 hojas) en unos 4 s |
+
+Los arreglos están en el [CHANGELOG](../../CHANGELOG.md) (versión 0.7.1) y tienen pruebas en `tests/test_fase6.py`.
+
 ## Pendiente
 
 - Validar el horario del plantel (07:00 a 21:00, lunes a sábado) y si se reserva por horas libres o por módulos.

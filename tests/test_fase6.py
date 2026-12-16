@@ -353,3 +353,55 @@ def test_menu_muestra_las_secciones_nuevas(con_equipos):
     assert "Recursos" in html and "nav-link dropdown-toggle active" in html
     html = con_equipos.get("/laboratorio/bitacora").get_data(as_text=True)
     assert 'class="nav-link active" aria-current="page" href="/laboratorio/"' in html
+
+
+# --- Revisión completa (después de la fase 6) -----------------------------------
+
+def test_nombres_con_comillas_no_rompen_los_avisos_de_confirmacion(con_equipos):
+    """Un nombre con comillas no puede salirse del texto del confirm() (XSS)."""
+    crear_programa(con_equipos, nombre="x');alert(1);('", version="")
+    enviar(con_equipos, "/software/en-equipo/1", {"software_id": "1"}, ruta_formulario="/inventario/1")
+    ficha = con_equipos.get("/inventario/1").get_data(as_text=True)
+    assert "alert(1)" in ficha
+    assert "confirm('¿Registrar que se desinstaló x');" not in ficha
+    assert '\\u0027);alert(1);(\\u0027' in ficha
+
+
+@pytest.mark.parametrize("ruta", [
+    "/inventario/99999999999999999999", "/fallas/99999999999999999999", "/laboratorio/?semana=0001-01-01",
+    "/inventario/?q=EQ-99999999999999999999", "/inventario/?ubicacion=99999999999999999999",
+    "/fallas/?q=F-2026-99999999999999999999", "/reportes/?anio=99999",
+])
+def test_numeros_y_fechas_fuera_de_rango_no_dan_error_interno(con_equipos, ruta):
+    assert con_equipos.get(ruta).status_code in (200, 404)
+
+
+def test_numero_gigante_en_formulario_no_da_error_interno(con_equipos, consultar):
+    respuesta = enviar(con_equipos, "/inventario/nuevo", {"tipo": "mouse", "marca": "X", "ubicacion_id": "1",
+                                                         "estado": "funciona", "asignado_a_id": "99999999999999999999"},
+                       ruta_formulario="/inventario/nuevo")
+    assert respuesta.status_code == 200
+    html = enviar(con_equipos, "/respaldos/configuracion", {"copia_en": "x" * 5000, "conservar": "30"},
+                  ruta_formulario="/respaldos/", follow_redirects=True).get_data(as_text=True)
+    assert "no existe" in html
+
+
+def test_bloqueo_tras_varios_intentos_fallidos(app, admin, monkeypatch):
+    otro = app.test_client()
+    for nombre in ("admin", "Admin", "ADMIN", "aDmin", "admiN"):  # cambiar mayúsculas no reinicia la cuenta
+        iniciar_sesion(otro, nombre, "equivocada")
+    respuesta = iniciar_sesion(otro, "admin", "clave-segura-1")
+    assert respuesta.status_code == 429 and "Demasiados intentos" in respuesta.get_data(as_text=True)
+    assert otro.get("/").status_code == 302  # no entró
+    # Otro usuario desde la misma PC no está bloqueado.
+    assert iniciar_sesion(app.test_client(), "otro", "x").status_code == 200
+    # Pasado el tiempo de espera se puede volver a intentar (se simula con una ventana ya vencida).
+    monkeypatch.setattr("sice.auth.MINUTOS_BLOQUEO", -1)
+    iniciar_sesion(otro, "admin", "clave-segura-1")
+    assert otro.get("/").status_code == 200
+
+
+def test_cabeceras_de_seguridad(client):
+    respuesta = client.get("/login")
+    assert respuesta.headers["X-Frame-Options"] == "SAMEORIGIN"
+    assert respuesta.headers["X-Content-Type-Options"] == "nosniff"

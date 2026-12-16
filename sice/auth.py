@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
+
 from flask import (
     Blueprint,
     flash,
@@ -17,11 +19,17 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from .acceso import login_requerido
 from .auditoria import registrar
 from .db import get_db
-from .utiles import ahora
+from .utiles import FORMATO_BD, ahora
 
 bp = Blueprint("auth", __name__)
 
 LONGITUD_MINIMA_PASSWORD = 8
+
+# Después de INTENTOS_MAXIMOS contraseñas equivocadas para el mismo usuario desde la
+# misma PC, se espera MINUTOS_BLOQUEO minutos. Se cuenta por PC para que alguien en otra
+# máquina no pueda dejar fuera al encargado en la suya.
+INTENTOS_MAXIMOS = 5
+MINUTOS_BLOQUEO = 15
 
 # Hash de relleno: si el usuario no existe se compara contra este hash, para que
 # la respuesta tarde lo mismo y no se pueda adivinar qué usuarios existen.
@@ -38,6 +46,16 @@ def validar_password(password: str, confirmacion: str) -> str | None:
     if password != confirmacion:
         return "Las contraseñas no coinciden."
     return None
+
+
+def demasiados_intentos(nombre_usuario: str) -> bool:
+    desde = (datetime.now() - timedelta(minutes=MINUTOS_BLOQUEO)).strftime(FORMATO_BD)
+    fallidos = get_db().execute(
+        """SELECT COUNT(*) FROM auditoria WHERE accion = 'sesion.fallida' AND lower(usuario_nombre) = lower(?)
+           AND origen IS ? AND fecha >= ?""",
+        (nombre_usuario[:50], request.remote_addr, desde),
+    ).fetchone()[0]
+    return fallidos >= INTENTOS_MAXIMOS
 
 
 def hay_usuarios() -> bool:
@@ -136,6 +154,10 @@ def login():
         nombre_usuario = request.form.get("usuario", "").strip()
         password = request.form.get("password", "")
         db = get_db()
+        if demasiados_intentos(nombre_usuario):
+            flash(f"Demasiados intentos fallidos. Espera {MINUTOS_BLOQUEO} minutos e inténtalo de nuevo, "
+                  "o pide al administrador que restablezca tu contraseña.", "danger")
+            return render_template("auth/login.html", nombre_usuario=nombre_usuario), 429
         usuario = db.execute(
             "SELECT * FROM usuarios WHERE usuario = ?", (nombre_usuario,)
         ).fetchone()

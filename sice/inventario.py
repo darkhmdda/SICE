@@ -34,7 +34,7 @@ from .catalogos import (
 )
 from .db import get_db
 from .ubicaciones import ubicaciones_activas
-from .utiles import ahora, fecha_valida, formato_fecha, paginar, texto_o_nulo
+from .utiles import ahora, entero, fecha_valida, formato_fecha, paginar, texto_o_nulo
 
 bp = Blueprint("inventario", __name__, url_prefix="/inventario")
 
@@ -134,7 +134,7 @@ def normalizar(datos: dict) -> tuple[dict, list[str]]:
             errores.append(f"{nombre} debe ser un número mayor que cero (en GB).")
     asignado = limpio.get("asignado_a_id")
     try:
-        limpio["asignado_a_id"] = int(asignado) if asignado not in (None, "") else None
+        limpio["asignado_a_id"] = entero(asignado) if asignado not in (None, "") else None
     except (TypeError, ValueError):
         limpio["asignado_a_id"] = None
         errores.append("El equipo asignado no es válido.")
@@ -277,7 +277,7 @@ def filtros_de_lista(args) -> tuple[dict, str, list]:
         "q": args.get("q", "").strip(),
         "tipo": args.get("tipo", ""),
         "estado": args.get("estado", ""),
-        "ubicacion": args.get("ubicacion", type=int),
+        "ubicacion": args.get("ubicacion", type=entero),
     }
     condiciones, parametros = [], []
     if filtros["q"]:
@@ -322,7 +322,7 @@ def lista():
     filtros, where, parametros = filtros_de_lista(request.args)
     db = get_db()
     total = db.execute(f"SELECT COUNT(*) FROM bienes b {where}", parametros).fetchone()[0]
-    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=int), POR_PAGINA)
+    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=entero), POR_PAGINA)
     bienes = db.execute(f"{_SQL_LISTA} {where} {_ORDEN_LISTA} LIMIT ? OFFSET ?",
                         [*parametros, POR_PAGINA, desplazamiento]).fetchall()
     todas_ubicaciones = db.execute(
@@ -400,9 +400,9 @@ def _descripcion_filtros(filtros: dict) -> str:
 def nuevo():
     ubicaciones = ubicaciones_activas()
     datos = {c: None for c in CAMPOS_EDITABLES}
-    datos.update(tipo="pc", estado="funciona", ubicacion_id=request.args.get("ubicacion", type=int))
+    datos.update(tipo="pc", estado="funciona", ubicacion_id=request.args.get("ubicacion", type=entero))
 
-    copiar = request.args.get("copiar", type=int)
+    copiar = request.args.get("copiar", type=entero)
     if request.method == "GET" and copiar:
         # «Guardar y capturar otro igual»: se copian los datos comunes, no los que identifican al bien.
         origen = obtener_bien(copiar)
@@ -415,7 +415,7 @@ def nuevo():
     if request.method == "POST":
         crudos = {c: request.form.get(c) for c in CAMPOS_EDITABLES}
         datos, errores = normalizar(crudos)
-        datos["ubicacion_id"] = request.form.get("ubicacion_id", type=int)
+        datos["ubicacion_id"] = request.form.get("ubicacion_id", type=entero)
         datos["estado"] = request.form.get("estado", "")
         errores += validar(datos)
         if datos["estado"] not in ESTADOS_OPERATIVOS:
@@ -551,7 +551,7 @@ def editar(bien_id: int):
 @permiso_requerido("inventario.editar")
 def accion_trasladar(bien_id: int):
     bien = obtener_bien(bien_id)
-    destino = request.form.get("ubicacion_id", type=int)
+    destino = request.form.get("ubicacion_id", type=entero)
     error = None
     if bien["estado"] == "dado_de_baja":
         error = "Un bien dado de baja no se puede trasladar."

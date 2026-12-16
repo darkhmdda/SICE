@@ -26,7 +26,7 @@
             <a class="btn btn-sm btn-outline-primary" href="{{ url_for('usuarios.editar', usuario_id=u.id) }}"><i class="bi bi-pencil"></i> Editar</a>
             {% if u.id != g.usuario.id %}
             <form class="d-inline" method="post" action="{{ url_for('usuarios.restablecer', usuario_id=u.id) }}"
-                  onsubmit="return confirm('¿Generar una contraseña temporal para {{ u.usuario }}? La actual dejará de funcionar.');">
+                  onsubmit='return confirm({{ ("¿Generar una contraseña temporal para " ~ u.usuario ~ "? La actual dejará de funcionar.") | tojson }});'>
               {{ campo_csrf() }}
               <button class="btn btn-sm btn-outline-secondary" type="submit"><i class="bi bi-key"></i> Restablecer contraseña</button>
             </form>

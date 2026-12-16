@@ -10,6 +10,24 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 _Nada todavía._
 
+## [0.7.1] – 2026-12-16 · Revisión completa del programa
+
+Revisión de todo el sistema después de las fases 5 y 6: se abrieron todas las páginas con cada rol y se enviaron todos los formularios (62) con datos extremos, se revisó la seguridad y se midió la velocidad con 3,000 equipos.
+
+### Corregido
+- **Errores internos (500) con datos fuera de rango.** Ahora responden con un mensaje o con «No encontrado»:
+  - Un número gigante en un formulario o en la dirección (por ejemplo `/inventario/99999999999999999999` o un folio `EQ-999…`).
+  - Una semana del año 1 en el horario de laboratorios.
+  - Una carpeta de respaldo con una ruta demasiado larga.
+  - «Repetir cada semana» hasta una fecha muy lejana: ya no arma la lista de semanas antes de revisar el máximo.
+- **Seguridad:** un nombre de programa o de usuario con comillas podía romper el mensaje de confirmación («¿Desinstalar…?», «¿Restablecer contraseña…?») y ejecutar código en el navegador. Ahora el texto se escapa correctamente.
+- Límites razonables al número de alumnos (500) y de licencias (1,000,000).
+
+### Agregado
+- **Bloqueo por intentos fallidos:** 5 contraseñas equivocadas en 15 minutos para el mismo usuario desde la misma PC hacen esperar 15 minutos.
+- Cabeceras de seguridad: el SICE no se puede mostrar dentro de otra página (evita engaños con clics), y el navegador no adivina tipos de archivo.
+- 11 pruebas automáticas nuevas (173 en total).
+
 ## [0.7.0] – 2026-12-16 · Fase 6: software, laboratorios, consumibles y nube
 
 ### Agregado

@@ -87,7 +87,9 @@ def folio(bien_id: int) -> str:
 def id_desde_folio(texto: str) -> int | None:
     """«EQ-00042», «eq42» o «EQ-42» -> 42. Devuelve None si no es un folio."""
     coincidencia = _PATRON_FOLIO.match(texto or "")
-    return int(coincidencia.group(1)) if coincidencia else None
+    if not coincidencia or len(coincidencia.group(1)) > 9:  # más dígitos: no es un folio real
+        return None
+    return int(coincidencia.group(1))
 
 
 # --- Fallas (fase 2) -------------------------------------------------------
@@ -175,7 +177,9 @@ _PATRON_FOLIO_FALLA = re.compile(r"^\s*F-?(\d{4})-?0*(\d+)\s*$", re.IGNORECASE)
 def partes_folio_falla(texto: str) -> tuple[int, int] | None:
     """«F-2027-0003» o «f2027-3» -> (2027, 3)."""
     coincidencia = _PATRON_FOLIO_FALLA.match(texto or "")
-    return (int(coincidencia.group(1)), int(coincidencia.group(2))) if coincidencia else None
+    if not coincidencia or len(coincidencia.group(2)) > 9:  # más dígitos: no es un folio real
+        return None
+    return int(coincidencia.group(1)), int(coincidencia.group(2))
 
 
 # ---------------------------------------------------------------------------
@@ -215,7 +219,9 @@ _PATRON_FOLIO_PRESTAMO = re.compile(r"^\s*P-?(\d{4})-?0*(\d+)\s*$", re.IGNORECAS
 def partes_folio_prestamo(texto: str) -> tuple[int, int] | None:
     """«P-2027-0003» o «p2027-3» -> (2027, 3)."""
     coincidencia = _PATRON_FOLIO_PRESTAMO.match(texto or "")
-    return (int(coincidencia.group(1)), int(coincidencia.group(2))) if coincidencia else None
+    if not coincidencia or len(coincidencia.group(2)) > 9:  # más dígitos: no es un folio real
+        return None
+    return int(coincidencia.group(1)), int(coincidencia.group(2))
 
 
 # ---------------------------------------------------------------------------

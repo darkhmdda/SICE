@@ -18,7 +18,7 @@ from .auditoria import registrar
 from .catalogos import TIPOS_BIEN, TIPOS_CON_ESPECIFICACIONES, TIPOS_MANTENIMIENTO, folio, folio_falla, id_desde_folio
 from .db import get_db
 from .ubicaciones import ubicaciones_activas
-from .utiles import ahora, fecha_valida, formato_fecha, paginar, texto_o_nulo
+from .utiles import ahora, entero, fecha_valida, formato_fecha, paginar, texto_o_nulo
 
 bp = Blueprint("mantenimiento", __name__, url_prefix="/mantenimiento")
 
@@ -54,7 +54,7 @@ def filtros_de_lista(args) -> tuple[dict, str, list]:
     """Filtros del historial -> (filtros, WHERE, parámetros). Los usa también la exportación."""
     filtros = {
         "tipo": args.get("tipo", ""),
-        "ubicacion": args.get("ubicacion", type=int),
+        "ubicacion": args.get("ubicacion", type=entero),
         "desde": args.get("desde", "").strip(),
         "hasta": args.get("hasta", "").strip(),
         "q": args.get("q", "").strip(),
@@ -99,7 +99,7 @@ def lista():
     db = get_db()
     total = db.execute(f"SELECT COUNT(*) FROM mantenimientos m JOIN bienes b ON b.id = m.bien_id {where}",
                        parametros).fetchone()[0]
-    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=int), POR_PAGINA)
+    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=entero), POR_PAGINA)
     registros = db.execute(f"{_SQL_LISTA} {where} ORDER BY m.fecha DESC, m.id DESC LIMIT ? OFFSET ?",
                            [*parametros, POR_PAGINA, desplazamiento]).fetchall()
     ubicaciones = db.execute("SELECT id, nombre FROM ubicaciones ORDER BY activo DESC, nombre COLLATE NOCASE").fetchall()
@@ -148,14 +148,14 @@ def nuevo():
     from .fallas import bien_desde_texto, opciones_bienes  # import aquí para evitar import circular
 
     db = get_db()
-    ubicacion_id = request.values.get("ubicacion", type=int)
+    ubicacion_id = request.values.get("ubicacion", type=entero)
     tipo_sugerido = request.args.get("tipo", "")
     datos = {
         "fecha": date.today().isoformat(), "tipo": tipo_sugerido if tipo_sugerido in TIPOS_MANTENIMIENTO else "",
         "descripcion": "",
         "realizado_por": g.usuario["nombre"], "bien": "",
     }
-    preseleccion = request.args.get("bien", type=int)
+    preseleccion = request.args.get("bien", type=entero)
     if preseleccion:
         fila = db.execute("SELECT id, marca, modelo FROM bienes WHERE id = ?", (preseleccion,)).fetchone()
         if fila:
@@ -170,7 +170,7 @@ def nuevo():
                ORDER BY tipo NOT IN ('pc', 'laptop'), id""",  # computadoras primero: son las que vienen marcadas
             (ubicacion_id,),
         ).fetchall()
-    plan_id = request.args.get("plan", type=int)
+    plan_id = request.args.get("plan", type=entero)
     if ubicacion_id and plan_id:
         # Desde el calendario preventivo: vienen marcados los equipos a los que les toca ese servicio.
         from .preventivo import pendientes_en_ubicacion  # import aquí para evitar import circular

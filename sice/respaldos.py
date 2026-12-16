@@ -37,6 +37,7 @@ from .acceso import permiso_requerido
 from .auditoria import diferencias, registrar
 from .db import get_db, migraciones_disponibles, migrar
 from .red import direcciones_locales
+from .utiles import entero
 
 bp = Blueprint("respaldos", __name__, url_prefix="/respaldos")
 
@@ -97,7 +98,7 @@ def crear(ruta_db: str | Path, directorio_datos: str | Path, motivo: str) -> dic
             continue
         externa = Path(ajustes[clave])
         try:
-            if not externa.is_dir():
+            if not es_carpeta(externa):
                 raise OSError("la carpeta no existe o no está conectada")
             shutil.copy2(destino, externa / destino.name)
             resultado["copias"].append(externa / destino.name)
@@ -110,6 +111,17 @@ def crear(ruta_db: str | Path, directorio_datos: str | Path, motivo: str) -> dic
     if motivo == "automatico":
         depurar(directorio_datos, ajustes["conservar"])
     return resultado
+
+
+def es_carpeta(ruta) -> bool:
+    """True si la ruta es una carpeta que existe. Una ruta inválida (demasiado larga, con
+    caracteres prohibidos, una unidad que no existe) cuenta como «no existe», sin error."""
+    if not ruta:
+        return False
+    try:
+        return Path(ruta).is_dir()
+    except (OSError, ValueError):
+        return False
 
 
 def _depurar_carpeta(externa: Path, conservar: int) -> None:
@@ -256,8 +268,8 @@ def lista():
     ajustes = configuracion.leer(_datos())
     respaldos = listar(_datos())
     ultimo_automatico = next((r for r in respaldos if r["motivo"] == "automatico"), None)
-    copia_disponible = bool(ajustes["copia_en"]) and Path(ajustes["copia_en"]).is_dir()
-    nube_disponible = bool(ajustes["copia_nube"]) and Path(ajustes["copia_nube"]).is_dir()
+    copia_disponible = es_carpeta(ajustes["copia_en"])
+    nube_disponible = es_carpeta(ajustes["copia_nube"])
     return render_template(
         "respaldos/lista.html", respaldos=respaldos, ajustes=ajustes, ultimo_automatico=ultimo_automatico,
         copia_disponible=copia_disponible, nube_disponible=nube_disponible, carpeta_respaldos=str(carpeta(_datos())), carpeta_datos=_datos(),
@@ -336,12 +348,12 @@ def configurar():
     antes = configuracion.leer(_datos())
     copia_en = (request.form.get("copia_en") or "").strip()
     copia_nube = (request.form.get("copia_nube") or "").strip()
-    conservar = request.form.get("conservar", type=int)
+    conservar = request.form.get("conservar", type=entero)
     red = request.form.get("red") == "1"
-    if copia_en and not Path(copia_en).is_dir():
+    if copia_en and not es_carpeta(copia_en):
         flash(f"La carpeta «{copia_en}» no existe o no está conectada. Conecta la USB y vuelve a intentarlo.", "danger")
         return redirect(url_for("respaldos.lista"))
-    if copia_nube and not Path(copia_nube).is_dir():
+    if copia_nube and not es_carpeta(copia_nube):
         flash(f"La carpeta «{copia_nube}» no existe. Instala y abre el programa de OneDrive o Google Drive "
               "en esta PC y elige una carpeta dentro de él.", "danger")
         return redirect(url_for("respaldos.lista"))

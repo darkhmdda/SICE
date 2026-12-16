@@ -26,7 +26,7 @@ from .catalogos import DIAS_AVISO_LICENCIA, TIPOS_CON_ESPECIFICACIONES, TIPOS_LI
 from .db import get_db
 from .permisos import tiene_permiso
 from .ubicaciones import ubicaciones_activas
-from .utiles import ahora, fecha_valida, texto_o_nulo
+from .utiles import ahora, entero, fecha_valida, texto_o_nulo
 
 bp = Blueprint("software", __name__, url_prefix="/software")
 
@@ -212,7 +212,7 @@ def detalle(software_id: int):
            ORDER BY si.fecha_desinstalacion IS NOT NULL, u.nombre COLLATE NOCASE, si.bien_id, si.id DESC""",
         (software_id,),
     ).fetchall()
-    ubicacion_id = request.args.get("ubicacion", type=int)
+    ubicacion_id = request.args.get("ubicacion", type=entero)
     equipos = _equipos_de_ubicacion(ubicacion_id, software_id) if ubicacion_id else []
     return render_template(
         "software/detalle.html", programa=programa, ubicaciones=ubicaciones_activas(), ubicacion_id=ubicacion_id,
@@ -240,7 +240,7 @@ def _leer_formulario() -> tuple[dict, list[str]]:
     if datos["licencias"]:
         try:
             datos["licencias"] = int(datos["licencias"])
-            if datos["licencias"] < 1:
+            if not 1 <= datos["licencias"] <= 1_000_000:
                 raise ValueError
         except ValueError:
             errores.append("El número de licencias debe ser un entero mayor que cero (o vacío si no hay límite).")
@@ -329,7 +329,7 @@ def cambiar_activo(software_id: int):
 def instalar(software_id: int):
     """Instala el programa en los equipos marcados de una ubicación."""
     programa = obtener_programa(software_id)
-    ubicacion_id = request.form.get("ubicacion_id", type=int)
+    ubicacion_id = request.form.get("ubicacion_id", type=entero)
     destino = url_for("software.detalle", software_id=software_id, ubicacion=ubicacion_id)
     if not programa["activo"]:
         flash("El programa está desactivado; reactívalo para instalarlo.", "danger")
@@ -355,7 +355,7 @@ def instalar_en_equipo(bien_id: int):
 
     bien = obtener_bien(bien_id)
     destino = url_for("inventario.ficha", bien_id=bien_id) + "#software"
-    software_id = request.form.get("software_id", type=int)
+    software_id = request.form.get("software_id", type=entero)
     programa = get_db().execute("SELECT * FROM software WHERE id = ? AND activo = 1", (software_id,)).fetchone()
     fecha, error = _fecha_del_formulario()
     if bien["estado"] == "dado_de_baja":

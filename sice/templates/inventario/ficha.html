@@ -125,7 +125,7 @@
           <span><a href="{{ url_for('software.detalle', software_id=s.software_id) }}">{{ s.nombre }}</a> {{ s.version or '' }}
             <span class="text-muted">· desde {{ s.fecha_instalacion | fecha }}</span></span>
           {% if gestiona_software %}
-          <form method="post" action="{{ url_for('software.desinstalar', instalacion_id=s.id) }}" onsubmit="return confirm('¿Registrar que se desinstaló {{ s.nombre }}?')">
+          <form method="post" action="{{ url_for('software.desinstalar', instalacion_id=s.id) }}" onsubmit='return confirm({{ ("¿Registrar que se desinstaló " ~ s.nombre ~ "?") | tojson }})'>
             {{ campo_csrf() }}<input type="hidden" name="volver" value="ficha">
             <button class="btn btn-sm btn-link p-0" type="submit">Desinstalar</button>
           </form>

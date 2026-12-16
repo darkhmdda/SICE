@@ -36,7 +36,7 @@ from .catalogos import (
 )
 from .db import get_db
 from .permisos import tiene_permiso
-from .utiles import FORMATO_BD, ahora, formato_fecha, paginar, texto_o_nulo
+from .utiles import FORMATO_BD, ahora, entero, formato_fecha, paginar, texto_o_nulo
 
 bp = Blueprint("prestamos", __name__, url_prefix="/prestamos")
 
@@ -243,7 +243,7 @@ def lista():
     filtros, where, parametros, orden = filtros_de_lista(request.args)
     db = get_db()
     total = db.execute(f"SELECT COUNT(*) FROM prestamos p {where}", parametros).fetchone()[0]
-    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=int), POR_PAGINA)
+    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=entero), POR_PAGINA)
     filas = db.execute(f"{_SQL_LISTA} {where} ORDER BY {orden} LIMIT ? OFFSET ?",
                        [*parametros, POR_PAGINA, desplazamiento]).fetchall()
     return render_template(
@@ -290,7 +290,7 @@ def nuevo():
     datos = {"solicitante": "", "area": "", "contacto": "", "motivo": "", "observaciones": "",
              "fecha_compromiso": compromiso_sugerido()}
     equipos_texto: list[str] = []
-    preseleccion = request.args.get("bien", type=int)
+    preseleccion = request.args.get("bien", type=entero)
     if request.method == "GET" and preseleccion:
         fila = get_db().execute("SELECT * FROM bienes WHERE id = ?", (preseleccion,)).fetchone()
         if fila:

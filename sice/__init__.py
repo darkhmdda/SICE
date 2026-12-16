@@ -14,15 +14,22 @@ from datetime import timedelta
 from pathlib import Path
 
 from flask import Flask, g, render_template, request
+from werkzeug.routing import IntegerConverter
 
 from . import (auditoria, auth, consumibles, csrf, db, fallas, importacion, inicio, inventario, laboratorio,
                mantenimiento, preventivo, prestamos, reportes, respaldos, software, ubicaciones, usuarios)
 from . import catalogos
 from .catalogos import folio
 from .permisos import NOMBRES_ROLES, tiene_permiso
-from .utiles import formato_fecha, formato_numero
+from .utiles import ENTERO_MAXIMO, formato_fecha, formato_numero
 
-__version__ = "0.7.0"
+__version__ = "0.7.1"
+
+
+class _EnteroDeLaBase(IntegerConverter):
+    def __init__(self, mapa, *args, **kwargs):
+        kwargs.setdefault("max", ENTERO_MAXIMO)
+        super().__init__(mapa, *args, **kwargs)
 
 
 def _directorio_datos(app: Flask) -> Path:
@@ -69,6 +76,9 @@ def _clave_secreta(directorio: Path) -> str:
 def create_app(config_prueba: dict | None = None) -> Flask:
     """Crea y configura la aplicación Flask."""
     app = Flask(__name__)
+    # Las direcciones con un número que SQLite no puede guardar (/inventario/99999999999999999999)
+    # dan «No encontrado» en lugar de un error interno.
+    app.url_map.converters["int"] = _EnteroDeLaBase
 
     directorio = _directorio_datos(app)
     directorio.mkdir(parents=True, exist_ok=True)
@@ -145,6 +155,15 @@ def create_app(config_prueba: dict | None = None) -> Flask:
     def _seccion_actual():
         # Sección del menú que se resalta. La importación es parte del inventario.
         return {"seccion_actual": SECCION_DE_MODULO.get(request.blueprint, request.blueprint)}
+
+    @app.after_request
+    def _cabeceras_de_seguridad(respuesta):
+        # Otra página no puede mostrar el SICE dentro de un marco (para engañar con clics),
+        # el navegador no adivina tipos de archivo y no se envía la dirección a otros sitios.
+        respuesta.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        respuesta.headers.setdefault("X-Content-Type-Options", "nosniff")
+        respuesta.headers.setdefault("Referrer-Policy", "same-origin")
+        return respuesta
 
     _registrar_errores(app)
     return app

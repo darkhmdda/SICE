@@ -17,7 +17,7 @@ from flask import Blueprint, g, has_request_context, render_template, request
 
 from .acceso import permiso_requerido
 from .db import get_db
-from .utiles import ahora, paginar
+from .utiles import ahora, entero, paginar
 
 bp = Blueprint("auditoria", __name__, url_prefix="/auditoria")
 
@@ -126,7 +126,7 @@ def filtros_de_lista(args) -> tuple[dict, str, list]:
         "desde": args.get("desde", "").strip(),
         "hasta": args.get("hasta", "").strip(),
         "entidad": args.get("entidad", "").strip(),
-        "entidad_id": args.get("entidad_id", type=int),
+        "entidad_id": args.get("entidad_id", type=entero),
     }
     condiciones, parametros = [], []
     if filtros["usuario"]:
@@ -195,7 +195,7 @@ def lista():
     filtros, where, parametros = filtros_de_lista(request.args)
     db = get_db()
     total = db.execute(f"SELECT COUNT(*) FROM auditoria {where}", parametros).fetchone()[0]
-    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=int), POR_PAGINA)
+    pagina, paginas, desplazamiento = paginar(total, request.args.get("pagina", 1, type=entero), POR_PAGINA)
     registros = db.execute(
         f"SELECT * FROM auditoria {where} ORDER BY id DESC LIMIT ? OFFSET ?",
         [*parametros, POR_PAGINA, desplazamiento],

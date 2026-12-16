@@ -24,6 +24,7 @@ from .catalogos import CAUSAS_FALLA, ESTADOS_PENDIENTES, TIPOS_BIEN, TIPOS_FALLA
 from .db import get_db
 from .permisos import tiene_permiso
 from .red import direcciones_locales
+from .utiles import entero
 
 bp = Blueprint("reportes", __name__, url_prefix="/reportes")
 
@@ -160,7 +161,7 @@ def tablero():
     anio_texto = request.args.get("anio", "")
     if anio_texto == "todos":
         anio = None
-    elif anio_texto.isdigit():
+    elif anio_texto.isdigit() and len(anio_texto) == 4:
         anio = int(anio_texto)
     else:
         anio = date.today().year if date.today().year in anios or not anios else anios[0]
@@ -226,7 +227,7 @@ def etiquetas():
     from .configuracion import leer as leer_configuracion
 
     filtros = {
-        "ubicacion": request.args.get("ubicacion", type=int),
+        "ubicacion": request.args.get("ubicacion", type=entero),
         "tipo": request.args.get("tipo", ""),
         "ids": request.args.get("ids", "").strip(),
         "tamano": request.args.get("tamano", "mediana"),
