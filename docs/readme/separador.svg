@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 28" width="1280" height="28" role="img" aria-label="">
+<style>
+.viaja{animation:viaja 5s ease-in-out infinite}
+.viaja2{animation:viaja2 5s ease-in-out infinite}
+@keyframes viaja{0%{transform:translateX(0);opacity:0}15%,85%{opacity:1}100%{transform:translateX(-560px);opacity:0}}
+@keyframes viaja2{0%{transform:translateX(0);opacity:0}15%,85%{opacity:1}100%{transform:translateX(560px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.viaja,.viaja2{animation:none;opacity:0}}
+</style>
+<defs>
+<linearGradient id="izq" x1="0" x2="1"><stop offset="0" stop-color="#2f9e62" stop-opacity="0"/><stop offset="1" stop-color="#1f6f43"/></linearGradient>
+<linearGradient id="der" x1="0" x2="1"><stop offset="0" stop-color="#1f6f43"/><stop offset="1" stop-color="#2f9e62" stop-opacity="0"/></linearGradient>
+<radialGradient id="chispa"><stop offset="0" stop-color="#7fd1a2"/><stop offset="1" stop-color="#7fd1a2" stop-opacity="0"/></radialGradient>
+</defs>
+<rect x="60" y="13" width="560" height="2" rx="1" fill="url(#izq)"/>
+<rect x="660" y="13" width="560" height="2" rx="1" fill="url(#der)"/>
+<circle class="viaja" cx="618" cy="14" r="6" fill="url(#chispa)"/>
+<circle class="viaja2" cx="662" cy="14" r="6" fill="url(#chispa)"/>
+<polygon points="640,4 648.7,9.8 640,15.6 631.3,9.8" fill="#2f9e62"/><polygon points="631.3,9.8 640,15.6 640,24 631.3,18.2" fill="#1f6f43"/><polygon points="648.7,9.8 640,15.6 640,24 648.7,18.2" fill="#183d29"/>
+</svg>

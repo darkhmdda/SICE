@@ -8,7 +8,8 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 ## [Sin publicar]
 
-_Nada todavía._
+### Documentación
+- README renovado: banner animado, capturas con datos de demostración inventados, funciones, instalación paso a paso, identidad visual (logo y paleta) y estado de la licencia. Los recursos están en `docs/readme/`.
 
 ## [0.7.1] – 2026-12-16 · Revisión completa del programa
 
