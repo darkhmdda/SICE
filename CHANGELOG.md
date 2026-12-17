@@ -10,6 +10,15 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 _Nada todavía._
 
+## [0.11.2] – 2026-12-17 · Ventana maximizada de verdad y botones bajo el logo
+
+### Corregido
+- **La ventana del SICE seguía abriendo en tamaño chico.** Edge no hace caso a «abrir maximizado» cuando recuerda el tamaño anterior; ahora el SICE busca su ventana y le pide a Windows que la maximice ([decisión 0019](docs/decisiones/0019-celular-y-navegacion.md)). El CI lo comprueba en Windows.
+- **Desaparecieron los íconos del menú en pantalla maximizada** (con el texto de Windows al 125 %). Volvieron; solo se ocultan entre 1200 y 1479 px de ancho, donde no caben.
+
+### Cambiado
+- Los botones **← → ⟳** van justo debajo del logo del SICE.
+
 ## [0.11.1] – 2026-12-17 · Menú más holgado y ventana maximizada
 
 ### Corregido

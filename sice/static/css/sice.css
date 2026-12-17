@@ -19,14 +19,15 @@ body { background-color: #f5f6f8; }
 }
 .navbar-sice .nav-link .badge { font-size: .7rem; vertical-align: text-top; }
 .navbar-sice .nav-link { white-space: nowrap; }
-/* Con el menú abierto en una sola línea pero en pantallas medianas (1200–1599 px, como una
-   pantalla de 1920 con el texto de Windows al 125 %), sin íconos y con el nombre del usuario
-   recortado, para que todo quepa sin partirse en dos renglones. */
+/* Menú en una sola línea en pantallas medianas: de 1200 a 1599 px (como una pantalla de 1920
+   con el texto de Windows al 125 %) «Ayuda» queda solo con su ícono; de 1200 a 1479 px tampoco
+   caben los íconos del menú, y de 1200 a 1399 px se recorta más el nombre del usuario. */
 @media (min-width: 1200px) and (max-width: 1599.98px) {
-  .navbar-sice .navbar-nav > .nav-item > .nav-link > .bi:first-child { display: none; }
   .navbar-sice .nav-link { padding-left: .5rem !important; padding-right: .5rem !important; }
   .navbar-sice .texto-ayuda { display: none; }
-  .navbar-sice .nombre-usuario { max-width: 6.5rem; }
+}
+@media (min-width: 1200px) and (max-width: 1479.98px) {
+  .navbar-sice .navbar-nav > .nav-item > .nav-link > .bi:first-child { display: none; }
 }
 @media (min-width: 1200px) and (max-width: 1399.98px) {
   .navbar-sice .nombre-usuario { max-width: 5.5rem !important; }
@@ -115,7 +116,8 @@ body { background-color: #f5f6f8; }
   .navbar-sice .dropdown-menu { max-width: calc(100vw - 2rem); }
 }
 
-/* Botones Atrás, Adelante y Recargar, debajo de la barra verde. */
+/* Botones Atrás, Adelante y Recargar, justo debajo del logo. */
+.barra-navegacion { padding-top: .5rem; padding-bottom: .5rem; }
 .navegacion .btn { --bs-btn-padding-x: .5rem; --bs-btn-padding-y: .1rem; background-color: #fff; }
 .navegacion .btn:hover { background-color: var(--bs-secondary); }
 /* Justo en el límite (1200–1279 px) el menú usa letra un poco más chica para caber. */

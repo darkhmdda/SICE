@@ -52,4 +52,6 @@ def test_botones_de_navegacion_fuera_de_la_barra(admin):
     html = admin.get("/").get_data(as_text=True)
     barra = html[html.index("<nav class=\"navbar"):html.index("</nav>")]
     assert "data-navegar" not in barra
-    assert html.index("data-navegar") > html.index("<main")
+    # Justo debajo del logo: después de la barra y antes del contenido.
+    assert html.index("</nav>") < html.index("data-navegar") < html.index("<main")
+    assert 'class="container-fluid barra-navegacion' in html

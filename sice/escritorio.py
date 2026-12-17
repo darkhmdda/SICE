@@ -173,16 +173,63 @@ def buscar_navegador() -> str | None:
     return next((str(c) for c in candidatos if c.is_file()), None)
 
 
-def abrir_ventana(url: str) -> None:
+def ventanas_del_navegador() -> dict[int, str]:
+    """Ventanas visibles de Edge o Chrome (clase Chrome_WidgetWin_1) con su título. Solo Windows."""
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.windll.user32
+    encontradas: dict[int, str] = {}
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def revisar(hwnd, _lparam):
+        if user32.IsWindowVisible(hwnd):
+            clase = ctypes.create_unicode_buffer(64)
+            user32.GetClassNameW(hwnd, clase, 64)
+            if clase.value == "Chrome_WidgetWin_1":
+                titulo = ctypes.create_unicode_buffer(512)
+                user32.GetWindowTextW(hwnd, titulo, 512)
+                encontradas[hwnd] = titulo.value
+        return True
+
+    user32.EnumWindows(revisar, 0)
+    return encontradas
+
+
+def maximizar_ventana_nueva(antes: set[int], url: str) -> bool:
+    """Maximiza la ventana del SICE que se acaba de abrir. Edge ignora «--start-maximized» cuando
+    recuerda el tamaño de la vez anterior, así que se le pide directamente a Windows."""
+    import ctypes
+    import time
+    user32 = ctypes.windll.user32
+    direccion = url.split("//", 1)[-1].rstrip("/")
+    for _ in range(60):  # hasta 15 segundos
+        time.sleep(0.25)
+        for hwnd, titulo in ventanas_del_navegador().items():
+            if hwnd not in antes and ("SICE" in titulo or direccion in titulo):
+                user32.ShowWindow(hwnd, 3)  # SW_MAXIMIZE
+                user32.SetForegroundWindow(hwnd)
+                registro.info("Ventana del SICE maximizada")
+                return True
+    registro.info("No se encontró la ventana del SICE para maximizarla")
+    return False
+
+
+def abrir_ventana(url: str) -> threading.Thread | None:
+    """Abre la ventana del SICE maximizada. Devuelve el hilo que la maximiza (o None)."""
     navegador = buscar_navegador()
     if navegador:
         try:
-            # Maximizada: así se ve todo el menú (antes abría en 1300 × 860).
+            antes = set(ventanas_del_navegador()) if sys.platform == "win32" else set()
             subprocess.Popen([navegador, f"--app={url}", "--start-maximized"])
-            return
-        except OSError:
+            if sys.platform != "win32":
+                return None
+            hilo = threading.Thread(target=maximizar_ventana_nueva, args=(antes, url), name="maximizar", daemon=True)
+            hilo.start()
+            return hilo
+        except Exception:
             registro.exception("No se pudo abrir %s", navegador)
     webbrowser.open(url)
+    return None
 
 
 def copiar_al_portapapeles(texto: str) -> None:
@@ -488,7 +535,9 @@ def main(argv: list[str] | None = None) -> int:
     # Un solo servidor por PC (decisión 0007): si ya hay uno, solo se abre la ventana.
     if sice_corriendo(puerto):
         if not args.segundo_plano:
-            abrir_ventana(url_local)
+            hilo = abrir_ventana(url_local)
+            if hilo is not None:
+                hilo.join(timeout=16)  # este proceso termina enseguida: se espera a maximizarla
         return 0
     if puerto_ocupado(puerto):
         mensaje(f"El puerto {puerto} está ocupado por otro programa, así que el SICE no puede arrancar.\n\n"

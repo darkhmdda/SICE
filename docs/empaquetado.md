@@ -66,8 +66,11 @@ Sin `--instalador`, solo se genera `dist\SICE\`.
    4. Arranca `SICE.exe --segundo-plano --sin-bandeja`.
    5. Revisa `/salud`, la configuración inicial, Bootstrap, el ícono y la base en `C:\ProgramData\SICE`.
    6. Comprueba que un segundo `SICE.exe` detecte el primero.
-   7. Desinstala y verifica que los datos sigan ahí.
-   8. **Firma:** con los secretos del certificado, firma y comprueba la firma, el sello de tiempo y `confiar-en-sice.bat`. Sin ellos, hace la misma prueba con un certificado temporal que no se publica.
+   7. Apaga el SICE con `--detener` mientras una conexión sigue abierta.
+   8. Arranca el SICE con su ícono, abre la ventana y comprueba que quede maximizada (`empaquetado/probar_ventana.py`). Luego lo apaga con el botón «Detener el SICE» (`probar_exe.py --detener`).
+   9. Comprueba el inicio junto con Windows (`--inicio-windows no` y `si`).
+   10. Desinstala y verifica que los datos sigan ahí y que se quite el inicio junto con Windows.
+   11. **Firma:** con los secretos del certificado, firma y comprueba la firma, el sello de tiempo y `confiar-en-sice.bat`. Sin ellos, hace la misma prueba con un certificado temporal que no se publica.
 3. Genera la documentación en Word y publica el instalador, el zip portátil y el Word como artefacto **SICE-instalador**.
 4. **Publicar:** si la versión de `__version__` todavía no existe en **Releases**, la crea con su etiqueta `vX.Y.Z`. Sube los dos archivos y usa como notas la sección de esa versión del CHANGELOG (`empaquetado/notas_version.py`). Si ya existe, no hace nada; al ejecutarlo a mano (**Run workflow**), reemplaza sus archivos.
 

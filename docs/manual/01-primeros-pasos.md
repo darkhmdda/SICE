@@ -66,7 +66,7 @@ La barra verde de arriba siempre está visible. Según tu tipo de usuario verás
 | **Administración** | Usuarios, ubicaciones, respaldos y registro de cambios |
 | **Ayuda** | Este manual, abierto en el capítulo de la pantalla actual |
 
-Debajo de la barra verde, a la izquierda, están los botones **←** (atrás), **→** (adelante) y **⟳** (recargar), porque la ventana del SICE no tiene los del navegador. También funcionan **Alt + ←**, **Alt + →** y **F5**.
+Justo debajo del logo del SICE están los botones **←** (atrás), **→** (adelante) y **⟳** (recargar), porque la ventana del SICE no tiene los del navegador. También funcionan **Alt + ←**, **Alt + →** y **F5**.
 
 Los **números de color** junto a un menú avisan de algo pendiente: rojo para fallas atrasadas o préstamos vencidos, amarillo para mantenimientos que ya tocan o consumibles por agotarse.
 

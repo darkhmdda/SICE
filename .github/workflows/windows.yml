@@ -124,6 +124,14 @@ jobs:
             try { $listo = (Invoke-RestMethod http://127.0.0.1:5067/salud).sistema -eq 'SICE' } catch {}
           }
           if (-not $listo) { throw "SICE.exe con ícono no respondió en 40 s" }
+          # Doble clic con el SICE ya abierto: abre la ventana, que debe quedar maximizada.
+          $ventana = Start-Process -FilePath $exe -ArgumentList '--puerto','5067' -Wait -PassThru
+          python empaquetado/probar_ventana.py
+          $codigoVentana = $LASTEXITCODE
+          Get-Content "$env:ProgramData\SICE\sice.log" -Tail 4
+          if ($codigoVentana -eq 1) { throw "La ventana del SICE no quedó maximizada" }
+          if ($codigoVentana -eq 2) { Write-Host "Aviso: en este equipo de pruebas no apareció la ventana del navegador." }
+          Get-Process msedge, chrome -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           $abierta2 = Start-Process -FilePath python -ArgumentList '-c',"import http.client,time;c=http.client.HTTPConnection('127.0.0.1',5067);c.request('GET','/salud');c.getresponse().read();time.sleep(90)" -PassThru
           Start-Sleep -Seconds 2
           # Botón «Detener el SICE» dentro del programa (como administrador, desde la PC del servidor).

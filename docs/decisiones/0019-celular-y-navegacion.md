@@ -18,9 +18,9 @@
    - Excepciones: el horario semanal de laboratorios lleva `no-tarjetas` (se desplaza de lado). Las tablas sin títulos del inicio usan `tabla-renglones` (cada renglón en varias líneas).
 2. **Filas de botones con `flex-wrap`**, para que bajen de renglón.
 3. **Manual:** en el celular, la lista de capítulos se abre con un botón, para que el texto quede arriba.
-4. **Botones ←, → y ⟳** en todas las pantallas (`data-navegar` en `sice.js`). Desde 0.11.1 van **debajo de la barra verde, a la izquierda**: dentro de la barra la apretaban.
-5. **Menú en una sola línea** de 1200 a 1599 px (por ejemplo, una pantalla de 1920 con el texto de Windows al 125 %): sin íconos, «Ayuda» solo con su ícono y el nombre del usuario recortado. Comprobado ancho por ancho, con barra de desplazamiento y un nombre largo.
-6. **La ventana del SICE abre maximizada** (`--start-maximized`); antes abría en 1300 × 860.
+4. **Botones ←, → y ⟳** en todas las pantallas (`data-navegar` en `sice.js`). Desde 0.11.2 van **justo debajo del logo**, alineados con él: dentro de la barra la apretaban.
+5. **Menú en una sola línea** de 1200 a 1599 px (por ejemplo, una pantalla de 1920 con el texto de Windows al 125 %): «Ayuda» solo con su ícono; los íconos del menú se quitan solo de 1200 a 1479 px, donde no caben; el nombre del usuario se recorta. Comprobado ancho por ancho, con barra de desplazamiento y un nombre largo.
+6. **La ventana del SICE abre maximizada.** Edge ignora `--start-maximized` cuando recuerda el tamaño anterior, así que `SICE.exe` busca la ventana nueva (clase `Chrome_WidgetWin_1`, título con «SICE») y le pide a Windows que la maximice (`ShowWindow`). El CI lo comprueba con `empaquetado/probar_ventana.py`.
 
 ## Alternativas descartadas
 
