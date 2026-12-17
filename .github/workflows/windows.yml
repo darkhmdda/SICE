@@ -125,7 +125,9 @@ jobs:
           }
           if (-not $listo) { throw "SICE.exe con ícono no respondió en 40 s" }
           # Doble clic con el SICE ya abierto: abre la ventana, que debe quedar maximizada.
-          $ventana = Start-Process -FilePath $exe -ArgumentList '--puerto','5067' -Wait -PassThru
+          # Sin -Wait: esperaría también a Edge, que se queda abierto. Solo se espera a SICE.exe.
+          $ventana = Start-Process -FilePath $exe -ArgumentList '--puerto','5067' -PassThru
+          if (-not $ventana.WaitForExit(30000)) { throw "SICE.exe (abrir ventana) no terminó en 30 s" }
           python empaquetado/probar_ventana.py
           $codigoVentana = $LASTEXITCODE
           Get-Content "$env:ProgramData\SICE\sice.log" -Tail 4
