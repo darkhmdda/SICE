@@ -110,7 +110,27 @@ jobs:
           # Un segundo SICE.exe detecta el primero y termina sin arrancar otro servidor.
           $segundo = Start-Process -FilePath $exe -ArgumentList '--segundo-plano','--puerto','5066' -Wait -PassThru
           if ($segundo.ExitCode -ne 0) { throw "El segundo SICE.exe no terminó bien ($($segundo.ExitCode))" }
-          Stop-Process -Id $servidor.Id
+          # «Salir» / --detener: el SICE se apaga aunque la ventana tenga una conexión abierta.
+          $abierta = Start-Process -FilePath python -ArgumentList '-c',"import http.client,time;c=http.client.HTTPConnection('127.0.0.1',5066);c.request('GET','/salud');c.getresponse().read();time.sleep(90)" -PassThru
+          Start-Sleep -Seconds 2
+          $p = Start-Process -FilePath $exe -ArgumentList '--detener','--puerto','5066' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content "$env:ProgramData\SICE\sice.log" -Tail 20; throw "--detener no detuvo el SICE sin ícono ($($p.ExitCode))" }
+          if (-not $servidor.WaitForExit(15000)) { throw "SICE.exe sigue vivo después de --detener" }
+          # Lo mismo con el ícono junto al reloj, como lo usa el plantel.
+          $conIcono = Start-Process -FilePath $exe -ArgumentList '--segundo-plano','--puerto','5067' -PassThru
+          $listo = $false
+          for ($i = 0; $i -lt 40 -and -not $listo; $i++) {
+            Start-Sleep -Seconds 1
+            try { $listo = (Invoke-RestMethod http://127.0.0.1:5067/salud).sistema -eq 'SICE' } catch {}
+          }
+          if (-not $listo) { throw "SICE.exe con ícono no respondió en 40 s" }
+          $abierta2 = Start-Process -FilePath python -ArgumentList '-c',"import http.client,time;c=http.client.HTTPConnection('127.0.0.1',5067);c.request('GET','/salud');c.getresponse().read();time.sleep(90)" -PassThru
+          Start-Sleep -Seconds 2
+          $p = Start-Process -FilePath $exe -ArgumentList '--detener','--puerto','5067' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content "$env:ProgramData\SICE\sice.log" -Tail 20; throw "--detener no detuvo el SICE con ícono ($($p.ExitCode))" }
+          if (-not $conIcono.WaitForExit(15000)) { throw "SICE.exe con ícono sigue vivo después de --detener" }
+          Get-Content "$env:ProgramData\SICE\sice.log" -Tail 6
+          Stop-Process -Id $abierta.Id, $abierta2.Id -ErrorAction SilentlyContinue
           # Configuración → «Iniciar junto con Windows»: quita y vuelve a crear el acceso directo.
           $acceso = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp\SICE (segundo plano).lnk"
           if (-not (Test-Path $acceso)) { throw "El instalador no creó el inicio junto con Windows" }

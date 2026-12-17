@@ -16,6 +16,7 @@ Opciones:
     SICE.exe --segundo-plano    solo arranca el servidor y el ícono (lo usa el inicio de Windows)
     SICE.exe --sin-bandeja      sin ícono (pruebas automáticas)
     SICE.exe --puerto 8095      otro puerto (por omisión, el de sice.ini: 8090)
+    SICE.exe --detener          pide al SICE que está corriendo que se detenga (como «Salir»)
     SICE.exe --inicio-windows si|no   crea o quita el inicio junto con Windows (pide administrador;
                                       lo usa la opción del ícono)
 
@@ -83,7 +84,75 @@ def crear_mutex() -> object | None:
     if sys.platform != "win32":
         return None
     import ctypes
-    return ctypes.windll.kernel32.CreateMutexW(None, False, NOMBRE_MUTEX)
+    from ctypes import wintypes
+    kernel32 = ctypes.windll.kernel32
+    kernel32.CreateMutexW.restype = wintypes.HANDLE
+    return kernel32.CreateMutexW(None, False, NOMBRE_MUTEX)
+
+
+# ---------------------------------------------------------------------------
+# Apagado (decisión 0018): una sola forma de terminar, que siempre termina
+# ---------------------------------------------------------------------------
+
+NOMBRE_EVENTO_DETENER = "SICE_CECyTEM_Senguio_detener"  # «SICE.exe --detener» lo activa
+_apagando = threading.Lock()
+
+
+def terminar(servidor, codigo: int = 0) -> None:
+    """Detiene el servidor y cierra el proceso. Si algo se atora, a los 20 s se cierra igual."""
+    if not _apagando.acquire(blocking=False):
+        threading.Event().wait()  # otro hilo ya está apagando y cerrará el proceso
+    vigilante = threading.Timer(20, lambda: os._exit(codigo))
+    vigilante.daemon = True
+    vigilante.start()
+    try:
+        servidor.detener()
+        registro.info("SICE detenido")
+    except Exception:
+        registro.exception("Error al detener el servidor; se cierra de todos modos")
+    finally:
+        logging.shutdown()
+        os._exit(codigo)
+
+
+def escuchar_detener(al_recibir) -> bool:
+    """Espera, en un hilo, a que otro proceso pida detener el SICE (solo Windows)."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    from ctypes import wintypes
+    kernel32 = ctypes.windll.kernel32
+    kernel32.CreateEventW.restype = wintypes.HANDLE
+    kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    evento = kernel32.CreateEventW(None, True, False, NOMBRE_EVENTO_DETENER)
+    if not evento:
+        registro.warning("No se pudo crear el evento para «--detener»")
+        return False
+
+    def esperar():
+        if kernel32.WaitForSingleObject(evento, 0xFFFFFFFF) == 0:
+            registro.info("Se pidió detener el SICE (SICE.exe --detener)")
+            al_recibir()
+    threading.Thread(target=esperar, name="esperar-detener", daemon=True).start()
+    return True
+
+
+def pedir_detener() -> bool:
+    """Avisa al SICE que está corriendo que se detenga. Devuelve False si no hay ninguno."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    from ctypes import wintypes
+    kernel32 = ctypes.windll.kernel32
+    kernel32.OpenEventW.restype = wintypes.HANDLE
+    kernel32.SetEvent.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    evento = kernel32.OpenEventW(0x0002, False, NOMBRE_EVENTO_DETENER)  # EVENT_MODIFY_STATE
+    if not evento:
+        return False
+    kernel32.SetEvent(evento)
+    kernel32.CloseHandle(evento)
+    return True
 
 
 def buscar_navegador() -> str | None:
@@ -261,6 +330,15 @@ def ejecutar_bandeja(app, servidor: Servidor, directorio: Path) -> None:
     import pystray
     from PIL import Image
 
+    def apagar():
+        """Quita el ícono y apaga en otro hilo: no depende de que el ciclo del ícono termine."""
+        try:
+            icono.visible = False
+            icono.stop()
+        except Exception:
+            registro.exception("No se pudo quitar el ícono")
+        threading.Thread(target=terminar, args=(servidor,), name="apagar", daemon=True).start()
+
     imagen = Image.open(Path(__file__).parent / "static" / "img" / "sice-64.png")
     url_local = f"http://127.0.0.1:{servidor.puerto}/"
 
@@ -332,7 +410,7 @@ def ejecutar_bandeja(app, servidor: Servidor, directorio: Path) -> None:
         if mensaje("Si sales, nadie podrá usar el SICE (tampoco desde otras PCs) hasta que lo vuelvas a abrir.\n\n"
                    "¿Detener el SICE?", pregunta=True):
             registro.info("Salir desde el ícono del reloj")
-            icono.stop()  # primero el ícono: el servidor se detiene al volver de icon.run()
+            apagar()
 
     icono = pystray.Icon("SICE", imagen, "SICE · Inventario CECyTEM Senguio", menu=pystray.Menu(
         pystray.MenuItem("Abrir SICE", abrir, default=True),
@@ -351,6 +429,7 @@ def ejecutar_bandeja(app, servidor: Servidor, directorio: Path) -> None:
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Salir (detener el SICE)", salir),
     ))
+    escuchar_detener(apagar)
     icono.run()
 
 
@@ -363,6 +442,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--segundo-plano", action="store_true", help="No abrir la ventana al arrancar")
     parser.add_argument("--sin-bandeja", action="store_true", help="Sin ícono junto al reloj (pruebas)")
     parser.add_argument("--puerto", "--port", type=int, help="Puerto (por omisión, el de sice.ini)")
+    parser.add_argument("--detener", action="store_true", help="Detener el SICE que está corriendo y terminar")
     parser.add_argument("--inicio-windows", choices=["si", "no"],
                         help="Crear o quitar el inicio junto con Windows y terminar (necesita administrador)")
     args = parser.parse_args(argv)
@@ -371,6 +451,8 @@ def main(argv: list[str] | None = None) -> int:
 
     directorio = directorio_datos()
     configurar_registro(directorio)
+    if args.detener:
+        return detener_el_que_corre(args.puerto or configuracion.leer(directorio)["puerto"])
     if args.inicio_windows:
         try:
             cambiar_inicio_con_windows(args.inicio_windows == "si")
@@ -408,6 +490,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.segundo_plano:
         abrir_ventana(url_local)
     if args.sin_bandeja:
+        escuchar_detener(lambda: terminar(servidor))
         servidor.esperar()
         return 0
     try:
@@ -415,14 +498,24 @@ def main(argv: list[str] | None = None) -> int:
     except Exception:
         # Sin ícono (por ejemplo, si falta la librería): el servidor sigue funcionando.
         registro.exception("No se pudo mostrar el ícono junto al reloj; el servidor sigue corriendo")
+        escuchar_detener(lambda: terminar(servidor))
         servidor.esperar()
         return 0
-    # Se eligió «Salir»: se detiene el servidor (termina lo que esté guardando) y se cierra el
-    # proceso sin esperar a nada más, para que nunca quede vivo sin ícono.
-    servidor.detener()
-    registro.info("SICE detenido")
-    logging.shutdown()
-    os._exit(0)
+    # El ciclo del ícono terminó («Salir»): se cierra el proceso sin esperar a nada más.
+    terminar(servidor)
+    return 0
+
+
+def detener_el_que_corre(puerto: int) -> int:
+    """«SICE.exe --detener»: 0 si se detuvo, 1 si no respondió, 2 si no había ninguno corriendo."""
+    import time
+    if not pedir_detener():
+        return 2 if not sice_corriendo(puerto) else 1
+    for _ in range(50):
+        time.sleep(0.5)
+        if not sice_corriendo(puerto):
+            return 0
+    return 1
 
 
 if __name__ == "__main__":

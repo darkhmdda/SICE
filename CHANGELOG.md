@@ -10,6 +10,16 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 _Nada todavía._
 
+## [0.10.2] – 2026-12-17 · «Salir» cierra el SICE de verdad
+
+### Corregido
+- **«Salir (detener el SICE)» seguía sin cerrar el programa en Windows** y solo se podía cerrar con el Administrador de tareas. Ahora el apagado no depende del ícono: corre por separado, detiene el servidor y cierra el proceso; si algo se atora, se cierra igual a los 20 segundos ([decisión 0018](docs/decisiones/0018-configuracion-desde-el-icono.md)). Cada paso queda en `sice.log`.
+
+### Agregado
+- `SICE.exe --detener`: detiene el SICE que está corriendo. El desinstalador lo usa para apagarlo con orden antes de quitarlo.
+- El CI comprueba en Windows real que el `.exe`, con ícono y con una conexión abierta, se apaga.
+- 2 pruebas automáticas nuevas (206 en total).
+
 ## [0.10.1] – 2026-12-16 · «Salir» apaga el SICE y configuración desde el ícono
 
 ### Corregido

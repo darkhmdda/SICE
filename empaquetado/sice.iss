@@ -74,6 +74,7 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""S
 Filename: "{app}\SICE.exe"; Description: "Abrir el SICE ahora"; Flags: postinstall nowait skipifsilent runasoriginaluser
 
 [UninstallRun]
+Filename: "{app}\SICE.exe"; Parameters: "--detener"; Flags: runhidden waituntilterminated; RunOnceId: "ApagarSICE"
 Filename: "{sys}\taskkill.exe"; Parameters: "/im SICE.exe /f"; Flags: runhidden; RunOnceId: "DetenerSICE"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""SICE"""; Flags: runhidden; RunOnceId: "QuitarFirewall"
 

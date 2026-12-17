@@ -12,7 +12,8 @@
 ## Decisión
 
 1. **Ciclo propio del servidor:** `Servidor` corre el ciclo de waitress con una bandera. `detener()` la activa y despierta el ciclo, que cierra todas las conexiones y los hilos de trabajo desde el mismo hilo del servidor. Lo que se estaba guardando termina antes de cerrar.
-2. **«Salir» cierra el proceso:** primero se quita el ícono, luego se detiene el servidor y el proceso termina con `os._exit(0)`, para que nunca quede vivo sin ícono.
+2. **«Salir» cierra el proceso, pase lo que pase** (reforzado en 0.10.2, porque en 0.10.1 seguía sin cerrarse en Windows): el ícono se quita y el apagado corre en **su propio hilo** (`terminar()`), sin esperar a que termine el ciclo del ícono. Detiene el servidor, escribe «SICE detenido» en `sice.log` y cierra con `os._exit(0)`. Un vigilante cierra el proceso a los 20 s si algo se atora.
+   - **`SICE.exe --detener`** pide lo mismo al SICE que está corriendo (evento de Windows `SICE_CECyTEM_Senguio_detener`). Lo usan el CI, que comprueba en Windows real que el `.exe` con ícono y una conexión abierta se apaga, y el desinstalador, antes de forzar el cierre.
 3. **Submenú «Configuración»** en el ícono, con los mismos textos del instalador:
    - **Iniciar el SICE junto con Windows:** crea o quita el mismo acceso directo que crea el instalador (`SICE (segundo plano).lnk` en la carpeta Inicio de todos los usuarios). Esa carpeta necesita administrador: el ícono vuelve a abrir `SICE.exe --inicio-windows si|no` con permiso de administrador y Windows lo pide. Se usa la misma ruta para que el desinstalador lo siga quitando.
    - **Permitir el acceso desde otras PCs de la red local:** la opción que ya existía (se guarda en `sice.ini`, sin administrador), movida aquí.

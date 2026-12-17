@@ -101,3 +101,37 @@ def test_inicio_con_windows_crea_y_quita_el_acceso(tmp_path, monkeypatch):
     assert escritorio.main(["--inicio-windows", "no"]) == 0
     assert not escritorio.inicio_con_windows()
     assert escritorio.main(["--inicio-windows", "no"]) == 0  # quitarlo dos veces no es error
+
+
+def test_salir_cierra_el_proceso_aunque_el_icono_se_atore(tmp_path):
+    """«Salir» apaga en otro hilo: aunque el ciclo del ícono no termine y la ventana tenga una
+    conexión abierta, el proceso se cierra (antes había que usar el Administrador de tareas)."""
+    import subprocess
+    import sys
+    import textwrap
+    from pathlib import Path
+    puerto = puerto_libre()
+    script = textwrap.dedent(f"""
+        import http.client, threading, time
+        from sice import create_app, escritorio
+        servidor = escritorio.Servidor(create_app(), {puerto})
+        servidor.iniciar(False)
+        time.sleep(0.5)
+        conexion = http.client.HTTPConnection("127.0.0.1", {puerto})
+        conexion.request("GET", "/salud")
+        conexion.getresponse().read()          # queda abierta, como la ventana del SICE
+        threading.Thread(target=escritorio.terminar, args=(servidor,), daemon=True).start()
+        threading.Event().wait()               # el «ícono» nunca termina
+    """)
+    raiz = Path(escritorio.__file__).resolve().parent.parent
+    inicio = time.monotonic()
+    proceso = subprocess.run([sys.executable, "-c", script], cwd=raiz, timeout=40, capture_output=True,
+                             env={**__import__("os").environ, "SICE_DATA_DIR": str(tmp_path)})
+    assert proceso.returncode == 0, proceso.stderr.decode()
+    assert time.monotonic() - inicio < 15
+    assert not sice_corriendo(puerto)
+
+
+def test_detener_sin_sice_corriendo(tmp_path, monkeypatch):
+    monkeypatch.setenv("SICE_DATA_DIR", str(tmp_path))
+    assert escritorio.main(["--detener", "--puerto", str(puerto_libre())]) == 2

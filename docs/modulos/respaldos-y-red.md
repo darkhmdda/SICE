@@ -95,7 +95,7 @@ conservar = 30   ; automáticos que se conservan
   - Hacer respaldo ahora.
   - Abrir carpeta de datos y respaldos.
   - Reiniciar servidor.
-  - Salir (pide confirmación). Detiene el servidor, cierra las conexiones abiertas y termina el proceso.
+  - Salir (pide confirmación). Quita el ícono, detiene el servidor (cierra también las conexiones abiertas) y termina el proceso; si algo se atora, a los 20 s se cierra igual. `SICE.exe --detener` hace lo mismo desde fuera (lo usan el CI y el desinstalador).
 - **Inicio con Windows:** el instalador (o la opción del ícono) pone `SICE.exe --segundo-plano` en la carpeta de Inicio de todos los usuarios (`SICE (segundo plano).lnk`). El servidor queda listo sin abrir ventana. `SICE.exe --inicio-windows si|no` lo crea o lo quita; lo usa el ícono al pedir permiso de administrador.
 - **Detener el servidor:** el ciclo de waitress es propio (`Servidor._ciclo`). Al detener se cierran también las conexiones que la ventana deja abiertas; antes, `server.close()` solo cerraba el socket que escucha y el SICE no se apagaba con «Salir».
 - **Un solo servidor por PC:** antes de arrancar se consulta `/salud`. Si el puerto lo ocupa otro programa, se avisa con un mensaje.
