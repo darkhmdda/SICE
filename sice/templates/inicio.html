@@ -55,13 +55,13 @@
       </div>
       {% if fallas.primeras %}
       <div class="table-responsive">
-        <table class="table tabla-compacta mb-0 align-middle">
+        <table class="table tabla-compacta mb-0 align-middle tabla-renglones">
           <tbody>
           {% for f in fallas.primeras %}
             <tr>
               <td class="text-nowrap"><a href="{{ url_for('fallas.detalle', falla_id=f.id) }}">{{ f.folio }}</a></td>
               <td>{{ badge_prioridad(f.prioridad) }}</td>
-              <td class="small">{{ f.bien_id | folio }} · {{ f.ubicacion_nombre }}<div class="text-muted">{{ TIPOS_FALLA.get(f.tipo, f.tipo) }}</div></td>
+              <td class="small renglon-completo">{{ f.bien_id | folio }} · {{ f.ubicacion_nombre }}<div class="text-muted">{{ TIPOS_FALLA.get(f.tipo, f.tipo) }}</div></td>
               <td class="small text-end text-nowrap">{{ f.dias }} día{{ 's' if f.dias != 1 }}{% if f.atrasada %}<div><span class="badge text-bg-danger">atrasada</span></div>{% endif %}</td>
               <td>{{ badge_falla(f.estado) }}</td>
             </tr>

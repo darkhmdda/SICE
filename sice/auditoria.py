@@ -55,6 +55,7 @@ ACCIONES = {
     "respaldo.restaurar": "Restauración de un respaldo",
     "respaldo.recuperar": "Recuperación tras una base dañada",
     "respaldo.configurar": "Configuración de respaldos",
+    "sistema.detener": "SICE detenido desde el programa",
     "plan.crear": "Alta de plan de mantenimiento preventivo",
     "plan.editar": "Edición de plan de mantenimiento preventivo",
     "plan.activar": "Plan de mantenimiento reactivado",

@@ -119,6 +119,7 @@ Detalle: [fases/fase-4.md](fases/fase-4.md)
 - [x] Protección contra cortes de luz y licencia propietaria (v0.8.0): [decisión 0015](decisiones/0015-cortes-de-luz.md).
 - [x] La importación asigna periféricos; hojas impresas de una falla y de un equipo; firma gratuita del programa (v0.9.0): [decisión 0016](decisiones/0016-firma-autofirmada.md).
 - [x] Manual de usuario en el repositorio y dentro del programa; documentación completa en Word (v0.10.0): [decisión 0017](decisiones/0017-manual-y-documentacion-word.md).
-- [x] «Salir» apaga el SICE por completo (v0.10.1 y v0.10.2) y submenú «Configuración» en el ícono junto al reloj (v0.10.1): [decisión 0018](decisiones/0018-configuracion-desde-el-icono.md).
+- [x] «Salir» apaga el SICE por completo (v0.10.1, v0.10.2 y v0.11.0: cuadro en su propio hilo y botón «Detener el SICE») y submenú «Configuración» en el ícono junto al reloj (v0.10.1): [decisión 0018](decisiones/0018-configuracion-desde-el-icono.md).
+- [x] Todas las pantallas adaptadas al celular (tablas como tarjetas) y botones Atrás, Adelante y Recargar (v0.11.0): [decisión 0019](decisiones/0019-celular-y-navegacion.md).
 
 Detalle: [fases/fase-6.md](fases/fase-6.md)

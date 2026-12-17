@@ -18,6 +18,9 @@
    - **Iniciar el SICE junto con Windows:** crea o quita el mismo acceso directo que crea el instalador (`SICE (segundo plano).lnk` en la carpeta Inicio de todos los usuarios). Esa carpeta necesita administrador: el ícono vuelve a abrir `SICE.exe --inicio-windows si|no` con permiso de administrador y Windows lo pide. Se usa la misma ruta para que el desinstalador lo siga quitando.
    - **Permitir el acceso desde otras PCs de la red local:** la opción que ya existía (se guarda en `sice.ini`, sin administrador), movida aquí.
 
+4. **El cuadro «¿Detener el SICE?» se abre en su propio hilo** (0.11.0). Abierto dentro del hilo del ícono, el cuadro quedaba congelado: ni «Sí» ni «No» respondían. Lo mismo para el aviso de error del respaldo.
+5. **Botón «Detener el SICE» dentro del programa** (0.11.0): en el menú del nombre del usuario y en Respaldos y red. Solo para el administrador, solo en `SICE.exe` y solo desde la PC del servidor (desde otra PC nadie podría volver a encenderlo). Queda en el registro de cambios (`sistema.detener`). El CI lo prueba con el `.exe` real y el ícono activo.
+
 ## Alternativas descartadas
 
 - **Pantalla de configuración en la página web:** el inicio con Windows es de la PC del servidor y necesita administrador; desde otra PC no tiene sentido.

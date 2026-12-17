@@ -10,7 +10,7 @@
       {% for t in plan.tipos_bien.split(',') %}{{ TIPOS_BIEN.get(t, t) }}{{ ', ' if not loop.last }}{% endfor %} · {{ plan.ubicacion_nombre or 'todas las ubicaciones' }}</div>
   </div>
   {% if tiene_permiso(g.usuario.rol, 'mantenimiento.planear') %}
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2">
     <a class="btn btn-outline-primary" href="{{ url_for('preventivo.editar', plan_id=plan.id) }}"><i class="bi bi-pencil"></i> Editar</a>
     <form method="post" action="{{ url_for('preventivo.cambiar_activo', plan_id=plan.id) }}">
       {{ campo_csrf() }}

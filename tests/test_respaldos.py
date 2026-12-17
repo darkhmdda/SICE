@@ -161,3 +161,34 @@ def test_menu_resalta_la_seccion_y_tiene_icono(admin):
     assert "nav-link dropdown-toggle active" in usuarios
     assert admin.get("/static/favicon.ico").status_code == 200
     assert admin.get("/favicon.ico").status_code == 200
+
+
+def test_boton_detener_el_sice(admin, app, consultar):
+    """«Detener el SICE» dentro del programa: solo en SICE.exe y desde la PC del servidor."""
+    import threading
+    # Sin SICE.exe (run.py) no hay botón.
+    assert "Detener el SICE" not in admin.get("/respaldos/").get_data(as_text=True)
+    assert admin.get("/respaldos/detener").status_code == 302
+
+    apagado = threading.Event()
+    app.config["APAGAR"] = apagado.set
+    assert "Detener el SICE" in admin.get("/respaldos/").get_data(as_text=True)
+    assert "Detener el SICE" in admin.get("/").get_data(as_text=True)  # menú de tu nombre
+    assert "¿Detener el SICE?" in admin.get("/respaldos/detener").get_data(as_text=True)
+
+    # Desde otra PC de la red no se ofrece ni se puede.
+    otra = {"REMOTE_ADDR": "192.168.1.20"}
+    assert "Detener el SICE" not in admin.get("/respaldos/", environ_base=otra).get_data(as_text=True)
+    assert admin.post("/respaldos/detener", environ_base=otra).status_code in (302, 400)
+    assert not apagado.wait(1.5)
+
+    respuesta = enviar(admin, "/respaldos/detener", {})
+    assert "El SICE se detuvo" in respuesta.get_data(as_text=True)
+    assert apagado.wait(5)
+    assert consultar("SELECT COUNT(*) FROM auditoria WHERE accion = 'sistema.detener'")[0][0] == 1
+
+
+def test_detener_pide_sesion(client, app):
+    app.config["APAGAR"] = lambda: None
+    assert client.get("/respaldos/detener").status_code == 302
+    assert client.post("/respaldos/detener").status_code in (302, 400)

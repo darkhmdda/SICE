@@ -82,6 +82,7 @@ SICE/
 │   └── static/
 │       ├── css/sice.css
 │       ├── js/borradores.js # Borradores de formularios en el navegador (cortes de luz)
+│       ├── js/sice.js       # Tablas como tarjetas en el celular; botones Atrás, Adelante y Recargar
 │       ├── img/            # Ícono del SICE (svg, ico, png); favicon.ico
 │       └── vendor/         # Bootstrap e íconos descargados (sin CDN)
 ├── tests/                  # Pruebas automáticas (pytest)

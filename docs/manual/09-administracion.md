@@ -106,6 +106,10 @@ En la PC del servidor, el SICE tiene un ícono junto al reloj de Windows. Con **
 - **Reiniciar servidor.**
 - **Salir (detener el SICE):** apaga el SICE (pide confirmación) y el ícono desaparece. Mientras está apagado, nadie puede usarlo. Para volver a encenderlo, abre el SICE desde el menú Inicio o el escritorio.
 
+### Detener el SICE desde el programa
+
+En la **PC del servidor**, el administrador también puede apagarlo sin usar el ícono: en el menú de su nombre → **Detener el SICE** (o en **Administración → Respaldos y red**), y luego **Sí, detener el SICE**. Desde otras PCs o el celular esta opción no aparece, porque desde ahí nadie podría volver a encenderlo.
+
 ## Si se va la luz
 
 El SICE está preparado para los apagones:

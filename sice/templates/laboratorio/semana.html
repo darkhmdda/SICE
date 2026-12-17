@@ -28,7 +28,7 @@
 </form>
 
 <div class="table-responsive card">
-  <table class="table table-bordered mb-0 horario-semana">
+  <table class="table table-bordered mb-0 horario-semana no-tarjetas">
     <thead class="table-light">
       <tr><th class="hora"></th>
         {% for d in dias %}<th class="{{ 'hoy' if d == hoy }}">{{ nombres_dias[loop.index0] }} <span class="fw-normal text-muted">{{ d.strftime('%d/%m') }}</span></th>{% endfor %}

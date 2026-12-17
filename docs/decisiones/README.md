@@ -24,3 +24,4 @@ Formato de cada archivo: **Contexto → Decisión → Consecuencias**, con fecha
 | [0016](0016-firma-autofirmada.md) | Firma del programa con un certificado propio y gratuito; las PCs del plantel confían en él una vez | Aceptada |
 | [0017](0017-manual-y-documentacion-word.md) | Manual de usuario en Markdown, dentro del programa y en Word, con un lector propio | Aceptada |
 | [0018](0018-configuracion-desde-el-icono.md) | Configuración desde el ícono y apagado completo con «Salir» | Aceptada |
+| [0019](0019-celular-y-navegacion.md) | Pantallas para celular (tablas como tarjetas) y botones de navegación | Aceptada |

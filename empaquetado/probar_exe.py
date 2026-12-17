@@ -1,6 +1,7 @@
 """Prueba rápida de un SICE.exe ya instalado y corriendo (la usa GitHub Actions).
 
 Uso:  python empaquetado/probar_exe.py http://127.0.0.1:5066
+      python empaquetado/probar_exe.py http://127.0.0.1:5067 --detener   (botón «Detener el SICE»)
 
 Crea el administrador (la base debe estar vacía), una ubicación y un bien, y
 descarga los reportes en PDF y Excel y las etiquetas con QR. Sirve para saber
@@ -19,7 +20,7 @@ import urllib.request
 CLAVE = "clave-prueba-ci-1"
 
 
-def main(base: str) -> None:
+def main(base: str, detener: bool = False) -> None:
     cookies = http.cookiejar.CookieJar()
     navegador = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookies))
 
@@ -31,6 +32,17 @@ def main(base: str) -> None:
         cuerpo = urllib.parse.urlencode({**datos, "csrf_token": token(ruta)}).encode()
         navegador.open(base + ruta, cuerpo)
 
+    if detener:
+        enviar("/login", {"usuario": "prueba", "password": CLAVE})
+        pagina = navegador.open(base + "/respaldos/").read().decode("utf-8")
+        if "Detener el SICE" not in pagina:
+            raise SystemExit("No aparece el botón «Detener el SICE» en la PC del servidor")
+        cuerpo = urllib.parse.urlencode({"csrf_token": token("/respaldos/detener")}).encode()
+        respuesta = navegador.open(base + "/respaldos/detener", cuerpo).read().decode("utf-8")
+        if "El SICE se detuvo" not in respuesta:
+            raise SystemExit("El botón «Detener el SICE» no respondió como se esperaba")
+        print("OK botón «Detener el SICE»")
+        return
     enviar("/configuracion-inicial", {"nombre": "Prueba", "usuario": "prueba", "password": CLAVE, "confirmacion": CLAVE})
     enviar("/login", {"usuario": "prueba", "password": CLAVE})
     enviar("/ubicaciones/nueva", {"nombre": "Laboratorio de prueba", "tipo": "laboratorio", "activo": "1"})
@@ -54,4 +66,4 @@ def main(base: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1].rstrip("/"))
+    main(sys.argv[1].rstrip("/"), "--detener" in sys.argv[2:])

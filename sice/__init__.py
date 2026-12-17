@@ -24,7 +24,7 @@ from .catalogos import folio
 from .permisos import NOMBRES_ROLES, tiene_permiso
 from .utiles import ENTERO_MAXIMO, escribir_seguro, formato_fecha, formato_numero
 
-__version__ = "0.10.2"
+__version__ = "0.11.0"
 
 
 class _EnteroDeLaBase(IntegerConverter):
@@ -164,7 +164,8 @@ def create_app(config_prueba: dict | None = None) -> Flask:
         # Sección del menú que se resalta. La importación es parte del inventario.
         seccion = SECCION_DE_MODULO.get(request.blueprint, request.blueprint)
         # El botón «Ayuda» abre el capítulo del manual de esa sección.
-        return {"seccion_actual": seccion, "capitulo_de_ayuda": manual.AYUDA_POR_SECCION.get(seccion)}
+        return {"seccion_actual": seccion, "capitulo_de_ayuda": manual.AYUDA_POR_SECCION.get(seccion),
+                "puede_detener": respaldos.puede_detener}
 
     @app.after_request
     def _cabeceras_de_seguridad(respuesta):

@@ -94,6 +94,9 @@ pytest
 - Los permisos nuevos se agregan a `PERMISOS` y a `PERMISOS_POR_ROL` en `sice/permisos.py`, y se documentan en [usuarios y roles](modulos/usuarios-y-roles.md).
 - Todo formulario POST lleva `{{ campo_csrf() }}`.
 - Nada de CDN: cualquier librería de interfaz se descarga a `sice/static/vendor/` con su licencia.
+- **Celular** ([decisión 0019](decisiones/0019-celular-y-navegacion.md)): toda pantalla debe usarse en un celular de 390 px de ancho.
+  - Las tablas con `<thead>` se ven como tarjetas en pantallas chicas: `sice/static/js/sice.js` pone el nombre de cada columna en sus celdas. No hace falta nada más; una tabla que deba seguir siendo tabla (como el horario semanal) lleva la clase `no-tarjetas`.
+  - Las filas de botones llevan `d-flex flex-wrap gap-2`, para que bajen de renglón si no caben.
 
 ### Base de datos
 - Cambios de estructura **solo** con una migración nueva: `sice/migraciones/NNNN_descripcion.sql`. Ver [base de datos](base-de-datos.md#migraciones).

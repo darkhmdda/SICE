@@ -126,9 +126,10 @@ jobs:
           if (-not $listo) { throw "SICE.exe con ícono no respondió en 40 s" }
           $abierta2 = Start-Process -FilePath python -ArgumentList '-c',"import http.client,time;c=http.client.HTTPConnection('127.0.0.1',5067);c.request('GET','/salud');c.getresponse().read();time.sleep(90)" -PassThru
           Start-Sleep -Seconds 2
-          $p = Start-Process -FilePath $exe -ArgumentList '--detener','--puerto','5067' -Wait -PassThru
-          if ($p.ExitCode -ne 0) { Get-Content "$env:ProgramData\SICE\sice.log" -Tail 20; throw "--detener no detuvo el SICE con ícono ($($p.ExitCode))" }
-          if (-not $conIcono.WaitForExit(15000)) { throw "SICE.exe con ícono sigue vivo después de --detener" }
+          # Botón «Detener el SICE» dentro del programa (como administrador, desde la PC del servidor).
+          python empaquetado/probar_exe.py http://127.0.0.1:5067 --detener
+          if ($LASTEXITCODE -ne 0) { throw "El botón «Detener el SICE» falló" }
+          if (-not $conIcono.WaitForExit(15000)) { Get-Content "$env:ProgramData\SICE\sice.log" -Tail 20; throw "SICE.exe con ícono sigue vivo después del botón «Detener el SICE»" }
           Get-Content "$env:ProgramData\SICE\sice.log" -Tail 6
           Stop-Process -Id $abierta.Id, $abierta2.Id -ErrorAction SilentlyContinue
           # Configuración → «Iniciar junto con Windows»: quita y vuelve a crear el acceso directo.

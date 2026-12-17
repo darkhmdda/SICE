@@ -5,7 +5,9 @@
     <button class="btn btn-outline-secondary" type="submit" title="Buscar"><i class="bi bi-search"></i></button>
   </div>
 </form>
-<nav class="list-group list-group-flush manual-capitulos small" aria-label="Capítulos del manual">
+{# En el celular la lista de capítulos se abre con un botón, para que el texto quede arriba. #}
+<button class="btn btn-outline-secondary btn-sm w-100 d-lg-none mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#manual-capitulos" aria-expanded="false" aria-controls="manual-capitulos"><i class="bi bi-list-ol"></i> Capítulos del manual</button>
+<nav class="list-group list-group-flush manual-capitulos small collapse d-lg-block" id="manual-capitulos" aria-label="Capítulos del manual">
   <a class="list-group-item list-group-item-action{{ ' active' if actual is none and not consulta }}" href="{{ url_for('manual.indice') }}"><i class="bi bi-book"></i> Portada</a>
   {% for c in capitulos %}
   <a class="list-group-item list-group-item-action{{ ' active' if actual and actual.nombre == c.nombre }}"{% if actual and actual.nombre == c.nombre %} aria-current="page"{% endif %} href="{{ url_for('manual.capitulo', nombre=c.nombre) }}"><span class="text-muted me-1">{{ c.numero }}.</span> {{ c.titulo }}</a>

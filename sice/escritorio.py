@@ -77,7 +77,14 @@ def mensaje(texto: str, pregunta: bool = False) -> bool:
         return False
     import ctypes
     estilo = 0x04 | 0x20 if pregunta else 0x40  # MB_YESNO | MB_ICONQUESTION  /  MB_ICONINFORMATION
-    return ctypes.windll.user32.MessageBoxW(None, texto, "SICE", estilo | 0x10000) == 6  # 0x10000: al frente; 6 = Sí
+    # 0x10000 al frente, 0x40000 siempre encima; 6 = Sí
+    return ctypes.windll.user32.MessageBoxW(None, texto, "SICE", estilo | 0x10000 | 0x40000) == 6
+
+
+def en_otro_hilo(funcion, nombre: str) -> None:
+    """Las acciones del menú del ícono no deben bloquear su hilo: un cuadro de mensaje abierto
+    ahí dejaba congelados el ícono y el propio cuadro («Sí» y «No» no respondían)."""
+    threading.Thread(target=funcion, name=nombre, daemon=True).start()
 
 
 def crear_mutex() -> object | None:
@@ -391,11 +398,13 @@ def ejecutar_bandeja(app, servidor: Servidor, directorio: Path) -> None:
                      else "Acceso desde otras PCs desactivado.", "SICE")
 
     def respaldar(_icono, _item):
-        try:
-            icono.notify(hacer_respaldo(app), "SICE")
-        except Exception as error:  # se informa al usuario en lugar de cerrar el programa
-            registro.exception("Respaldo desde el ícono")
-            mensaje(f"No se pudo hacer el respaldo: {error}")
+        def hacer():
+            try:
+                icono.notify(hacer_respaldo(app), "SICE")
+            except Exception as error:  # se informa al usuario en lugar de cerrar el programa
+                registro.exception("Respaldo desde el ícono")
+                mensaje(f"No se pudo hacer el respaldo: {error}")
+        en_otro_hilo(hacer, "respaldo")
 
     def abrir_carpeta(_icono, _item):
         if sys.platform == "win32":
@@ -406,11 +415,20 @@ def ejecutar_bandeja(app, servidor: Servidor, directorio: Path) -> None:
         reiniciar(red)
         icono.notify("Servidor reiniciado.", "SICE")
 
+    preguntando = threading.Lock()
+
     def salir(_icono, _item):
-        if mensaje("Si sales, nadie podrá usar el SICE (tampoco desde otras PCs) hasta que lo vuelvas a abrir.\n\n"
-                   "¿Detener el SICE?", pregunta=True):
-            registro.info("Salir desde el ícono del reloj")
-            apagar()
+        def preguntar():
+            if not preguntando.acquire(blocking=False):
+                return  # el cuadro ya está abierto
+            try:
+                if mensaje("Si sales, nadie podrá usar el SICE (tampoco desde otras PCs) hasta que lo vuelvas "
+                           "a abrir.\n\n¿Detener el SICE?", pregunta=True):
+                    registro.info("Salir desde el ícono del reloj")
+                    apagar()
+            finally:
+                preguntando.release()
+        en_otro_hilo(preguntar, "confirmar-salir")
 
     icono = pystray.Icon("SICE", imagen, "SICE · Inventario CECyTEM Senguio", menu=pystray.Menu(
         pystray.MenuItem("Abrir SICE", abrir, default=True),
@@ -430,6 +448,7 @@ def ejecutar_bandeja(app, servidor: Servidor, directorio: Path) -> None:
         pystray.MenuItem("Salir (detener el SICE)", salir),
     ))
     escuchar_detener(apagar)
+    app.config["APAGAR"] = apagar  # botón «Detener el SICE» dentro del programa
     icono.run()
 
 
@@ -489,6 +508,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.segundo_plano:
         abrir_ventana(url_local)
+    app.config["APAGAR"] = lambda: en_otro_hilo(lambda: terminar(servidor), "apagar")
     if args.sin_bandeja:
         escuchar_detener(lambda: terminar(servidor))
         servidor.esperar()

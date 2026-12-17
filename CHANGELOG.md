@@ -10,6 +10,22 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 _Nada todavía._
 
+## [0.11.0] – 2026-12-17 · Celular, botón «Detener el SICE» y navegación
+
+### Agregado
+- **El SICE en el celular** ([decisión 0019](docs/decisiones/0019-celular-y-navegacion.md)): todas las pantallas se revisaron a tamaño de celular.
+  - Las listas se ven como **tarjetas**: cada renglón muestra todas sus columnas, una debajo de otra. Antes se cortaban a la derecha.
+  - En la ficha y en los detalles, los botones bajan de renglón en lugar de salirse de la pantalla.
+  - El tablero de inicio y el manual se acomodan al celular (los capítulos del manual se abren con un botón).
+- **Botones ← → ⟳** (atrás, adelante, recargar) junto al nombre SICE, porque la ventana del SICE no tiene los del navegador.
+- **Botón «Detener el SICE»** dentro del programa: menú de tu nombre o Respaldos y red. Solo el administrador y solo en la PC del servidor. Queda en el registro de cambios.
+
+### Corregido
+- **El cuadro «¿Detener el SICE?» del ícono se congelaba** (ni «Sí» ni «No» respondían). Ahora se abre por separado y no bloquea el ícono ([decisión 0018](docs/decisiones/0018-configuracion-desde-el-icono.md)).
+
+### Pruebas
+- 4 pruebas automáticas nuevas (212 en total). El CI prueba el botón «Detener el SICE» con el `.exe` real y el ícono activo.
+
 ## [0.10.2] – 2026-12-17 · «Salir» cierra el SICE de verdad
 
 ### Corregido

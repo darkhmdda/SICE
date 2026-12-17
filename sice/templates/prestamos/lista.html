@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">Préstamos</h1>
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2">
     {{ menu_exportar('prestamos.exportar') }}
     {% if tiene_permiso(g.usuario.rol, 'prestamos.gestionar') %}
     <a class="btn btn-primary" href="{{ url_for('prestamos.nuevo') }}"><i class="bi bi-box-arrow-up-right"></i> Nuevo préstamo</a>

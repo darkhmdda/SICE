@@ -9,7 +9,7 @@
     <h1 class="h3 mb-1">{{ prestamo.folio }} · {{ prestamo.solicitante }}</h1>
     <div class="text-muted">{% if prestamo.area %}{{ prestamo.area }} · {% endif %}{% if prestamo.contacto %}Tel. {{ prestamo.contacto }} · {% endif %}{{ prestamo.motivo or '' }}</div>
   </div>
-  <div class="d-flex gap-2 align-items-center">
+  <div class="d-flex flex-wrap gap-2 align-items-center">
     <span class="fs-5">{{ badge_prestamo(prestamo) }}</span>
     <a class="btn btn-outline-secondary" href="{{ url_for('prestamos.vale', prestamo_id=prestamo.id) }}" target="_blank"><i class="bi bi-printer"></i> Vale para firmar</a>
   </div>

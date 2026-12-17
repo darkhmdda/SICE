@@ -1,0 +1,31 @@
+# 0019 · Pantallas para celular y botones de navegación
+
+- **Estado:** aceptada
+- **Fecha:** 2026-12-17
+- **Versión:** 0.11.0
+
+## Contexto
+
+- Al abrir el SICE en un celular, las tablas solo mostraban 3 o 4 columnas y el resto quedaba cortado a la derecha. En la ficha de un equipo, la fila de botones se salía de la pantalla y obligaba a alejar la vista.
+- La ventana del SICE (Edge o Chrome en modo aplicación, decisión 0007) no tiene botones Atrás, Adelante ni Recargar.
+
+## Decisión
+
+1. **Tablas como tarjetas en pantallas de menos de 768 px**, para todas las tablas a la vez y sin tocar cada plantilla:
+   - `sice/static/js/sice.js` lee los títulos de cada tabla (`<thead>`) y pone el nombre de la columna en cada celda (`data-label`).
+   - `sice.css` muestra cada renglón como tarjeta, con «Columna: valor» en cada línea. Las celdas con campos de formulario muestran el nombre arriba y el campo a todo lo ancho.
+   - Solo en pantalla: al imprimir siguen siendo tablas.
+   - Excepciones: el horario semanal de laboratorios lleva `no-tarjetas` (se desplaza de lado). Las tablas sin títulos del inicio usan `tabla-renglones` (cada renglón en varias líneas).
+2. **Filas de botones con `flex-wrap`**, para que bajen de renglón.
+3. **Manual:** en el celular, la lista de capítulos se abre con un botón, para que el texto quede arriba.
+4. **Botones ←, → y ⟳** junto al nombre SICE, en todas las pantallas (`data-navegar` en `sice.js`).
+
+## Alternativas descartadas
+
+- **Escribir `data-label` a mano en cada celda de cada plantilla:** son más de 25 tablas, y cada tabla nueva tendría que acordarse de hacerlo.
+- **Una aplicación aparte para celular:** duplicaría pantallas; el SICE ya es una página web.
+
+## Consecuencias
+
+- Una tabla nueva se ve bien en el celular sin hacer nada, si tiene `<thead>`.
+- Si el navegador no ejecuta JavaScript, las tablas se ven como antes (con desplazamiento de lado).

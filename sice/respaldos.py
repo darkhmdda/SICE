@@ -25,6 +25,7 @@ from __future__ import annotations
 import re
 import shutil
 import sqlite3
+import threading
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -36,6 +37,7 @@ from . import configuracion
 from .acceso import permiso_requerido
 from .auditoria import diferencias, registrar
 from .db import get_db, migraciones_disponibles, migrar
+from .recuperacion import es_local
 from .red import direcciones_locales
 from .utiles import SUFIJO_PARCIAL, entero, reemplazar_seguro
 
@@ -381,6 +383,29 @@ def restaurar_vista():
     session.clear()
     flash(f"Se restauró {nombre}. Lo que había antes quedó en {previo['ruta'].name}. Inicia sesión de nuevo.", "success")
     return redirect(url_for("auth.login"))
+
+
+def puede_detener() -> bool:
+    """El botón «Detener el SICE» solo existe en SICE.exe y en la PC del servidor (decisión 0018):
+    desde otra PC nadie podría volver a encenderlo."""
+    return bool(current_app.config.get("APAGAR")) and es_local()
+
+
+@bp.route("/detener", methods=["GET", "POST"])
+@permiso_requerido("respaldos.gestionar")
+def detener():
+    if not puede_detener():
+        flash("El SICE solo se puede detener desde la PC donde está instalado.", "warning")
+        return redirect(url_for("respaldos.lista"))
+    if request.method == "GET":
+        return render_template("respaldos/detener.html", detenido=False)
+    registrar("sistema.detener", "sistema", None, {"desde": "botón del programa"})
+    get_db().commit()
+    # Un segundo de espera para que esta página alcance a llegar al navegador.
+    temporizador = threading.Timer(1.0, current_app.config["APAGAR"])
+    temporizador.daemon = True
+    temporizador.start()
+    return render_template("respaldos/detener.html", detenido=True)
 
 
 @bp.route("/configuracion", methods=["POST"])

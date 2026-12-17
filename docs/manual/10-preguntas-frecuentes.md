@@ -28,6 +28,12 @@ Revisa, en orden:
 **Antes abría y ahora no.**
 La PC del servidor pudo cambiar de dirección en la red. Copia la nueva dirección desde su ícono y pide que le asignen una dirección fija en el módem.
 
+**En el celular no veo «Nuevo bien», «Etiquetas» o «Importar desde Excel».**
+Esas opciones son solo del administrador. Revisa con qué usuario entraste (menú ☰ → tu nombre).
+
+**El SICE no se cierra con «Salir».**
+Usa el menú de tu nombre → **Detener el SICE**, en la PC del servidor (ver [Administración](09-administracion.md#detener-el-sice-desde-el-programa)).
+
 ## Con los datos
 
 **No encuentro un equipo.**

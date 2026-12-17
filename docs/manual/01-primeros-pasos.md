@@ -66,6 +66,8 @@ La barra verde de arriba siempre está visible. Según tu tipo de usuario verás
 | **Administración** | Usuarios, ubicaciones, respaldos y registro de cambios |
 | **Ayuda** | Este manual, abierto en el capítulo de la pantalla actual |
 
+Junto al nombre **SICE** están los botones **←** (atrás), **→** (adelante) y **⟳** (recargar), porque la ventana del SICE no tiene los del navegador. También funcionan **Alt + ←**, **Alt + →** y **F5**.
+
 Los **números de color** junto a un menú avisan de algo pendiente: rojo para fallas atrasadas o préstamos vencidos, amarillo para mantenimientos que ya tocan o consumibles por agotarse.
 
 ## El tablero de inicio
@@ -80,6 +82,14 @@ Al entrar se ve el **tablero**, con lo que hay que atender:
 - Botones rápidos: **Reportar falla** y **Nuevo préstamo**.
 
 ![Tablero de inicio con los pendientes del día](img/inicio.png)
+
+## En el celular
+
+Si está activado el acceso desde otras PCs, el SICE también se usa desde el navegador del celular, conectado a la misma red (Wi-Fi) del plantel, con la misma dirección que las demás PCs.
+
+- El menú se abre con el botón **☰** de arriba a la derecha.
+- Las listas se ven como **tarjetas**: cada renglón muestra todos sus datos, uno debajo de otro.
+- Cada quien ve las mismas opciones que en la PC, según su tipo de usuario. Por ejemplo, **Nuevo bien**, **Etiquetas** e **Importar desde Excel** solo aparecen si entras como administrador.
 
 ## Tipos de usuario
 

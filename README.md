@@ -30,7 +30,7 @@ Sabe dónde está cada equipo, quién lo tiene, qué le falla y cuándo le toca 
 <td width="50%" valign="top">
 
 ### 📴 Funciona sin internet
-Se instala en una PC de oficina y ahí vive todo. Si hay red local, las demás PCs lo abren desde el navegador, sin instalar nada.
+Se instala en una PC de oficina y ahí vive todo. Si hay red local, las demás PCs y los celulares lo abren desde el navegador, sin instalar nada.
 
 </td>
 <td width="50%" valign="top">
@@ -165,6 +165,7 @@ Cada docente reserva su hora y el sistema no deja que dos grupos se encimen. Las
 - Instalador y versión portátil.
 - Ícono junto al reloj para abrir o cerrar el sistema.
 - Opción para iniciar junto con Windows y para permitir el acceso desde la red local.
+- Todas las pantallas se adaptan al celular: las listas se ven como tarjetas.
 
 **Ayuda**
 - Manual de usuario dentro del programa: botón «Ayuda» en cada pantalla, búsqueda y capítulos para imprimir.
