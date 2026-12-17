@@ -89,7 +89,7 @@ Si está activado el acceso desde otras PCs, el SICE también se usa desde el na
 
 - El menú se abre con el botón **☰** de arriba a la derecha.
 - Las listas se ven como **tarjetas** (también en tablets): cada renglón muestra todos sus datos, uno debajo de otro.
-- Los botones **← → ⟳** están en todas las páginas, también en las de imprimir (etiquetas, hojas y vale).
+- El menú y los botones **← → ⟳** están en todas las páginas, también en las de imprimir (etiquetas, hojas y vale); al imprimir no salen en el papel.
 - Cada quien ve las mismas opciones que en la PC, según su tipo de usuario. Por ejemplo, **Nuevo bien**, **Etiquetas** e **Importar desde Excel** solo aparecen si entras como administrador.
 
 ## Tipos de usuario

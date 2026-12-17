@@ -10,6 +10,16 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 _Nada todavía._
 
+## [0.11.4] – 2026-12-17 · Menú en Etiquetas y en las hojas para imprimir
+
+### Corregido
+- **Etiquetas, Hoja del equipo, Hoja de falla y el Vale de préstamo no tenían el menú de arriba**: se habían hecho como páginas sueltas para imprimir. Ahora tienen el menú y los botones ← → ⟳ como todas las demás. **Al imprimir no salen**: solo sale la hoja, del mismo tamaño que antes, y las etiquetas a su medida real.
+- En pantalla, las hojas y el vale se ven como una hoja de papel blanca.
+- En el celular, el botón «Imprimir etiquetas» ya no se aprieta en tres renglones.
+
+### Revisado
+- El revisor de pantallas ahora también avisa si una página con sesión no tiene el menú. Se volvió a correr: 166 páginas en 8 anchos, sin fallas.
+
 ## [0.11.3] – 2026-12-17 · Revisión completa de todas las pantallas
 
 ### Corregido

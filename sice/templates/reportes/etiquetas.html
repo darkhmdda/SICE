@@ -1,12 +1,8 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Etiquetas · SICE CECyTEM Senguio</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/sice-32.png') }}?v={{ version }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+{% extends "base.html" %}
+{# Con el menú del SICE en pantalla; al imprimir solo salen las etiquetas, a su medida real. #}
+{% block titulo %}Etiquetas{% endblock %}
+{% block ancho %}container-fluid{% endblock %}
+{% block estilos %}
   <style>
     /* Medidas reales en milímetros: así salen iguales al imprimir (escala 100 %). */
     @page { size: letter; margin: 10mm; }
@@ -21,13 +17,10 @@
     .mediana .folio { font-size: 15pt; } .mediana .linea { font-size: 7.5pt; } .mediana .escuela { font-size: 6.5pt; }
     .chica { width: 50mm; height: 25mm; } .chica svg { width: 21mm; height: 21mm; }
     .chica .folio { font-size: 11pt; } .chica .linea { font-size: 6pt; } .chica .escuela { font-size: 5.5pt; }
-    @media print { .no-imprimir { display: none !important; } body { margin: 0; } .container-fluid { padding: 0; } }
   </style>
-</head>
-<body>
-<div class="container-fluid py-3">
+{% endblock %}
+{% block contenido %}
   <div class="no-imprimir mb-3" style="max-width: 1100px">
-    <div class="mb-2">{% include "_navegacion.html" %}</div>
     <nav class="small mb-2"><a href="{{ url_for('reportes.tablero') }}">Reportes</a> / Etiquetas</nav>
     <h1 class="h4">Etiquetas con código QR</h1>
     <form class="row g-2 align-items-end" method="get">
@@ -74,7 +67,7 @@
     {% for texto in invalidos %}<div class="alert alert-warning py-1 small mt-2 mb-0">«{{ texto }}» no es un folio válido.</div>{% endfor %}
     {% if demasiadas %}<div class="alert alert-warning py-1 small mt-2 mb-0">Se muestran solo las primeras {{ MAX_ETIQUETAS }} etiquetas: elige una ubicación o un tipo.</div>{% endif %}
     {% if etiquetas %}
-    <div class="d-flex gap-2 align-items-center mt-3">
+    <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
       <button class="btn btn-success" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir {{ etiquetas | length }} etiqueta{{ 's' if etiquetas | length != 1 }}</button>
       <span class="small text-muted">Imprime al 100 % (sin «ajustar a la página») en hojas de etiquetas o en papel adhesivo y recorta por la línea punteada.</span>
     </div>
@@ -100,7 +93,4 @@
     </div>
     {% endfor %}
   </div>
-</div>
-  <script src="{{ url_for('static', filename='js/sice.js') }}?v={{ version }}"></script>
-</body>
-</html>
+{% endblock %}

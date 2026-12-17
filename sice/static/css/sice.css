@@ -80,8 +80,15 @@ body { background-color: #f5f6f8; }
 .manual-figura figcaption { font-size: .85rem; color: var(--bs-secondary-color); margin-top: .35rem; text-align: center; }
 
 /* Al imprimir cualquier página: sin menú, pie ni botones. */
+/* Hojas para imprimir (hoja del equipo, de falla, vale): en pantalla se ven como una hoja de papel. */
+@media screen and (min-width: 768px) {
+  .hoja-impresa .papel { background: #fff; padding: 1.5rem 2rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; }
+}
+
 @media print {
   .navbar-sice, footer, .no-imprimir { display: none !important; }
+  /* Al imprimir, la hoja usa todo el ancho del papel. */
+  main { max-width: none !important; padding: 0 !important; margin: 0 !important; }
   .manual { max-width: none; }
   .manual h2 { break-after: avoid; }
   .manual-figura, .manual-tabla, .manual-aviso { break-inside: avoid; }

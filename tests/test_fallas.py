@@ -223,10 +223,12 @@ def test_hoja_impresa_de_la_falla_y_del_equipo(con_equipos):
     assert "Se cambió la fuente" in hoja and "Técnico" in hoja and "Voy en camino" in hoja
     assert "Recibe el equipo de conformidad" in hoja and "window.print()" in hoja
     assert "<b>nada</b>" not in hoja and "&lt;b&gt;nada&lt;/b&gt;" in hoja  # el texto se escapa
+    assert "navbar-sice" in hoja and 'data-navegar="atras"' in hoja  # con el menú del SICE
 
     assert 'href="/inventario/1/hoja"' in con_equipos.get("/inventario/1").get_data(as_text=True)
     equipo = con_equipos.get("/inventario/1/hoja").get_data(as_text=True)
     assert "Hoja del equipo" in equipo and folio in equipo and "EQ-00002" in equipo  # su monitor
+    assert "navbar-sice" in equipo
     assert "Cambio de pieza" in equipo or "cambio" in equipo.lower()
     assert con_equipos.get("/fallas/99/hoja").status_code == 404
     assert con_equipos.get("/inventario/99/hoja").status_code == 404

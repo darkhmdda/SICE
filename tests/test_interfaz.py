@@ -57,16 +57,18 @@ def test_botones_de_navegacion_fuera_de_la_barra(admin):
     assert 'class="container-fluid barra-navegacion' in html
 
 
-def test_todas_las_paginas_tienen_botones_de_navegacion():
-    """También las páginas sin menú: hojas para imprimir, vale de préstamo y etiquetas."""
-    paginas = [p for p in PLANTILLAS.rglob("*.html") if "<html" in p.read_text(encoding="utf-8")]
-    assert len(paginas) >= 4
-    for pagina in paginas:
-        texto = pagina.read_text(encoding="utf-8")
-        assert '{% include "_navegacion.html" %}' in texto, pagina.name
-        assert "js/sice.js" in texto and 'name="viewport"' in texto, pagina.name
+def test_todas_las_paginas_usan_la_base():
+    """Ninguna página arma su propio <html>: así todas tienen el menú, ← → ⟳ y sice.js,
+    también las hojas para imprimir, el vale de préstamo y las etiquetas."""
+    sueltas = [p.name for p in PLANTILLAS.rglob("*.html")
+               if "<html" in p.read_text(encoding="utf-8") and p.name != "base.html"]
+    assert sueltas == []
+    base = (PLANTILLAS / "base.html").read_text(encoding="utf-8")
+    assert '{% include "_navegacion.html" %}' in base
+    assert "js/sice.js" in base and 'name="viewport"' in base
 
 
-def test_navegacion_en_etiquetas(admin):
+def test_menu_en_etiquetas(admin):
     html = admin.get("/reportes/etiquetas").get_data(as_text=True)
-    assert 'data-navegar="atras"' in html and "/static/js/sice.js" in html
+    assert "navbar-sice" in html and 'data-navegar="atras"' in html and "/static/js/sice.js" in html
+    assert "<title>Etiquetas · SICE CECyTEM Senguio</title>" in html

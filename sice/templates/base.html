@@ -16,6 +16,7 @@
   <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='img/sice-48.png') }}?v={{ version }}">
   <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='img/sice-192.png') }}?v={{ version }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/sice-180.png') }}?v={{ version }}">
+  {% block estilos %}{% endblock %}
 </head>
 <body{% if g.usuario %} data-usuario="{{ g.usuario.id }}"{% endif %}>
   {% if g.usuario %}
@@ -113,7 +114,7 @@
   </div>
   {% endif %}
 
-  <main class="container{% if not g.usuario %} py-5{% endif %}">
+  <main class="{% block ancho %}container{% endblock %}{% if not g.usuario %} py-5{% endif %}">
     {% with mensajes = get_flashed_messages(with_categories=true) %}
       {% for categoria, mensaje in mensajes %}
       <div class="alert alert-{{ categoria if categoria != 'message' else 'info' }} alert-dismissible fade show" role="alert">

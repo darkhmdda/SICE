@@ -1,25 +1,20 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vale {{ prestamo.folio }} · SICE CECyTEM Senguio</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/sice-32.png') }}?v={{ version }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
-  <style>
-    body { max-width: 780px; margin: 1.5rem auto; font-size: .95rem; }
-    .firma { border-top: 1px solid #000; padding-top: .3rem; margin-top: 3.5rem; text-align: center; }
-    @media screen and (max-width: 600px) { table.table { display: block; overflow-x: auto; } dl.datos { grid-template-columns: 8rem 1fr; } }
-    @media print { .no-imprimir { display: none !important; } body { margin: 0 auto; } }
-  </style>
-</head>
-<body class="px-3">
+{% extends "base.html" %}
+{# Vale para firmar: con el menú del SICE en pantalla; al imprimir solo sale el vale (tamaño carta). #}
+{% block titulo %}Vale {{ prestamo.folio }}{% endblock %}
+{% block estilos %}
+<style>
+  .hoja-impresa { max-width: 780px; margin: 0 auto; font-size: .95rem; }
+  .hoja-impresa .firma { border-top: 1px solid #000; padding-top: .3rem; margin-top: 3.5rem; text-align: center; }
+  @page { size: letter; margin: 14mm; }
+</style>
+{% endblock %}
+{% block contenido %}
+<div class="hoja-impresa">
   <div class="no-imprimir d-flex flex-wrap gap-2 mb-3 align-items-center">
-    {% include "_navegacion.html" %}
-    <button class="btn btn-primary" onclick="window.print()">Imprimir</button>
+    <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
     <a class="btn btn-link" href="{{ url_for('prestamos.detalle', prestamo_id=prestamo.id) }}">Volver</a>
   </div>
+  <div class="papel">
   <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-3">
     <div>
       <div class="fw-semibold">CECyTEM Plantel Senguio</div>
@@ -50,6 +45,6 @@
     <div class="col-6"><div class="firma">Recibe<br>{{ prestamo.solicitante }}</div></div>
   </div>
   <p class="small text-muted mt-4">SICE v{{ version }} · {{ prestamo.folio }}</p>
-  <script src="{{ url_for('static', filename='js/sice.js') }}?v={{ version }}"></script>
-</body>
-</html>
+</div>
+</div>
+{% endblock %}

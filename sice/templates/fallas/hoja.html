@@ -4,7 +4,7 @@
 {% block encabezado %}Reporte de falla{% endblock %}
 {% block folio %}<div class="h4 mb-0">{{ falla.folio }}</div>
   <div class="small">{{ ESTADOS_FALLA.get(falla.estado, falla.estado) }} · prioridad {{ PRIORIDADES.get(falla.prioridad, falla.prioridad) | lower }}</div>{% endblock %}
-{% block contenido %}
+{% block hoja %}
 <h2>Equipo</h2>
 <dl class="datos">
   <dt>Folio</dt><dd>{{ bien.id | folio }}</dd>

@@ -68,6 +68,7 @@ def test_prestar_varios_equipos_en_un_vale(con_equipos, consultar):
     assert f"P-{ANIO}-0001" in detalle and "EQ-00002" in detalle
     vale = con_equipos.get("/prestamos/1/vale").get_data(as_text=True)
     assert "Vale de préstamo" in vale and "Prof. Ana López" in vale
+    assert "navbar-sice" in vale and "window.print()" in vale
     assert consultar("SELECT accion FROM auditoria WHERE accion = 'prestamo.crear'")
 
 

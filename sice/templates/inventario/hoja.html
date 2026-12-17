@@ -3,7 +3,7 @@
 {% block volver %}{{ url_for('inventario.ficha', bien_id=bien.id) }}{% endblock %}
 {% block encabezado %}Hoja del equipo{% endblock %}
 {% block folio %}<div class="h4 mb-0">{{ bien.id | folio }}</div><div class="small">{{ ESTADOS.get(bien.estado, bien.estado) }}</div>{% endblock %}
-{% block contenido %}
+{% block hoja %}
 <h2>Datos</h2>
 <dl class="datos">
   <dt>Equipo</dt><dd>{{ TIPOS_BIEN.get(bien.tipo, bien.tipo) }} {{ bien.marca or '' }} {{ bien.modelo or '' }}</dd>

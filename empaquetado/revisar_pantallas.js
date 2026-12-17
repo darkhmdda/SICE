@@ -5,7 +5,7 @@
 //   node empaquetado/revisar_pantallas.js http://localhost:5000 clave-segura-1
 //
 // Recorre todos los enlaces de cada usuario y revisa cada página en 8 anchos (celular, tablet y PC).
-// Avisa si la página o algún elemento se sale de la pantalla, si una tabla no cabe, si faltan los
+// Avisa si la página o algún elemento se sale de la pantalla, si una tabla no cabe, si faltan el menú o los
 // botones ← → ⟳, si el menú se parte en dos renglones, si el título es raro o si hay errores de JS.
 // Al final imprime cada falla con los usuarios y anchos donde apareció, y «FIN».
 // Necesita Playwright con Chromium. Ver docs/empaquetado.md.
@@ -63,6 +63,7 @@ async function revisar(p, ruta, ancho) {
     const t = document.title;
     if (/[<>]/.test(t) || t.length > 110 || !t.includes('SICE')) fallas.push('título raro: ' + t.slice(0, 60));
     if (!document.querySelector('[data-navegar]') && !location.pathname.startsWith('/login') && !location.pathname.startsWith('/configuracion-inicial')) fallas.push('sin botones ← → ⟳');
+    if (document.body.dataset.usuario && !document.querySelector('.navbar-sice')) fallas.push('sin menú');
     const nav = document.querySelector('.navbar-sice'); const marca = document.querySelector('.navbar-brand'); const usuario = document.querySelector('.boton-usuario');
     if (nav && w >= 1200 && usuario && marca && usuario.getBoundingClientRect().top > marca.getBoundingClientRect().bottom) fallas.push('menú en dos renglones');
     // Tablas que no caben en escritorio (se tendrían que desplazar de lado).
