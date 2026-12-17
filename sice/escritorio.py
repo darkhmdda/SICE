@@ -177,7 +177,8 @@ def abrir_ventana(url: str) -> None:
     navegador = buscar_navegador()
     if navegador:
         try:
-            subprocess.Popen([navegador, f"--app={url}", "--window-size=1300,860"])
+            # Maximizada: así se ve todo el menú (antes abría en 1300 × 860).
+            subprocess.Popen([navegador, f"--app={url}", "--start-maximized"])
             return
         except OSError:
             registro.exception("No se pudo abrir %s", navegador)

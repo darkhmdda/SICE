@@ -10,6 +10,17 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 _Nada todavía._
 
+## [0.11.1] – 2026-12-17 · Menú más holgado y ventana maximizada
+
+### Corregido
+- **El título de la ventana en Reportes mostraba código HTML** (todo el recuadro de «Computadoras que no cumplen los requisitos» copiado por error en el título, desde la 0.6.0). Ahora dice «Reportes». Una prueba nueva revisa el título de todas las pantallas.
+- **El menú de arriba se veía apretado**: «Ayuda» se partía en dos renglones y, en algunos anchos, el botón con tu nombre bajaba a otra línea. Ahora cabe en una sola línea en todos los anchos de PC ([decisión 0019](docs/decisiones/0019-celular-y-navegacion.md)).
+- **La ventana del SICE abría en un tamaño fijo**, sin maximizar. Ahora abre maximizada.
+
+### Cambiado
+- Los botones **← → ⟳** pasaron de la barra verde a debajo de ella, a la izquierda.
+- 2 pruebas automáticas nuevas (214 en total).
+
 ## [0.11.0] – 2026-12-17 · Celular, botón «Detener el SICE» y navegación
 
 ### Agregado

@@ -19,12 +19,18 @@ body { background-color: #f5f6f8; }
 }
 .navbar-sice .nav-link .badge { font-size: .7rem; vertical-align: text-top; }
 .navbar-sice .nav-link { white-space: nowrap; }
-/* Con el menú abierto en una sola línea pero en pantallas medianas (1200–1399 px), sin íconos
-   y con el nombre del usuario recortado, para que todo quepa sin partirse en dos renglones. */
-@media (min-width: 1200px) and (max-width: 1399.98px) {
+/* Con el menú abierto en una sola línea pero en pantallas medianas (1200–1599 px, como una
+   pantalla de 1920 con el texto de Windows al 125 %), sin íconos y con el nombre del usuario
+   recortado, para que todo quepa sin partirse en dos renglones. */
+@media (min-width: 1200px) and (max-width: 1599.98px) {
   .navbar-sice .navbar-nav > .nav-item > .nav-link > .bi:first-child { display: none; }
   .navbar-sice .nav-link { padding-left: .5rem !important; padding-right: .5rem !important; }
+  .navbar-sice .texto-ayuda { display: none; }
+  .navbar-sice .nombre-usuario { max-width: 6.5rem; }
+}
+@media (min-width: 1200px) and (max-width: 1399.98px) {
   .navbar-sice .nombre-usuario { max-width: 5.5rem !important; }
+  .navbar-sice .nav-link { padding-left: .4rem !important; padding-right: .4rem !important; }
 }
 .navbar-sice .nombre-usuario { display: inline-block; max-width: 8rem; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .tarjeta-indicador { color: inherit; transition: box-shadow .15s; }
@@ -109,5 +115,10 @@ body { background-color: #f5f6f8; }
   .navbar-sice .dropdown-menu { max-width: calc(100vw - 2rem); }
 }
 
-/* Botones Atrás, Adelante y Recargar de la barra. */
-.navegacion .btn { --bs-btn-padding-x: .45rem; }
+/* Botones Atrás, Adelante y Recargar, debajo de la barra verde. */
+.navegacion .btn { --bs-btn-padding-x: .5rem; --bs-btn-padding-y: .1rem; background-color: #fff; }
+.navegacion .btn:hover { background-color: var(--bs-secondary); }
+/* Justo en el límite (1200–1279 px) el menú usa letra un poco más chica para caber. */
+@media (min-width: 1200px) and (max-width: 1279.98px) {
+  .navbar-sice .nav-link { font-size: .92rem; padding-left: .35rem !important; padding-right: .35rem !important; }
+}

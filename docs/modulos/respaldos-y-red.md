@@ -85,7 +85,7 @@ conservar = 30   ; automáticos que se conservan
 ## Programa de Windows (`SICE.exe`)
 
 - **Doble clic:** si el SICE no está corriendo, arranca el servidor y el ícono junto al reloj y abre la ventana. Si ya está corriendo, solo abre la ventana.
-- **Ventana:** Microsoft Edge (o Chrome) en «modo aplicación», sin pestañas ni barra de direcciones. Si no hay ninguno, se usa el navegador predeterminado. **Cerrar la ventana no detiene el servidor.**
+- **Ventana:** Microsoft Edge (o Chrome) en «modo aplicación», sin pestañas ni barra de direcciones, maximizada. Si no hay ninguno, se usa el navegador predeterminado. **Cerrar la ventana no detiene el servidor.**
 - **Menú del ícono junto al reloj** (clic derecho):
   - Abrir SICE.
   - Copiar dirección para otras PCs.

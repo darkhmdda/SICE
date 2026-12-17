@@ -1,40 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import badge_estado %}
 {% from "reportes/_barras.html" import tabla_barras %}
-{% block titulo %}Reportes
-{# ---- Equipos que no cumplen los requisitos (problema 19) ---- #}
-<div class="card mb-4" id="requisitos">
-  <div class="card-header bg-white fw-semibold">Computadoras que no cumplen los requisitos de un programa</div>
-  <div class="card-body">
-    <form class="row g-2 align-items-end" method="get" action="#requisitos">
-      {% if anio is not none %}<input type="hidden" name="anio" value="{{ anio }}">{% else %}<input type="hidden" name="anio" value="todos">{% endif %}
-      <div class="col-6 col-md-3"><label class="form-label small" for="ram">RAM mínima (GB)</label>
-        <input class="form-control form-control-sm" type="number" step="any" min="0" id="ram" name="ram" value="{{ requisitos.ram | numero }}" placeholder="Ej. 8"></div>
-      <div class="col-6 col-md-3"><label class="form-label small" for="disco">Disco mínimo (GB)</label>
-        <input class="form-control form-control-sm" type="number" step="any" min="0" id="disco" name="disco" value="{{ requisitos.disco | numero }}" placeholder="Ej. 256"></div>
-      <div class="col-md-2"><button class="btn btn-sm btn-primary w-100" type="submit">Revisar</button></div>
-      <div class="col-md-4 small text-muted">Escribe lo que pide el programa de la carrera. Las que no tienen el dato capturado también aparecen.</div>
-    </form>
-  </div>
-  {% if requisitos.ram or requisitos.disco %}
-  {% if no_cumplen %}
-  <div class="table-responsive"><table class="table tabla-compacta mb-0 align-middle">
-    <thead class="table-light"><tr><th>Folio</th><th>Equipo</th><th>Ubicación</th><th>Procesador</th><th class="text-end">RAM</th><th class="text-end">Disco</th><th>Por qué</th></tr></thead>
-    <tbody>
-    {% for b in no_cumplen %}
-      <tr><td class="text-nowrap"><a href="{{ url_for('inventario.ficha', bien_id=b.id) }}">{{ b.id | folio }}</a></td>
-        <td>{{ TIPOS_BIEN.get(b.tipo, b.tipo) }} {{ b.marca or '' }} {{ b.modelo or '' }}</td><td>{{ b.ubicacion }}</td>
-        <td class="small">{{ b.procesador or '' }}</td><td class="text-end">{{ b.ram_gb | numero }}</td><td class="text-end">{{ b.disco_gb | numero }}</td>
-        <td class="small text-danger">{{ b.motivos | join(', ') }}</td></tr>
-    {% endfor %}
-    </tbody></table></div>
-  <div class="card-footer bg-white small text-muted">{{ no_cumplen | length }} computadora{{ 's' if no_cumplen | length != 1 }} por revisar.</div>
-  {% else %}
-  <div class="card-footer bg-white small"><i class="bi bi-check-circle text-success"></i> Todas las computadoras cumplen.</div>
-  {% endif %}
-  {% endif %}
-</div>
-{% endblock %}
+{% block titulo %}Reportes{% endblock %}
 {% block contenido %}
 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">Reportes y estadísticas</h1>

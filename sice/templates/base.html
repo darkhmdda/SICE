@@ -21,15 +21,9 @@
   {% if g.usuario %}
   {% set avisos_menu = avisos_del_menu() %}
   {# sticky-top: el menú se queda visible al bajar por listas largas. #}
-  <nav class="navbar navbar-expand-xl navbar-dark navbar-sice sticky-top mb-4">
+  <nav class="navbar navbar-expand-xl navbar-dark navbar-sice sticky-top mb-3">
     <div class="container-fluid">
       <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="{{ url_for('inicio.tablero') }}"><img src="{{ url_for('static', filename='img/sice-chico.svg') }}?v={{ version }}" alt="" width="28" height="28"> SICE</a>
-      {# La ventana del SICE no tiene los botones del navegador (decisión 0019). #}
-      <div class="btn-group btn-group-sm navegacion me-auto me-xl-3" role="group" aria-label="Navegación">
-        <button type="button" class="btn btn-outline-light" data-navegar="atras" title="Atrás (Alt + ←)" aria-label="Atrás"><i class="bi bi-arrow-left"></i></button>
-        <button type="button" class="btn btn-outline-light" data-navegar="adelante" title="Adelante (Alt + →)" aria-label="Adelante"><i class="bi bi-arrow-right"></i></button>
-        <button type="button" class="btn btn-outline-light" data-navegar="recargar" title="Recargar (F5)" aria-label="Recargar"><i class="bi bi-arrow-clockwise"></i></button>
-      </div>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menú">
         <span class="navbar-toggler-icon"></span>
       </button>
@@ -87,7 +81,7 @@
           </li>
           {% endif %}
         </ul>
-        <a class="btn btn-outline-light btn-sm me-2 boton-ayuda{{ ' active' if seccion_actual == 'manual' }}" href="{{ url_for('manual.capitulo', nombre=capitulo_de_ayuda) if capitulo_de_ayuda else url_for('manual.indice') }}" title="Manual de usuario: ayuda de esta pantalla"><i class="bi bi-question-circle"></i> <span class="d-xl-none d-xxl-inline">Ayuda</span></a>
+        <a class="btn btn-outline-light btn-sm me-2 text-nowrap boton-ayuda{{ ' active' if seccion_actual == 'manual' }}" href="{{ url_for('manual.capitulo', nombre=capitulo_de_ayuda) if capitulo_de_ayuda else url_for('manual.indice') }}" title="Manual de usuario: ayuda de esta pantalla"><i class="bi bi-question-circle"></i> <span class="texto-ayuda">Ayuda</span></a>
         <div class="dropdown">
           <button class="btn btn-outline-light btn-sm dropdown-toggle boton-usuario" data-bs-toggle="dropdown" title="{{ g.usuario.nombre }}">
             <i class="bi bi-person-circle"></i> <span class="nombre-usuario">{{ g.usuario.nombre }}</span>
@@ -114,6 +108,14 @@
   {% endif %}
 
   <main class="container{% if not g.usuario %} py-5{% endif %}">
+    {% if g.usuario %}
+    {# La ventana del SICE no tiene los botones del navegador (decisión 0019). #}
+    <div class="btn-group btn-group-sm navegacion mb-2 no-imprimir" role="group" aria-label="Navegación">
+      <button type="button" class="btn btn-outline-secondary" data-navegar="atras" title="Atrás (Alt + ←)" aria-label="Atrás"><i class="bi bi-arrow-left"></i></button>
+      <button type="button" class="btn btn-outline-secondary" data-navegar="adelante" title="Adelante (Alt + →)" aria-label="Adelante"><i class="bi bi-arrow-right"></i></button>
+      <button type="button" class="btn btn-outline-secondary" data-navegar="recargar" title="Recargar (F5)" aria-label="Recargar"><i class="bi bi-arrow-clockwise"></i></button>
+    </div>
+    {% endif %}
     {% with mensajes = get_flashed_messages(with_categories=true) %}
       {% for categoria, mensaje in mensajes %}
       <div class="alert alert-{{ categoria if categoria != 'message' else 'info' }} alert-dismissible fade show" role="alert">

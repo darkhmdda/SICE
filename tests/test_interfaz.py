@@ -34,3 +34,22 @@ def test_tablas_con_titulos_para_las_tarjetas():
     for nombre in ("inventario/lista.html", "fallas/lista.html", "prestamos/lista.html", "auditoria/lista.html",
                    "mantenimiento/lista.html", "software/lista.html", "consumibles/lista.html", "usuarios/lista.html"):
         assert "<thead" in (PLANTILLAS / nombre).read_text(encoding="utf-8"), nombre
+
+
+def test_titulos_de_pagina_sin_html(admin):
+    """El título de la ventana no debe llevar código (en Reportes salía todo un bloque de HTML)."""
+    for ruta in ("/", "/inventario/", "/fallas/", "/mantenimiento/", "/mantenimiento/preventivo/", "/prestamos/",
+                 "/reportes/", "/reportes/etiquetas", "/laboratorio/", "/laboratorio/bitacora", "/software/",
+                 "/consumibles/", "/ubicaciones/", "/usuarios/", "/auditoria/", "/respaldos/", "/manual/",
+                 "/inventario/nuevo", "/fallas/nueva", "/prestamos/nuevo", "/mi-cuenta/contrasena"):
+        html = admin.get(ruta).get_data(as_text=True)
+        titulo = re.search(r"<title>(.*?)</title>", html, re.S).group(1)
+        assert "<" not in titulo and "\n" not in titulo.strip(), (ruta, titulo[:80])
+        assert titulo.endswith("· SICE CECyTEM Senguio"), (ruta, titulo)
+
+
+def test_botones_de_navegacion_fuera_de_la_barra(admin):
+    html = admin.get("/").get_data(as_text=True)
+    barra = html[html.index("<nav class=\"navbar"):html.index("</nav>")]
+    assert "data-navegar" not in barra
+    assert html.index("data-navegar") > html.index("<main")
