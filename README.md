@@ -12,7 +12,7 @@
 <img src="https://img.shields.io/badge/Flask-SQLite-2f9e62?style=flat-square&labelColor=183d29" alt="Flask y SQLite">
 <img src="https://img.shields.io/badge/funciona-sin%20internet-2f9e62?style=flat-square&labelColor=183d29" alt="Funciona sin internet">
 
-**El inventario, en una sola PC y sin depender de internet.**<br>
+**El inventario en una sola PC y sin depender de internet.**<br>
 Sabe dónde está cada equipo, quién lo tiene, qué le falla y cuándo le toca mantenimiento.
 
 <br>
