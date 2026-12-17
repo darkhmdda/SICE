@@ -4,9 +4,11 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>{% block titulo %}{% endblock %} · SICE</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{% endblock %} · SICE CECyTEM Senguio</title>
   <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/sice-32.png') }}?v={{ version }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
   <style>
     body { max-width: 800px; margin: 1.5rem auto; font-size: .9rem; }
     h2 { font-size: 1rem; font-weight: 600; border-bottom: 2px solid #1f6f43; padding-bottom: .2rem; margin: 1.2rem 0 .5rem; }
@@ -16,11 +18,13 @@
     .firma { border-top: 1px solid #000; padding-top: .3rem; margin-top: 3.5rem; text-align: center; }
     table { font-size: .85rem; } tr, .firmas { break-inside: avoid; }
     @page { size: letter; margin: 14mm; }
+    @media screen and (max-width: 600px) { table.table { display: block; overflow-x: auto; } dl.datos { grid-template-columns: 8rem 1fr; } }
     @media print { .no-imprimir { display: none !important; } body { margin: 0 auto; } a { color: inherit; text-decoration: none; } }
   </style>
 </head>
 <body class="px-3">
-  <div class="no-imprimir d-flex gap-2 mb-3">
+  <div class="no-imprimir d-flex flex-wrap gap-2 mb-3 align-items-center">
+    {% include "_navegacion.html" %}
     <button class="btn btn-primary" onclick="window.print()">Imprimir</button>
     <a class="btn btn-link" href="{% block volver %}{% endblock %}">Volver</a>
     <span class="small text-muted align-self-center">También puedes elegir «Guardar como PDF» al imprimir.</span>
@@ -37,5 +41,6 @@
   </div>
   {% block contenido %}{% endblock %}
   <p class="small text-muted mt-4 mb-0">SICE v{{ version }} · Impreso el {{ impreso | fecha }}{% if g.usuario %} por {{ g.usuario.nombre }}{% endif %}</p>
+  <script src="{{ url_for('static', filename='js/sice.js') }}?v={{ version }}"></script>
 </body>
 </html>

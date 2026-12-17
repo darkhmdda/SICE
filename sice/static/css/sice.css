@@ -45,7 +45,7 @@ body { background-color: #f5f6f8; }
 .barra-estadistica > div { height: 100%; background-color: var(--sice-verde); }
 
 /* Horario semanal de los laboratorios. */
-.horario-semana { table-layout: fixed; min-width: 760px; }
+.horario-semana { table-layout: fixed; min-width: 640px; }
 .horario-semana th, .horario-semana td { font-size: .85rem; vertical-align: top; padding: .3rem; }
 .horario-semana .hora { width: 4.2rem; text-align: right; }
 .horario-semana .hoy { background-color: #f1f8f4; }
@@ -87,9 +87,9 @@ body { background-color: #f5f6f8; }
   .manual-figura, .manual-tabla, .manual-aviso { break-inside: avoid; }
 }
 
-/* Celular (decisión 0019): las tablas se ven como tarjetas. sice.js pone el nombre de la
+/* Celular y tablet (decisión 0019; menos de 992 px): las tablas se ven como tarjetas. sice.js pone el nombre de la
    columna en cada celda (data-label). Solo en pantalla: al imprimir siguen siendo tablas. */
-@media screen and (max-width: 767.98px) {
+@media screen and (max-width: 991.98px) {
   .tabla-tarjetas thead { display: none; }
   .tabla-tarjetas, .tabla-tarjetas tbody, .tabla-tarjetas tr, .tabla-tarjetas td { display: block; width: 100%; }
   .tabla-tarjetas tr { border-bottom: 1px solid var(--bs-border-color); padding: .4rem 0; }

@@ -55,3 +55,18 @@ def test_botones_de_navegacion_fuera_de_la_barra(admin):
     # Justo debajo del logo: después de la barra y antes del contenido.
     assert html.index("</nav>") < html.index("data-navegar") < html.index("<main")
     assert 'class="container-fluid barra-navegacion' in html
+
+
+def test_todas_las_paginas_tienen_botones_de_navegacion():
+    """También las páginas sin menú: hojas para imprimir, vale de préstamo y etiquetas."""
+    paginas = [p for p in PLANTILLAS.rglob("*.html") if "<html" in p.read_text(encoding="utf-8")]
+    assert len(paginas) >= 4
+    for pagina in paginas:
+        texto = pagina.read_text(encoding="utf-8")
+        assert '{% include "_navegacion.html" %}' in texto, pagina.name
+        assert "js/sice.js" in texto and 'name="viewport"' in texto, pagina.name
+
+
+def test_navegacion_en_etiquetas(admin):
+    html = admin.get("/reportes/etiquetas").get_data(as_text=True)
+    assert 'data-navegar="atras"' in html and "/static/js/sice.js" in html

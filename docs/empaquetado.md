@@ -74,6 +74,16 @@ Sin `--instalador`, solo se genera `dist\SICE\`.
 3. Genera la documentación en Word y publica el instalador, el zip portátil y el Word como artefacto **SICE-instalador**.
 4. **Publicar:** si la versión de `__version__` todavía no existe en **Releases**, la crea con su etiqueta `vX.Y.Z`. Sube los dos archivos y usa como notas la sección de esa versión del CHANGELOG (`empaquetado/notas_version.py`). Si ya existe, no hace nada; al ejecutarlo a mano (**Run workflow**), reemplaza sus archivos.
 
+## Revisar todas las pantallas
+
+Con el SICE corriendo y tres usuarios (`admin`, `oficina` y `docente`) con la misma contraseña:
+
+```
+node empaquetado/revisar_pantallas.js http://localhost:5000 clave-segura-1
+```
+
+Recorre todas las páginas de cada usuario en 8 anchos (360 a 1920 px) y lista lo que se sale de la pantalla, tablas que no caben, páginas sin botones ← → ⟳, menú en dos renglones, títulos raros y errores de JavaScript. Necesita Node y Playwright con Chromium. Lo único que debe salir es el 404 de `/no-existe`.
+
 ## Publicar una versión
 
 1. Terminar la fase: CHANGELOG con la sección `## [X.Y.Z]` y `__version__` actualizado en `sice/__init__.py`.

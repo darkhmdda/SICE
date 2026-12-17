@@ -95,7 +95,9 @@ pytest
 - Todo formulario POST lleva `{{ campo_csrf() }}`.
 - Nada de CDN: cualquier librería de interfaz se descarga a `sice/static/vendor/` con su licencia.
 - **Celular** ([decisión 0019](decisiones/0019-celular-y-navegacion.md)): toda pantalla debe usarse en un celular de 390 px de ancho.
-  - Las tablas con `<thead>` se ven como tarjetas en pantallas chicas: `sice/static/js/sice.js` pone el nombre de cada columna en sus celdas. No hace falta nada más; una tabla que deba seguir siendo tabla (como el horario semanal) lleva la clase `no-tarjetas`.
+  - Toda página HTML completa (con su propio `<html>`, aunque no use `base.html`) incluye `{% include "_navegacion.html" %}`, `js/sice.js` y la etiqueta `viewport`. Una prueba lo revisa.
+  - Antes de publicar cambios de pantallas, correr `node empaquetado/revisar_pantallas.js` (ver [decisión 0019](decisiones/0019-celular-y-navegacion.md)).
+  - Las tablas con `<thead>` se ven como tarjetas en pantallas de menos de 992 px (celular y tablet): `sice/static/js/sice.js` pone el nombre de cada columna en sus celdas. No hace falta nada más; una tabla que deba seguir siendo tabla (como el horario semanal) lleva la clase `no-tarjetas`.
   - Las filas de botones llevan `d-flex flex-wrap gap-2`, para que bajen de renglón si no caben.
 
 ### Base de datos

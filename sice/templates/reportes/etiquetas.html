@@ -27,6 +27,7 @@
 <body>
 <div class="container-fluid py-3">
   <div class="no-imprimir mb-3" style="max-width: 1100px">
+    <div class="mb-2">{% include "_navegacion.html" %}</div>
     <nav class="small mb-2"><a href="{{ url_for('reportes.tablero') }}">Reportes</a> / Etiquetas</nav>
     <h1 class="h4">Etiquetas con código QR</h1>
     <form class="row g-2 align-items-end" method="get">
@@ -100,5 +101,6 @@
     {% endfor %}
   </div>
 </div>
+  <script src="{{ url_for('static', filename='js/sice.js') }}?v={{ version }}"></script>
 </body>
 </html>

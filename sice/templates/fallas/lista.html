@@ -82,7 +82,7 @@
         <tr>
           <td class="text-nowrap"><a href="{{ url_for('fallas.detalle', falla_id=f.id) }}">{{ f.folio }}</a></td>
           <td class="text-nowrap">{{ badge_prioridad(f.prioridad) }}</td>
-          <td class="text-nowrap"><a href="{{ url_for('inventario.ficha', bien_id=f.bien_id) }}">{{ f.bien_id | folio }}</a> <span class="small text-muted">{{ TIPOS_BIEN.get(f.bien_tipo, '') }}</span></td>
+          <td><a class="text-nowrap" href="{{ url_for('inventario.ficha', bien_id=f.bien_id) }}">{{ f.bien_id | folio }}</a> <span class="small text-muted">{{ TIPOS_BIEN.get(f.bien_tipo, '') }}</span></td>
           <td>{{ f.ubicacion_nombre }}</td>
           <td class="small">{{ TIPOS_FALLA.get(f.tipo, f.tipo) }}</td>
           <td class="small">{{ f.descripcion | truncate(70) }}</td>

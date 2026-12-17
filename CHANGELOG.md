@@ -10,6 +10,19 @@ Cada entrada dice qué cambió **para quien usa el sistema** y, si aplica, la mi
 
 _Nada todavía._
 
+## [0.11.3] – 2026-12-17 · Revisión completa de todas las pantallas
+
+### Corregido
+- **Faltaban los botones ← → ⟳** en las páginas que se abren solas: **Etiquetas**, **Hoja del equipo**, **Hoja de falla**, **Vale de préstamo** y «Página no encontrada».
+- **En tablets (768 a 991 px) varias listas no cabían** (Inventario, Fallas, Mantenimiento, Laboratorios, Usuarios, el plan preventivo) y había que desplazarlas de lado. Ahora en tablet también se ven como tarjetas.
+- **La lista de fallas no cabía a 1024 px** de ancho.
+- **Las hojas para imprimir y el vale se salían de la pantalla en celulares chicos.**
+- El horario semanal de laboratorios ocupa menos ancho.
+
+### Revisado
+- Se revisaron **todas las páginas** con los tres tipos de usuario (77 del administrador, 49 de oficina y 40 de docente) en **8 anchos de pantalla**, de celular (360 px) a PC grande (1920 px). El revisor quedó en el repositorio (`empaquetado/revisar_pantallas.js`) para repetirlo en cada versión.
+- Pruebas nuevas: toda página completa tiene los botones ← → ⟳, el script `sice.js` y la etiqueta para celular.
+
 ## [0.11.2] – 2026-12-17 · Ventana maximizada de verdad y botones bajo el logo
 
 ### Corregido

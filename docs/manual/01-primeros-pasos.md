@@ -88,7 +88,8 @@ Al entrar se ve el **tablero**, con lo que hay que atender:
 Si está activado el acceso desde otras PCs, el SICE también se usa desde el navegador del celular, conectado a la misma red (Wi-Fi) del plantel, con la misma dirección que las demás PCs.
 
 - El menú se abre con el botón **☰** de arriba a la derecha.
-- Las listas se ven como **tarjetas**: cada renglón muestra todos sus datos, uno debajo de otro.
+- Las listas se ven como **tarjetas** (también en tablets): cada renglón muestra todos sus datos, uno debajo de otro.
+- Los botones **← → ⟳** están en todas las páginas, también en las de imprimir (etiquetas, hojas y vale).
 - Cada quien ve las mismas opciones que en la PC, según su tipo de usuario. Por ejemplo, **Nuevo bien**, **Etiquetas** e **Importar desde Excel** solo aparecen si entras como administrador.
 
 ## Tipos de usuario

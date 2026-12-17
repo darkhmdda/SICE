@@ -105,13 +105,11 @@
       </div>
     </div>
   </nav>
+  {% endif %}
+  {% if g.usuario or request.endpoint is none %}{# también en «Página no encontrada» #}
   {# Justo debajo del logo: la ventana del SICE no tiene los botones del navegador (decisión 0019). #}
   <div class="container-fluid barra-navegacion no-imprimir">
-    <div class="btn-group btn-group-sm navegacion" role="group" aria-label="Navegación">
-      <button type="button" class="btn btn-outline-secondary" data-navegar="atras" title="Atrás (Alt + ←)" aria-label="Atrás"><i class="bi bi-arrow-left"></i></button>
-      <button type="button" class="btn btn-outline-secondary" data-navegar="adelante" title="Adelante (Alt + →)" aria-label="Adelante"><i class="bi bi-arrow-right"></i></button>
-      <button type="button" class="btn btn-outline-secondary" data-navegar="recargar" title="Recargar (F5)" aria-label="Recargar"><i class="bi bi-arrow-clockwise"></i></button>
-    </div>
+    {% include "_navegacion.html" %}
   </div>
   {% endif %}
 

@@ -2,17 +2,21 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>Vale {{ prestamo.folio }} · SICE</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vale {{ prestamo.folio }} · SICE CECyTEM Senguio</title>
   <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/sice-32.png') }}?v={{ version }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
   <style>
     body { max-width: 780px; margin: 1.5rem auto; font-size: .95rem; }
     .firma { border-top: 1px solid #000; padding-top: .3rem; margin-top: 3.5rem; text-align: center; }
+    @media screen and (max-width: 600px) { table.table { display: block; overflow-x: auto; } dl.datos { grid-template-columns: 8rem 1fr; } }
     @media print { .no-imprimir { display: none !important; } body { margin: 0 auto; } }
   </style>
 </head>
 <body class="px-3">
-  <div class="no-imprimir d-flex gap-2 mb-3">
+  <div class="no-imprimir d-flex flex-wrap gap-2 mb-3 align-items-center">
+    {% include "_navegacion.html" %}
     <button class="btn btn-primary" onclick="window.print()">Imprimir</button>
     <a class="btn btn-link" href="{{ url_for('prestamos.detalle', prestamo_id=prestamo.id) }}">Volver</a>
   </div>
@@ -46,5 +50,6 @@
     <div class="col-6"><div class="firma">Recibe<br>{{ prestamo.solicitante }}</div></div>
   </div>
   <p class="small text-muted mt-4">SICE v{{ version }} · {{ prestamo.folio }}</p>
+  <script src="{{ url_for('static', filename='js/sice.js') }}?v={{ version }}"></script>
 </body>
 </html>
